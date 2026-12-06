@@ -98,7 +98,7 @@ add_action('wp_footer', function() {
             "name" => "Where are you from?",
             "acceptedAnswer" => array(
                 "@type" => "Answer",
-                "text" => "The Universe → Solar System → The Earth → Switzerland. I grew up in Thun, Switzerland — the gateway to the Bernese Oberland."
+                "text" => "The Universe → Solar System → The Earth → Europe → Switzerland. I grew up in Thun, Switzerland — the gateway to the Bernese Oberland."
             )
         ),
         array(
@@ -138,7 +138,7 @@ add_action('wp_footer', function() {
             "name" => "Your publications?",
             "acceptedAnswer" => array(
                 "@type" => "Answer",
-                "text" => "My Publications: Find here some chosen essayes and insight material made available online for you."
+                "text" => "My Publications: Selected publications that translate interdisciplinary business excellence principles into clear, practice‑oriented models."
             )
         ),
         array(
