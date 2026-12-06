@@ -19,6 +19,10 @@ add_action('wp_head', function() {
         "@type": "ImageObject",
         "url": "<?php echo esc_url(get_site_icon_url()); ?>"
       },
+      "address": {
+        "@type": "PostalAddress",
+        "addressCountry": "CH"
+      },
       "areaServed": "Worldwide",
       "sameAs": [
         "https://www.linkedin.com/in/eric-roth"
