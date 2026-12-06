@@ -374,7 +374,7 @@ html.er-enlarge-lock {overflow: hidden;}
 body.dark-mode .er-cpt-grid .entry-meta .meta-categories svg,
 body.dark-mode .er-related-posts .entry-meta .meta-categories svg {fill: var(--color-5);}
 
-/* ---- Quote marker: a small grey ring with quote marks, shown only on my-quotes cards.
+/* ---- [Q7] Quote marker: a small grey ring with quote marks, shown only on my-quotes cards.
    Grey (not the accent colour) so it looks like a label, not a button. Sits at the right
    of the title and stays centred even if the title wraps to two lines.
    DO NOT "clean up" the icon code below: the %3C %22 etc. are encoded on purpose. If you
@@ -408,7 +408,7 @@ body.dark-mode .er-related-posts .entry-meta .meta-categories svg {fill: var(--c
 	-webkit-mask: var(--er-quote-glyph) center / 18px 18px no-repeat;
 	        mask: var(--er-quote-glyph) center / 18px 18px no-repeat;
 }
-/* The same ring inline, after a word (Site Journey: quote topics in the cards and the footer
+/* [Q7] The same ring inline, after a word (Site Journey: quote topics in the cards and the footer
    line, so "About Me" the quote group and "About Me" the page topic can be told apart).
    Sized to the text it follows. */
 .er-quote-mark {position: relative; padding-right: 1.25em;}
@@ -479,7 +479,7 @@ body.dark-mode article > .er-related-posts {border-top: 1px solid var(--color-3)
 	padding-block-end: 0;
 }
 
-/* Quotes single: tighter gap above post-footer */
+/* [Q5] Single quote page: tighter gap above post-footer */
 body.single-my-quotes .er-post-footer {margin-block-start: var(--wp--preset--spacing--small);}
 
 /* Share row */
