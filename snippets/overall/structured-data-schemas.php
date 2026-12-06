@@ -186,7 +186,7 @@ add_action('wp_footer', function() {
             "name" => "Site Personalisation?",
             "acceptedAnswer" => array(
                 "@type" => "Answer",
-                "text" => "Of course, possible: Toggle dark | light mode, voice reading, language translation and fine-tuning for accessibility - it's all there right at your fingertips and your preferences are remembered accross the site."
+                "text" => "Of course, possible: Toggle dark | light mode, voice reading, language translation and fine-tuning for accessibility - it's all there right at your fingertips and your preferences are remembered across the site."
             )
         ),
         array(
