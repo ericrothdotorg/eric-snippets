@@ -976,3 +976,8 @@ add_action('wp_footer', function () {
 
 <?php
 });
+
+// Content Signals in robots.txt
+add_filter('robots_txt', function ($output) {
+	return preg_replace('/^User-agent: \*[ \t]*$/mi', "$0\nContent-Signal: search=yes, ai-train=no", $output, 1);
+}, 20);
