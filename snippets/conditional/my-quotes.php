@@ -2,8 +2,40 @@
 // NOTE: When in mu-plugins, add: defined('ABSPATH') || exit;
 
 // =======================================
-// META BOX: LINKED CONTENT
+// QUOTE TYPES — WHERE THEIR CODE LIVES
 // =======================================
+// Every piece of quote code on the site carries one of these tags. Search for the
+// tag (e.g. "[Q3]") in this snippet, the theme's style.css and Eric Companion CSS.
+//
+//   [Q1] External quote       core/quote block typed in content (someone else's words)
+//                              → style.css §8 (+ §5 lists). No code here.
+//   [Q2] Eric's quote, inline  [quote_text] or [quote_text id="…"] in a post / page / interest / trait
+//                              → this snippet (shortcode incl. "See all" link, styles) + style.css §8
+//   [Q3] Slider, horizontal    [quotes_slider layout="horizontal" category="…"] — About Me, Professional,
+//                              Personal, Publications (+ German twins)
+//                              → this snippet (shortcode, styles, font-fit script) + style.css §8
+//                              + Eric Slider profile 'slideshow-quotes' (eric-slider-init)
+//   [Q4] Slider, vertical      [quotes_slider layout="vertical" category="…"] — My Quotes page and the
+//                              synced pattern 'single-quote-appendix'
+//                              → this snippet (shortcode, styles) + style.css §8 + Eric Slider profile
+//   [Q5] Single quote page     /my-quotes/…/ — quote shown as pullquote in .my-quote-single-content,
+//                              linked-content heading on top, pattern 'single-quote-appendix' below
+//                              → this snippet (the_content filter, styles) + style.css §9
+//                              + Eric Companion CSS (post-footer gap) + Eric Companion PHP §10 (template)
+//   [Q6] Pullquote in content  core/pullquote block typed in content (My Quotes page, "About my Quotes")
+//                              → style.css §9 + animate.js (zoomIn). No code here.
+//   [Q7] Quote marker          ring icon on my-quotes cards and Site Journey quote groups
+//                              → Eric Companion CSS. No code here.
+//
+// The quote content itself is a my-quotes post holding one core/quote block (cite "Eric Roth").
+// [Q2]–[Q5] render that block; [Q1]–[Q4] therefore share the base look in style.css §8.
+// [Q2]–[Q4] run it through wptexturize() like the_content does: curly quotes, – before the name.
+
+// =======================================
+// SHARED [Q2]–[Q5] · META BOX: LINKED CONTENT
+// =======================================
+// The page / post / interest / trait a quote belongs to. Read by [Q2] (lookup),
+// [Q3]/[Q4] (image card beside the quote) and [Q5] (heading link).
 
 function q_add_metabox() {
     add_meta_box(
@@ -64,14 +96,14 @@ add_action( 'save_post', function( $post_id ) {
 });
 
 // =======================================
-// HELPERS
+// SHARED [Q2]–[Q5] · ASSET GATE + RENDERING
 // =======================================
 
 // Styles and scripts load only where quote markup was actually rendered:
 // the two shortcodes and the single-quote filter mark the page while rendering.
 // Block themes render the template before wp_head, so the mark is set in time —
 // wherever the shortcode sits (content, synced pattern, template part).
-// Guards both q_output_styles() and q_output_scripts() — call q_mark_assets() in any new output
+// Guards q_output_styles() — call q_mark_assets() in any new output. q_output_scripts() has its own mark ([Q3]).
 function q_mark_assets() {
     $GLOBALS['q_assets_needed'] = true;
 }
@@ -79,55 +111,77 @@ function q_should_load_assets() {
     return ! empty( $GLOBALS['q_assets_needed'] ) || is_singular( 'my-quotes' );
 }
 
-// Appends the quotes slider markup to the content of a single my-quotes post
-function q_append_slider_on_single_quote( $content ) {
-    if ( ! is_singular( 'my-quotes' ) || ! in_the_loop() || ! is_main_query() ) {
-        return $content;
-    }
-    q_mark_assets();
-    $related_id = (int) get_post_meta( get_the_ID(), 'related_content', true );
-    $prefix     = '';
-    if ( $related_id ) {
-        $related_url   = get_permalink( $related_id );
-        $related_title = get_the_title( $related_id );
-        if ( $related_url && $related_title ) {
-            $prefix = '<h3><a href="' . esc_url( $related_url ) . '">' . esc_html( $related_title ) . '</a></h3>';
-        }
-    }
-    $output = q_render_pattern( 'single-quote-appendix' );
-    if ( ! preg_match( '/<blockquote\b[^>]*>(.*)<\/blockquote>/is', $content, $m ) ) {
-        return $prefix . '<div class="my-quote-text-content">' . $content . '</div>' . $output;
-    }
-    $inner = $m[1];
-    $pullquote =
-        '<div class="wp-block-group has-global-padding is-layout-constrained wp-block-group-is-layout-constrained">'
-      . '<figure class="wp-block-pullquote has-text-align-left">'
-      .     '<blockquote>' . $inner . '</blockquote>'
-      .   '</figure>'
-      . '</div>';
-    return $prefix . '<div class="my-quote-text-content">' . $pullquote . '</div>' . $output;
-}
-add_filter( 'the_content', 'q_append_slider_on_single_quote' );
-
-// Fetches Block Pattern by Slug and returns its processed HTML
-function q_render_pattern( $slug ) {
-    $pattern_post = get_posts( array(
-        'post_type'      => 'wp_block',
-        'name'           => $slug,
-        'post_status'    => 'publish',
-        'posts_per_page' => 1,
-    ) );
-    if ( empty( $pattern_post ) ) {
-        return '<!-- q_render_pattern: pattern "' . esc_html( $slug ) . '" not found -->';
-    }
-    return do_shortcode( do_blocks( $pattern_post[0]->post_content ) );
-}
-
 // Renders a Quote's Block Content as safe HTML. Handles Gutenberg Blocks via do_blocks()
+// wptexturize(): same typography as the_content (“ ” ’ –) — shortcode output comes after the_content's own pass
 function q_render_content( $post_obj ) {
     if ( empty( $post_obj->post_content ) ) return '';
-    return wp_kses_post( do_blocks( $post_obj->post_content ) );
+    return wp_kses_post( wptexturize( do_blocks( $post_obj->post_content ) ) );
 }
+
+// =======================================
+// [Q2] ERIC'S QUOTE, INLINE · SHORTCODE [quote_text]
+// =======================================
+// Output: <div class="my-quote-text-content"> + the quote's core/quote block, with a
+// "See all of Eric's Quotes" link in the cite (not on single quote pages). Styles: STYLES → [Q2].
+
+// Finds the most recent published Quote linked to a given Content ID
+// If the ID itself is a Quote, returns it directly (Edge Case: Shortcode on the Quote Post itself)
+function q_get_quote_for( $content_id ) {
+    $content_id = (int) $content_id;
+    if ( ! $content_id ) return null;
+    $is_quote = get_post_type( $content_id ) === 'my-quotes';
+    $args = array(
+        'post_type'      => 'my-quotes',
+        'post_status'    => 'publish',
+        'posts_per_page' => 1,
+        'orderby'        => 'date',
+        'order'          => 'DESC',
+    );
+    if ( $is_quote ) {
+        $args['p'] = $content_id;
+    } else {
+        $args['meta_key']   = 'related_content';
+        $args['meta_value'] = $content_id;
+    }
+    $results = get_posts( $args );
+    return ! empty( $results ) ? $results[0] : null;
+}
+
+function mq_shortcode_quote_text( $atts ) {
+    $atts = shortcode_atts( array(
+        'id' => 0,
+    ), $atts, 'quote_text' );
+    $raw_ids = array_filter( array_map( 'intval', explode( ',', $atts['id'] ) ) );
+    if ( empty( $raw_ids ) ) {
+        $raw_ids = array( get_the_ID() );
+    }
+    $quote = null;
+    foreach ( $raw_ids as $lookup_id ) {
+        $quote = q_get_quote_for( $lookup_id );
+        if ( $quote ) break;
+    }
+    if ( ! $quote ) return '';
+    q_mark_assets();
+    $text = q_render_content( $quote );
+    // "See all of Eric's Quotes" link at the end of Eric's cite
+    if ( ! is_singular( 'my-quotes' ) ) {
+        $text = preg_replace_callback( '/(<cite\b[^>]*>)(.*?)(<\/cite>)/is', function( $m ) {
+            if ( strpos( wp_strip_all_tags( $m[2] ), 'Eric Roth' ) === false ) return $m[0];
+            return $m[1] . $m[2] . '<a href="/about-me/my-quotes/" class="q-see-all-link">&gt; See all of Eric&#8217;s Quotes</a>' . $m[3];
+        }, $text );
+    }
+    return '<div class="my-quote-text-content">' . $text . '</div>';
+}
+add_shortcode( 'quote_text', 'mq_shortcode_quote_text' );
+
+// =======================================
+// [Q3] + [Q4] SLIDERS · SHORTCODE [quotes_slider]
+// =======================================
+// layout="horizontal" → [Q3], layout="vertical" → [Q4]; no layout → no output.
+// Output: .slideshow-quotes > .my-quote-slide > .my-quote-slide-inner.layout-{horizontal|vertical}
+//         > .my-quote-slide-dps (image card of the linked content) + .my-quote-slide-content (the quote)
+// Slider behaviour: Eric Slider profile 'slideshow-quotes'.
+// Styles: STYLES → [Q3]+[Q4] shared, [Q3], [Q4]. Script: SCRIPTS → [Q3] (font-fit, only where a [Q3] slider rendered).
 
 // Returns all published Quotes, newest first. Optionally filtered by Category Slug
 // Used by the [quotes_slider] Shortcode. No pagination — fine unless Quote Count grows large
@@ -165,48 +219,116 @@ function q_dps_slider_card( $post_id ) {
     ) );
 }
 
-// Finds the most recent published Quote linked to a given Content ID
-// If the ID itself is a Quote, returns it directly (Edge Case: Shortcode on the Quote Post itself)
-function q_get_quote_for( $content_id ) {
-    $content_id = (int) $content_id;
-    if ( ! $content_id ) return null;
-    $is_quote = get_post_type( $content_id ) === 'my-quotes';
-    $args = array(
-        'post_type'      => 'my-quotes',
+function mq_shortcode_quotes_slider( $atts ) {
+    $atts = shortcode_atts( array(
+    'category' => '',
+    'layout'   => '',
+	), $atts, 'quotes_slider' );
+	$layout = in_array( $atts['layout'], array( 'horizontal', 'vertical' ), true )
+		? $atts['layout']
+		: '';
+	if ( ! $layout ) return '';
+    $quotes = q_get_quotes_for_slider( $atts['category'] );
+    if ( empty( $quotes ) ) return '';
+    q_mark_assets();
+    if ( $layout === 'horizontal' ) $GLOBALS['q_fit_needed'] = true; // [Q3] font-fit script
+    ob_start(); ?>
+    <div class="slideshow-quotes">
+        <?php foreach ( $quotes as $quote_post ) :
+            $text       = q_render_content( $quote_post );
+            $related_id = (int) get_post_meta( $quote_post->ID, 'related_content', true );
+            $dps_card   = $related_id ? q_dps_slider_card( $related_id ) : '';
+            if ( ! $text && ! $dps_card ) continue;
+        ?>
+            <div class="my-quote-slide">
+                <div class="my-quote-slide-inner layout-<?php echo esc_attr( $layout ); ?>">
+                    <?php if ( $dps_card ) : ?>
+                        <div class="my-quote-slide-dps"><?php echo wp_kses_post( $dps_card ); ?></div>
+                    <?php endif; ?>
+                    <?php if ( $text ) : ?>
+                        <div class="my-quote-slide-content"><?php echo $text; ?></div>
+                    <?php endif; ?>
+                </div>
+            </div>
+        <?php endforeach; ?>
+    </div>
+    <?php return ob_get_clean();
+}
+add_shortcode( 'quotes_slider', 'mq_shortcode_quotes_slider' );
+
+// =======================================
+// [Q5] SINGLE QUOTE PAGE · /my-quotes/…/
+// =======================================
+// Rewrites the quote's core/quote into a core/pullquote (look: style.css §9), puts the
+// linked content as <h3> on top and appends the synced pattern 'single-quote-appendix'
+// (which holds [Q4] sliders). Wrapper: .my-quote-single-content. Styles: STYLES → [Q5].
+
+// Appends the quotes slider markup to the content of a single my-quotes post
+function q_append_slider_on_single_quote( $content ) {
+    if ( ! is_singular( 'my-quotes' ) || ! in_the_loop() || ! is_main_query() ) {
+        return $content;
+    }
+    q_mark_assets();
+    $related_id = (int) get_post_meta( get_the_ID(), 'related_content', true );
+    $prefix     = '';
+    if ( $related_id ) {
+        $related_url   = get_permalink( $related_id );
+        $related_title = get_the_title( $related_id );
+        if ( $related_url && $related_title ) {
+            $prefix = '<h3><a href="' . esc_url( $related_url ) . '">' . esc_html( $related_title ) . '</a></h3>';
+        }
+    }
+    $output = q_render_pattern( 'single-quote-appendix' );
+    if ( ! preg_match( '/<blockquote\b[^>]*>(.*)<\/blockquote>/is', $content, $m ) ) {
+        return $prefix . '<div class="my-quote-single-content">' . $content . '</div>' . $output;
+    }
+    $inner = $m[1];
+    $pullquote =
+        '<div class="wp-block-group has-global-padding is-layout-constrained wp-block-group-is-layout-constrained">'
+      . '<figure class="wp-block-pullquote has-text-align-left">'
+      .     '<blockquote>' . $inner . '</blockquote>'
+      .   '</figure>'
+      . '</div>';
+    return $prefix . '<div class="my-quote-single-content">' . $pullquote . '</div>' . $output;
+}
+add_filter( 'the_content', 'q_append_slider_on_single_quote' );
+
+// Fetches Block Pattern by Slug and returns its processed HTML
+function q_render_pattern( $slug ) {
+    $pattern_post = get_posts( array(
+        'post_type'      => 'wp_block',
+        'name'           => $slug,
         'post_status'    => 'publish',
         'posts_per_page' => 1,
-        'orderby'        => 'date',
-        'order'          => 'DESC',
-    );
-    if ( $is_quote ) {
-        $args['p'] = $content_id;
-    } else {
-        $args['meta_key']   = 'related_content';
-        $args['meta_value'] = $content_id;
+    ) );
+    if ( empty( $pattern_post ) ) {
+        return '<!-- q_render_pattern: pattern "' . esc_html( $slug ) . '" not found -->';
     }
-    $results = get_posts( $args );
-    return ! empty( $results ) ? $results[0] : null;
+    return do_shortcode( do_blocks( $pattern_post[0]->post_content ) );
 }
 
 // =======================================
-// FRONTEND STYLES
+// STYLES [Q2]–[Q5] — MY QUOTES STYLES
 // =======================================
+// Only what [Q2]–[Q5] add on top of the base look. Base core/quote = style.css §8,
+// core/pullquote = style.css §9.
 
 function q_output_styles() {
 	if ( ! q_should_load_assets() ) return;
     ?>
 	<style>
-		/* MY QUOTES feature only (CPT, [quote_text], [quotes_slider], single-quote pages).
-		   Generic quote/pullquote base lives in the theme's style.css, Part B §8-9. */
-		body.dark-mode .my-quote-slide-content {background: var(--color-10); border: 1px solid var(--color-4);}
-		.quote-text p, .quote-text ul, .quote-text li {font-size: var(--er-fs-body);}
-		/* Shortcode [quotes_slider]: Shared Layout → For both horizontal and vertical */
+		/* ---- [Q3]+[Q4] SLIDERS, shared: card, image column, quote size ---- */
 		.my-quote-slide-dps .display-posts-listing {margin: 0;}
 		.my-quote-slide-dps .display-posts-listing img {display: block; width: 100%; height: auto;}
 		.my-quote-slide-content {padding: 1.5em; box-sizing: border-box; background: var(--color-8); border: 1px solid var(--color-5); border-radius: 25px; display: flex; flex-direction: column; justify-content: center;}
-		/* Shortcode [quotes_slider]: Horizontal Layout → Image left (33%), Content right (66%) */
+		body.dark-mode .my-quote-slide-content {background: var(--color-10); border: 1px solid var(--color-4);}
+		.my-quote-slide-content .wp-block-quote {margin: 0 auto !important;}
+		.my-quote-slide-content .wp-block-quote p,
+		.my-quote-slide-content .wp-block-quote ul,
+		.my-quote-slide-content .wp-block-quote li {font-size: var(--er-fs-md);}
+
+		/* ---- [Q3] SLIDER HORIZONTAL: image left (33%), quote right (66%); stacked below 769px ---- */
 		.my-quote-slide-inner.layout-horizontal {display: flex; flex-direction: row; align-items: stretch; gap: 1.5em;}
-		/* Shortcode [quotes_slider]: Horizontal Layout on Mobile → Stack Image above Content */
 		@media (min-width: 769px) {
 			.my-quote-slide-inner.layout-horizontal .my-quote-slide-dps {flex: 0 0 33.33%; max-width: 33.33%;}
 			.my-quote-slide-inner.layout-horizontal .my-quote-slide-content {flex: 0 0 calc(66.66% - 1.5em); max-width: calc(66.66% - 1.5em);}
@@ -218,57 +340,41 @@ function q_output_styles() {
 			.my-quote-slide-inner.layout-horizontal .my-quote-slide-content .wp-block-quote {margin-bottom: 0; padding-bottom: 0;}
 			.my-quote-slide-inner.layout-horizontal .my-quote-slide-content .wp-block-quote cite {position: static; display: block; text-align: right; margin-top: 0.8em; margin-right: 30px;}
 		}
-		/* Shortcode [quotes_slider]: Vertical Layout → Image top, Content below — Always stacked */
+
+		/* ---- [Q4] SLIDER VERTICAL: image on top, quote below, always stacked; body size ---- */
 		.my-quote-slide-inner.layout-vertical {display: flex; flex-direction: column; gap: 1.5em;}
 		.my-quote-slide-inner.layout-vertical .my-quote-slide-content .wp-block-quote p,
 		.my-quote-slide-inner.layout-vertical .my-quote-slide-content .wp-block-quote ul,
 		.my-quote-slide-inner.layout-vertical .my-quote-slide-content .wp-block-quote li {font-size: var(--er-fs-body);}
 		.my-quote-slide-inner.layout-vertical .my-quote-slide-content .wp-block-quote {margin-bottom: 1.5em !important; position: relative;}
 		.my-quote-slide-inner.layout-vertical .my-quote-slide-content .wp-block-quote cite {position: absolute; top: calc(100% - 0.5em); bottom: auto; right: 30px;}
-		/* Shortcode [quotes_slider]: Typography and List Offset inside Card */
-		.my-quote-slide-content .wp-block-quote {margin: 0 auto !important;}
-		.my-quote-slide-content .wp-block-quote p,
-		.my-quote-slide-content .wp-block-quote ul,
-		.my-quote-slide-content .wp-block-quote li {font-size: var(--er-fs-md);}
-		/* Shortcode [quote_text]: Typography to match that of [quotes_slider] → Higher Specificity wins */
-		.single-my-quotes .my-quote-text-content .wp-block-quote p,
-		.single-my-quotes .my-quote-text-content .wp-block-quote ul,
-		.single-my-quotes .my-quote-text-content .wp-block-quote li {font-size: var(--er-fs-body);}
-		/* Shortcode [quote_text]: Default Typography for this Output */
-		.my-quote-text-content .wp-block-quote p,
-		.my-quote-text-content .wp-block-quote ul,
-		.my-quote-text-content .wp-block-quote li {font-size: var(--er-fs-body);}
-		/* Shortcode [quote_text]: Style "See all Quotes" Link after cite Eric Roth (only outside .single-my-quotes) */
+
+		/* ---- [Q2] ERIC'S QUOTE, INLINE: "See all of Eric's Quotes" link in the cite (text size = style.css §8) ---- */
 		.my-quote-text-content .wp-block-quote cite .q-see-all-link {display: inline-block; margin-left: 0.4rem; font-size: var(--er-fs-xs); font-style: italic; font-weight: normal; white-space: nowrap; vertical-align: middle;}
-		.my-quote-text-content .wp-block-pullquote blockquote p {margin-left: 0 !important;}
+
+		/* ---- [Q5] SINGLE QUOTE PAGE: pullquote text flush left ---- */
+		.my-quote-single-content .wp-block-pullquote blockquote p {margin-left: 0 !important;}
 	</style>
     <?php
 }
 add_action( 'wp_head', 'q_output_styles' );
 
-// Conditionally loaded — Only on Singular Posts / Pages containing [quotes_slider] or [quote_text]
+// =======================================
+// SCRIPTS [Q3]
+// =======================================
+// Only where a horizontal [quotes_slider] rendered (mark set in mq_shortcode_quotes_slider)
+
 function q_output_scripts() {
-	if ( ! q_should_load_assets() ) return;
+	if ( empty( $GLOBALS['q_fit_needed'] ) ) return;
 	?>
 	<script>
 	( function() {
 		'use strict';
+
+		// ---- [Q3] SLIDER HORIZONTAL: shrink long quotes to fit the card ----
 		var DESKTOP_MIN = 769; // Below this, horizontal cards stack and CSS handles sizing
 		var FLOOR_PX    = 14;   // Smallest quote font before shrinking stops (~0.75rem)
 		var STEP_PX     = 0.5;
-		// Inject "See all Quotes" link into the Eric Roth cite (only outside single quote pages)
-		function injectSeeAllLink() {
-			if ( document.body.classList.contains( 'single-my-quotes' ) ) return;
-			document.querySelectorAll( '.my-quote-text-content .wp-block-quote cite' ).forEach( function( cite ) {
-				if ( ! cite.textContent.includes( 'Eric Roth' ) ) return;
-				if ( cite.querySelector( '.q-see-all-link' ) ) return;
-				var link = document.createElement( 'a' );
-				link.href        = '/about-me/my-quotes/';
-				link.className    = 'q-see-all-link';
-				link.textContent  = '> See all of Eric\'s Quotes';
-				cite.appendChild( link );
-			} );
-		}
 		// Horizontal slider cards have a fixed height (driven by the image column). Shrink a long quote's font until it fits, leaving room for the cite.
 		function horizontalQuotes() {
 			return document.querySelectorAll(
@@ -306,8 +412,9 @@ function q_output_scripts() {
 			}
 			quotes.forEach( fitQuote );
 		}
+
+		// ---- Start ----
 		function init() {
-			injectSeeAllLink();
 			// Fires once on observe and whenever a card changes size (window resize included)
 			var ro = new ResizeObserver( fitAll );
 			document.querySelectorAll(
@@ -321,67 +428,3 @@ function q_output_scripts() {
 	<?php
 }
 add_action( 'wp_footer', 'q_output_scripts', 100 );
-
-// =======================================
-// SHORTCODE: [quote_text]
-// =======================================
-
-function mq_shortcode_quote_text( $atts ) {
-    $atts = shortcode_atts( array(
-        'id' => 0,
-    ), $atts, 'quote_text' );
-    $raw_ids = array_filter( array_map( 'intval', explode( ',', $atts['id'] ) ) );
-    if ( empty( $raw_ids ) ) {
-        $raw_ids = array( get_the_ID() );
-    }
-    $quote = null;
-    foreach ( $raw_ids as $lookup_id ) {
-        $quote = q_get_quote_for( $lookup_id );
-        if ( $quote ) break;
-    }
-    if ( ! $quote ) return '';
-    q_mark_assets();
-    $text = q_render_content( $quote );
-    return '<div class="my-quote-text-content">' . $text . '</div>';
-}
-add_shortcode( 'quote_text', 'mq_shortcode_quote_text' );
-
-// =======================================
-// SHORTCODE: [quotes_slider]
-// =======================================
-
-function mq_shortcode_quotes_slider( $atts ) {
-    $atts = shortcode_atts( array(
-    'category' => '',
-    'layout'   => '',
-	), $atts, 'quotes_slider' );
-	$layout = in_array( $atts['layout'], array( 'horizontal', 'vertical' ), true )
-		? $atts['layout']
-		: '';
-	if ( ! $layout ) return '';
-    $quotes = q_get_quotes_for_slider( $atts['category'] );
-    if ( empty( $quotes ) ) return '';
-    q_mark_assets();
-    ob_start(); ?>
-    <div class="slideshow-quotes">
-        <?php foreach ( $quotes as $quote_post ) :
-            $text       = q_render_content( $quote_post );
-            $related_id = (int) get_post_meta( $quote_post->ID, 'related_content', true );
-            $dps_card   = $related_id ? q_dps_slider_card( $related_id ) : '';
-            if ( ! $text && ! $dps_card ) continue;
-        ?>
-            <div class="my-quote-slide">
-                <div class="my-quote-slide-inner layout-<?php echo esc_attr( $layout ); ?>">
-                    <?php if ( $dps_card ) : ?>
-                        <div class="my-quote-slide-dps"><?php echo wp_kses_post( $dps_card ); ?></div>
-                    <?php endif; ?>
-                    <?php if ( $text ) : ?>
-                        <div class="my-quote-slide-content"><?php echo $text; ?></div>
-                    <?php endif; ?>
-                </div>
-            </div>
-        <?php endforeach; ?>
-    </div>
-    <?php return ob_get_clean();
-}
-add_shortcode( 'quotes_slider', 'mq_shortcode_quotes_slider' );
