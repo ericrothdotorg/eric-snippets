@@ -73,8 +73,8 @@ add_action('wp_head', function() {
       ],
       "hasOccupation": {
         "@type": "Occupation",
-        "name": "(Interim) Manager for Business Excellence and Global Procurement",
-        "occupationalCategory": "Business Excellence"
+        "name": "Senior Manager for Business Excellence & SCM",
+        "occupationalCategory": "Business Excellence, Supply Chain Management, Procurement, Continuous Improvement, Lean Management"
       }
     }
     </script>
