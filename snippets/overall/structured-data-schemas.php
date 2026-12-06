@@ -13,7 +13,7 @@ add_action('wp_head', function() {
       "@context": "https://schema.org",
       "@type": "Organization",
       "name": "Ninja Services",
-      "description": "(Interim) Manager for Business Excellence and Global Procurement",
+      "description": "(Interim) Management for Business Excellence & SCM",
       "url": "<?php echo esc_url(home_url('/')); ?>",
       "logo": {
         "@type": "ImageObject",
@@ -51,7 +51,7 @@ add_action('wp_head', function() {
       "@context": "https://schema.org",
       "@type": "Person",
       "name": "Eric Roth",
-      "jobTitle": "(Interim) Manager for Business Excellence and Global Procurement",
+      "jobTitle": "Senior Manager for Business Excellence & SCM",
       "url": "<?php echo esc_url(home_url('/')); ?>",
       "image": {
         "@type": "ImageObject",
