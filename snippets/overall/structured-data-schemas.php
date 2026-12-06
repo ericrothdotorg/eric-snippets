@@ -74,7 +74,7 @@ add_action('wp_head', function() {
       "hasOccupation": {
         "@type": "Occupation",
         "name": "Senior Manager for Business Excellence & SCM",
-        "occupationalCategory": "Business Excellence, Supply Chain Management, Procurement, Continuous Improvement, Lean Management"
+        "occupationalCategory": "Business Excellence, Supply Chain Management, Global Procurement, Continuous Improvement, Lean Management"
       }
     }
     </script>
