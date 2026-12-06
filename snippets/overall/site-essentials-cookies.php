@@ -10,7 +10,7 @@
 
 // Content & SEO
 define('ALT_TEXT_MAX_LENGTH', 100);          // Maximum Characters for Image ALT Text
-define('ER_LLMS_SUMMARY', 'Personal website of Eric Roth: An (interim) manager for Business Excellence & SCM ("Ninja Services"), plus his blog, interests, quotes, media and travels. English; a few items also in German.'); // llms.txt summary line
+define('ER_LLMS_SUMMARY', 'Personal website of Eric Roth: Senior Manager for Business Excellence & SCM ("Ninja Services"), plus his blog, interests, quotes, media and travels. English; a few items also in German.'); // llms.txt summary line
 
 // Cache Durations (in Seconds)
 define('CACHE_POST_STATS', 3600);            // 1 hour - Post Statistics Cache
