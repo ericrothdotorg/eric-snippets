@@ -10,6 +10,7 @@
 
 // Content & SEO
 define('ALT_TEXT_MAX_LENGTH', 100);          // Maximum Characters for Image ALT Text
+define('ER_LLMS_SUMMARY', 'Personal website of Eric Roth: An (interim) manager for Business Excellence and SCM ("Ninja Services"), plus his blog, interests, quotes, media and travels. English; a few items also in German.'); // llms.txt summary line
 
 // Cache Durations (in Seconds)
 define('CACHE_POST_STATS', 3600);            // 1 hour - Post Statistics Cache
@@ -514,6 +515,77 @@ add_filter('get_custom_logo', function ($html) {
 add_filter('render_block_core/navigation', function ($html) {
     return preg_replace('/<svg(?![^>]*aria-hidden)/', '<svg aria-hidden="true" focusable="false"', $html);
 });
+
+// llms.txt — built from the published pages on every request (LiteSpeed caches it; a save purges it).
+// Sections = top-level pages with their subpages; top-level pages without subpages go under "More".
+// Text = The SEO Framework's meta description. Left out: front page, German, password, noindex.
+// A real llms.txt file in public_html would win over this: there must be none.
+add_action('template_redirect', 'er_llms_txt', 1);
+
+function er_llms_txt() {
+	global $wp;
+	if ('llms.txt' !== trim((string) $wp->request, '/')) {
+		return;
+	}
+	$skip   = function_exists('er_uncounted_ids') ? er_uncounted_ids() : array();
+	$skip[] = (int) get_option('page_on_front');
+	$pages  = array_filter(get_pages(array(
+		'post_status' => 'publish',
+		'sort_column' => 'menu_order,post_title',
+	)), function ($p) use ($skip) {
+		return !in_array((int) $p->ID, array_map('intval', $skip), true)
+			&& '' === $p->post_password
+			&& '1' !== (string) get_post_meta($p->ID, '_genesis_noindex', true);
+	});
+	$kids = array();
+	foreach ($pages as $p) {
+		$kids[(int) $p->post_parent][] = $p;
+	}
+	$line = function ($p) {
+		$title = trim(wp_strip_all_tags(html_entity_decode(get_the_title($p), ENT_QUOTES, 'UTF-8')));
+		$out   = '- [' . $title . '](' . get_permalink($p) . ')';
+		$desc  = er_llms_description($p->ID);
+		return $out . ('' !== $desc ? ': ' . $desc : '') . "\n";
+	};
+	$tree = function ($p) use (&$tree, $kids, $line) {
+		$out = $line($p);
+		foreach ($kids[(int) $p->ID] ?? array() as $child) {
+			$out .= $tree($child);
+		}
+		return $out;
+	};
+	$txt  = '# ' . html_entity_decode(get_bloginfo('name'), ENT_QUOTES, 'UTF-8') . "\n\n> " . ER_LLMS_SUMMARY . "\n";
+	$more = '';
+	foreach ($kids[0] ?? array() as $top) {
+		if (empty($kids[(int) $top->ID])) {
+			$more .= $line($top);
+			continue;
+		}
+		$txt .= "\n## " . trim(wp_strip_all_tags(html_entity_decode(get_the_title($top), ENT_QUOTES, 'UTF-8'))) . "\n" . $tree($top);
+	}
+	$txt .= "\n## More\n" . $more . '- [Sitemap (XML)](' . home_url('/sitemap.xml') . ")\n";
+	status_header(200);
+	header('Content-Type: text/plain; charset=utf-8');
+	echo $txt;
+	exit;
+}
+
+function er_llms_description($id) {
+	$d = '';
+	if (function_exists('tsf')) {
+		try {
+			$tsf = tsf();
+			if (method_exists($tsf, 'description')) {
+				$d = $tsf->description()->get_description(array('id' => $id), false);
+			} elseif (method_exists($tsf, 'get_description')) {
+				$d = $tsf->get_description(array('id' => $id), false);
+			}
+		} catch (\Throwable $e) {
+			$d = '';
+		}
+	}
+	return trim(preg_replace('/\s+/u', ' ', wp_strip_all_tags(html_entity_decode((string) $d, ENT_QUOTES, 'UTF-8'))));
+}
 
 // ======================================
 // REDIRECTS
