@@ -350,7 +350,7 @@ function q_output_styles() {
 		.my-quote-slide-inner.layout-vertical .my-quote-slide-content .wp-block-quote cite {position: absolute; top: calc(100% - 0.5em); bottom: auto; right: 30px;}
 
 		/* ---- [Q2] ERIC'S QUOTE, INLINE: "See all of Eric's Quotes" link in the cite (text size = style.css §8) ---- */
-		.my-quote-text-content .wp-block-quote cite .q-see-all-link {display: inline-block; margin-left: 0.4rem; font-size: var(--er-fs-xs); font-style: italic; font-weight: normal; white-space: nowrap; vertical-align: middle;}
+		.my-quote-text-content .wp-block-quote cite .q-see-all-link {display: inline-block; margin-left: 0.4rem; font-size: var(--er-fs-sm); font-style: italic; font-weight: normal; white-space: nowrap; vertical-align: middle;}
 
 		/* ---- [Q5] SINGLE QUOTE PAGE: pullquote text flush left ---- */
 		.my-quote-single-content .wp-block-pullquote blockquote p {margin-left: 0 !important;}
