@@ -283,11 +283,12 @@ add_action('wp_footer', function () {
 
 		// --- Text extraction ------------------------------------------
 
-		// Text-carrying elements. The last few are div/span based containers used
-		// by Display Posts and the theme templates — without them, card titles
-		// are silently skipped.
+		// Text-carrying elements. The class-based ones are div/span containers used by
+		// Display Posts and the theme templates (without them, card titles are silently
+		// skipped); the last line reads tab titles (their panels are pruned).
 		var BLOCK_SEL = 'h1,h2,h3,h4,h5,h6,p,li,blockquote,figcaption,dt,dd,td,th,summary,' +
-			'.tts-cue,.listing-item,.title,.excerpt,.page-description';
+			'.tts-cue,.listing-item,.title,.excerpt,.page-description,' +
+			'.wp-block-tab-list [role="tab"],.tabs [role="tab"]';
 
 		function pruneClone(clone) {
 			// Structural noise, navigation, and meta data — nothing to listen to.
@@ -304,8 +305,11 @@ add_action('wp_footer', function () {
 				SLIDESHOW + ',.eric-slider-controls'
 			).forEach(function (el) { el.remove(); });
 
-			// Collapsed accordions: read the heading, skip the hidden content
-			clone.querySelectorAll('details:not([open])').forEach(function (d) {
+			// Tabs (core Tabs block, Photo Album): read the tab titles, skip every panel
+			clone.querySelectorAll('.wp-block-tab-panels,.tab-content').forEach(function (el) { el.remove(); });
+
+			// Accordions: read the heading only, open or closed
+			clone.querySelectorAll('details').forEach(function (d) {
 				Array.prototype.slice.call(d.children).forEach(function (child) {
 					if (child.tagName !== 'SUMMARY') child.remove();
 				});
