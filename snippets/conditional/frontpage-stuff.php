@@ -215,7 +215,8 @@ function er_fp_styles_css() {
 	.er-brand-frontpage-logo img {width: clamp(45px, 9vw, 85px); aspect-ratio: 1 / 1; height: auto; animation: rotate3d 5s linear infinite; position: relative; top: 0.05em;}	/* top: optical nudge, set by eye */
 	.er-brand-frontpage-logo img:hover {animation-play-state: paused;}
 	.er-brand-frontpage-title {font-size: clamp(2rem, 6vw, 3.5rem); /* deliberate exception: off the type scale (front-page cover) */ font-weight: var(--er-fw-bold); color: var(--er-fp-title); line-height: 1; letter-spacing: 0.1em; text-shadow: 0.10em 0.10em 0.15em rgba(0, 0, 0, 0.25);}
-	.er-brand-frontpage-teaser {display: block; width: 100%; max-width: 850px; box-sizing: border-box; margin: 0 auto; border-radius: 25px;}
+	.er-brand-frontpage-teaser {display: block; width: 100%; max-width: 850px; box-sizing: border-box; margin: 0 auto; border-radius: 25px; font-size: var(--er-fs-xxl);}
+	@media (max-width: 600px) {.er-brand-frontpage-teaser {font-size: var(--er-fs-xl);}}
 
 	/* Stat tiles over the cover (Views & Like | Dislike Voting): front-page colours.
 	   Size, squares, centring and phone layout come from the Voting snippet. */
