@@ -84,14 +84,14 @@ add_action('wp_footer', function () {
 		background: var(--color-8);
 		color: var(--color-3);
 		font-family: Arial, sans-serif;
-		font-size: var(--er-fs-xs);
+		font-size: var(--er-fs-sm);
 	}
 
 	/* How-to (browser's own translation) */
 	#er-lang-hint {
 		width: 250px;
 		font-family: Arial, sans-serif;
-		font-size: var(--er-fs-xs);
+		font-size: var(--er-fs-sm);
 		line-height: 1.4;
 		text-align: left;
 		color: var(--color-3);
@@ -112,7 +112,7 @@ add_action('wp_footer', function () {
 		border: 1px solid var(--color-5);
 		border-radius: 4px;
 		font-family: Arial, sans-serif;
-		font-size: var(--er-fs-xs);
+		font-size: var(--er-fs-sm);
 		line-height: 1.2;
 		color: var(--color-9);
 	}
