@@ -39,7 +39,7 @@ add_action('wp_footer', function () {
         .video-placeholder-title {position: absolute; left: 0; right: 0; bottom: 0; padding: 12px 16px; color: var(--color-5); font-size: var(--er-fs-sm); text-align: center;}
         /* Before "Accept": a hint above the tile. A sibling of the tile, not inside it: a link inside a button would be a nested control.
            The strip lets clicks through to the tile (play); only the link takes them. Link colour: the dark-background pair (4.5:1 on --color-10). */
-        .video-placeholder-hint {position: absolute; top: 0; left: 0; right: 0; z-index: 3; padding: 10px 16px; color: var(--color-5); font-size: var(--er-fs-xs); text-align: center; pointer-events: none;}
+        .video-placeholder-hint {position: absolute; top: 0; left: 0; right: 0; z-index: 3; padding: 10px 16px; color: var(--color-5); font-size: var(--er-fs-sm); text-align: center; pointer-events: none;}
         .video-placeholder-hint a {pointer-events: auto; color: var(--color-11);}
         .video-placeholder-hint a:hover {color: var(--color-12);}
         .play-button-youtube,
@@ -166,7 +166,7 @@ add_action('wp_footer', function () {
             background: var(--color-8); color: var(--color-3);
             border: 1px solid var(--color-5); border-radius: 10px;
             box-shadow: 0 6px 24px rgba(7, 12, 18, 0.15);
-            font-size: var(--er-fs-xs); line-height: 1.5;
+            font-size: var(--er-fs-sm); line-height: 1.5;
             opacity: 0; visibility: hidden;
             transition: opacity 0.15s ease, visibility 0.15s;
         }
