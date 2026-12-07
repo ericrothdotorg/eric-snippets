@@ -193,7 +193,7 @@ function er_stat_tile_styles() {
         @media (max-width: 600px) {
             p:has(> .er-stat-line) {width: auto; gap: 10px;}
             .er-stat-line {flex: 1 1 0; width: auto; padding: 10px; align-content: flex-start;}
-            .er-stat-line .er-stat-label {font-size: var(--er-fs-xs);}
+            .er-stat-line .er-stat-label {font-size: var(--er-fs-sm);}
             .er-stat-line .er-stat-value {font-size: var(--er-fs-lg);}
             .er-stat-line .er-stat-value,
             .er-stat-line .er-stat-unit {margin-bottom: 6px;}
@@ -201,8 +201,8 @@ function er_stat_tile_styles() {
         }
         .er-stat-label {display: flex; flex: 0 0 100%; align-items: center; margin-bottom: 6px; font-size: var(--er-fs-sm);}
         .er-stat-value {display: block; margin: 0 0 10px; font-size: var(--er-fs-xl); font-weight: var(--er-fw-bold); color: var(--er-purple); line-height: 1.1;}
-        .er-stat-unit {display: block; margin: 0 0 10px; font-size: var(--er-fs-xs); font-style: italic; color: inherit;}
-        .er-stat-foot {display: block; flex: 0 0 100%; padding-top: 8px; border-top: 1px solid var(--color-5); font-size: var(--er-fs-xs); color: var(--color-4);}
+        .er-stat-unit {display: block; margin: 0 0 10px; font-size: var(--er-fs-sm); font-style: italic; color: inherit;}
+        .er-stat-foot {display: block; flex: 0 0 100%; padding-top: 8px; border-top: 1px solid var(--color-5); font-size: var(--er-fs-sm); color: var(--color-4);}
         .er-stat-total {font-weight: var(--er-fw-bold);}
         .er-stat-icon {display: inline-block; width: 1.25em; height: 1.25em; margin-right: 0.35em;}
         body.dark-mode .er-stat-icon {filter: brightness(0) invert(1) brightness(0.95);}
