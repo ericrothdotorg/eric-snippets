@@ -647,7 +647,7 @@ add_action( 'wp_footer', function () {
 		.er-sj-arc {stroke: var(--color-1); transition: stroke-dasharray 0.8s ease;}
 		.er-sj-ringtxt {position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;}
 		.er-sj-ringtxt b {font-size: var(--er-fs-xl); color: var(--sj-head); line-height: 1.1;}
-		.er-sj-ringtxt span {font-size: var(--er-fs-xs);}
+		.er-sj-ringtxt span {font-size: var(--er-fs-sm);}
 		.er-sj-bars {flex: 1 1 280px; display: grid; grid-template-columns: max-content 1fr max-content; gap: 8px 12px; align-items: center; font-size: var(--er-fs-sm);}
 		.er-sj-bar {height: 8px; border-radius: 4px; background: var(--sj-line); overflow: hidden;}
 		.er-sj-bar i {display: block; height: 100%; background: var(--color-1); border-radius: 4px; transition: width 0.8s ease;}
@@ -659,7 +659,7 @@ add_action( 'wp_footer', function () {
 		.er-sj-tab {font: inherit; font-size: var(--er-fs-sm); padding: 7px 16px; border-radius: 20px; border: 1px solid var(--color-1); background: var(--color-10); color: var(--color-5); cursor: pointer; transition: border-color 0.2s, background 0.2s;}
 		.er-sj-tab:hover {background: var(--color-6); border-color: var(--color-2);}
 		.er-sj-tab:is([aria-selected="true"], [aria-pressed="true"]) {background: var(--color-1); border-color: var(--color-1); color: var(--color-8);}
-		.er-sj-tabnum {margin-left: 4px; font-size: var(--er-fs-xs); font-weight: var(--er-fw-bold); color: #ffd700;} /* gold, as the front-page stat numbers */
+		.er-sj-tabnum {margin-left: 4px; font-size: var(--er-fs-sm); font-weight: var(--er-fw-bold); color: #ffd700;} /* gold, as the front-page stat numbers */
 		.er-sj-tab[aria-selected="true"] .er-sj-tabnum {color: var(--color-8);}
 		.er-sj-mapbox {position: relative; background: var(--color-6); border-radius: 12px; overflow: clip; --er-link: var(--color-11); --er-link-hover: var(--color-12);} /* dark background: the dark link pair (style.css), ≥ 4.9:1 on --color-6. clip, not hidden: hidden would stop the sticky bar */
 		body.dark-mode .er-sj-mapbox {box-shadow: 0 0 0 1px var(--color-4);} /* the star map's black is the dark page's black */
@@ -674,11 +674,11 @@ add_action( 'wp_footer', function () {
 		.er-sj-rank {fill: var(--color-8); font-family: inherit; font-weight: var(--er-fw-bold); pointer-events: none;} /* Most read view: rank beside a gold star */
 		.er-sj-tw {animation: er-sj-tw 3.2s ease-in-out infinite alternate;}
 		@keyframes er-sj-tw {from {opacity: 1;} to {opacity: 0.45;}}
-		.er-sj-tip {position: absolute; z-index: 4; max-width: 260px; padding: 7px 10px; border-radius: 8px; background: rgba(14, 24, 37, 0.95); border: 1px solid var(--color-3); color: var(--color-5); font-size: var(--er-fs-xs); line-height: 1.4; pointer-events: none;}
+		.er-sj-tip {position: absolute; z-index: 4; max-width: 260px; padding: 7px 10px; border-radius: 8px; background: rgba(14, 24, 37, 0.95); border: 1px solid var(--color-3); color: var(--color-5); font-size: var(--er-fs-sm); line-height: 1.4; pointer-events: none;}
 		.er-sj-tip b {display: block; color: var(--color-8);}
 		.er-sj-tip.is-tap {pointer-events: auto;} /* touch: the title carries an Open link */
 		.er-sj-tip a {display: inline-block; margin-top: 4px; font-weight: var(--er-fw-bold);}
-		.er-sj-key {position: absolute; left: 12px; bottom: 10px; display: flex; gap: 16px; font-size: var(--er-fs-xs); color: var(--color-5); pointer-events: none;}
+		.er-sj-key {position: absolute; left: 12px; bottom: 10px; display: flex; gap: 16px; font-size: var(--er-fs-sm); color: var(--color-5); pointer-events: none;}
 		.er-sj-key i {display: inline-block; width: 9px; height: 9px; margin-right: 6px; border-radius: 50%; border: 1.5px solid #8b7fe8; vertical-align: -1px;}
 		.er-sj-key i.is-seen {background: #fff; border-color: #fff; box-shadow: 0 0 0 3px rgba(231, 240, 248, 0.15);}
 		.er-sj-key i.is-top {background: #ffd700; border-color: #ffd700; box-shadow: 0 0 0 3px rgba(255, 215, 0, 0.15);}
@@ -720,7 +720,7 @@ add_action( 'wp_footer', function () {
 		.er-sj-listbox ul {margin: 0; padding-left: 1.1em;}
 		:is(.er-sj-listbox, .er-sj-popular) li.is-seen::marker {content: "✓ "; color: var(--color-1);}
 		.er-sj-sr {position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;}
-		.er-sj-link {display: block; width: 100%; font-size: var(--er-fs-xs);}
+		.er-sj-link {display: block; width: 100%; font-size: var(--er-fs-sm);}
 		.er-sj-qrcode:has(svg) {margin-top: 16px; width: 220px; padding: 10px; background: #fff; border-radius: 10px;}
 		.er-sj-qrcode:empty {display: none;} /* until it shows something: no space, no gap, even inside a Row */
 		.er-sj-qrcode svg {display: block; width: 100%; height: auto;}
