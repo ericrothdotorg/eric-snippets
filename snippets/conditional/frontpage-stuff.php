@@ -68,7 +68,7 @@ div.er-cover {
 --er-knot-size-tall: 110cqw;				/* the same on phones / portrait screens */
 --er-knot-opacity: .25;						/* knot strength */
 --er-knot-turn: 25s;						/* one full 3D turn of the knot */
---er-words-size: clamp(60px, 12cqh, 150px);	/* letter size of the words at the left edge */
+--er-words-size: clamp(60px, 12cqh, 150px);	/* letter size of the words at the left edge. Deliberate exception: off the type scale (front-page cover) */
 --er-words-colour: var(--er-purple);		/* outline colour of the words */
 --er-words-stroke: 1px;						/* outline thickness */
 --er-words-opacity: .50;					/* words strength: 0 = invisible, 1 = full */
@@ -214,7 +214,7 @@ function er_fp_styles_css() {
 	.er-brand-frontpage {display: flex; flex-direction: row; align-items: center; justify-content: center; gap: 1.75rem;}
 	.er-brand-frontpage-logo img {width: clamp(45px, 9vw, 85px); aspect-ratio: 1 / 1; height: auto; animation: rotate3d 5s linear infinite; position: relative; top: 0.05em;}	/* top: optical nudge, set by eye */
 	.er-brand-frontpage-logo img:hover {animation-play-state: paused;}
-	.er-brand-frontpage-title {font-size: clamp(2rem, 6vw, 3.5rem); font-weight: var(--er-fw-bold); color: var(--er-fp-title); line-height: 1; letter-spacing: 0.1em; text-shadow: 0.10em 0.10em 0.15em rgba(0, 0, 0, 0.25);}
+	.er-brand-frontpage-title {font-size: clamp(2rem, 6vw, 3.5rem); /* deliberate exception: off the type scale (front-page cover) */ font-weight: var(--er-fw-bold); color: var(--er-fp-title); line-height: 1; letter-spacing: 0.1em; text-shadow: 0.10em 0.10em 0.15em rgba(0, 0, 0, 0.25);}
 	.er-brand-frontpage-teaser {display: block; width: 100%; max-width: 850px; box-sizing: border-box; margin: 0 auto; border-radius: 25px;}
 
 	/* Stat tiles over the cover (Views & Like | Dislike Voting): front-page colours.
@@ -228,7 +228,7 @@ function er_fp_styles_css() {
 
 	/* Counted values row (Number Counter). Each number reserves the width of its
 	   final value (hidden copy behind it), so the row does not shift while counting. */
-	.er-fp-values .er-num {display: inline-grid; font-size: var(--wp--preset--font-size--xxx-large); vertical-align: -0.1em; margin-inline-start: -0.1em;}	/* -0.1em: optical nudges, set by eye */
+	.er-fp-values .er-num {display: inline-grid; font-size: var(--er-fs-xxxl); vertical-align: -0.1em; margin-inline-start: -0.1em;}	/* -0.1em: optical nudges, set by eye */
 	.er-fp-values .er-num > * {grid-area: 1 / 1; text-align: center; text-box: trim-both cap alphabetic;}
 	.er-fp-values .er-num-final {visibility: hidden;}
 	.er-fp-values .counter-value {font-size: inherit; vertical-align: baseline; color: var(--er-link); transition: color 0.2s ease;}
