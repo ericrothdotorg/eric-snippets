@@ -168,7 +168,7 @@ function shortcode_live_preview_iframe_overrides() {
         /* Smaller Display Posts title/excerpt in the narrow panel. */
         .display-posts-listing .title { font-size: var(--er-fs-sm) !important; }
 
-        .display-posts-listing .excerpt { font-size: var(--er-fs-xs) !important; }
+        .display-posts-listing .excerpt { font-size: var(--er-fs-sm) !important; }
     ';
 }
 
