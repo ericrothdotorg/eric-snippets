@@ -437,7 +437,7 @@ add_action( 'wp_head', function () {
 		.display-posts-listing.grid {display: grid; grid-template-columns: repeat(2, 1fr); grid-gap: 1.75rem 1.5rem;}
 		.display-posts-listing.grid img {display: block;}
 		.display-posts-listing.grid .title {padding: 12px 1rem;}
-		@media (max-width: 600px) {.display-posts-listing.grid .excerpt {padding: 0 8px; font-size: var(--er-fs-xs);}}
+		@media (max-width: 600px) {.display-posts-listing.grid .excerpt {padding: 0 8px; font-size: var(--er-fs-sm);}}
 		@media (min-width: 600px) {.display-posts-listing.grid .excerpt {padding: 0 16px;}}
 		
 		/* Grid Layout (4 columns) */
