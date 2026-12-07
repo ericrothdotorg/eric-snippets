@@ -235,22 +235,10 @@ body.dark-mode .image-bedps:hover {background: var(--color-6);}
 .is-provider-vimeo.wp-embed-aspect-4-3 .wp-block-embed__wrapper::before {padding-top: 56.25%;}
 .wp-block-video-osho video {width: 75%;}
 
-/* ---- B6. Buttons (no wp-element-button in parent's theme style.css so here they win by default, not by load order) ---- */
-.wp-element-button, .wp-block-button__link {
-	color: var(--color-8) !important;
-	background: var(--color-1);
-	display: flex;
-	align-items: center;
-	justify-content: center;
-	padding: 10px 20px;
-	border-radius: 4px;
-	font-weight: var(--er-fw-bold);
-	text-align: center;
-	text-decoration: none;
-	border: 2px solid transparent;
-	transition: background-color 0.2s ease, color 0.2s ease, transform 0.2s ease;
-}
-.wp-element-button:hover, .wp-block-button__link:hover {background: var(--color-2); border: 2px solid transparent; transform: scale(1.05);}
+/* ---- B6. Buttons: the look (colours, border, radius, padding, size, weight) is theme.json styles.elements.button.
+   Here only what theme.json cannot express: centring, transition, hover zoom, focus ring. ---- */
+.wp-element-button, .wp-block-button__link {display: flex; align-items: center; justify-content: center; text-align: center; text-decoration: none; transition: background-color 0.2s ease, color 0.2s ease, transform 0.2s ease;}
+.wp-element-button:hover, .wp-block-button__link:hover {transform: scale(1.05);}
 .wp-element-button:focus, .wp-block-button__link:focus {outline: var(--a11y-focus-width) solid var(--a11y-focus-color); outline-offset: var(--a11y-focus-offset);}
 .wp-element-button:focus:not(:focus-visible), .wp-block-button__link:focus:not(:focus-visible) {outline: none;}
 
