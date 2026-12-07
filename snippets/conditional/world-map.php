@@ -709,7 +709,7 @@ function er_reach_css() {
 	position: absolute; left: 0; bottom: 12px; transform: translateX(-50%);
 	width: max-content; min-width: 190px; max-width: 260px; padding: 10px 12px;
 	background: #fff; color: #333; border-radius: 10px; box-shadow: 0 4px 18px rgba(0,0,0,.3);
-	font-size: var(--er-fs-xs, 13px); line-height: 1.6; cursor: auto;
+	font-size: var(--er-fs-sm, 13px); line-height: 1.6; cursor: auto;
 	-webkit-user-select: text; user-select: text;
 }
 .er-reach .is-below .erm-card{bottom: auto; top: 12px}
@@ -717,7 +717,7 @@ function er_reach_css() {
 .er-reach .is-right .erm-card{transform: translateX(calc(-100% + 16px))}
 .er-reach .erm-card b{display: block; font-size: var(--er-fs-sm, 14px); margin-bottom: 4px; color: #222}
 .er-reach .erm-card a{color: var(--color-1, #1e73be)}
-.er-reach .erm-badge{display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 10px; font-size: .8em; font-weight: 600; background: #d1ecf1; color: #0c5460; vertical-align: 1px}
+.er-reach .erm-badge{display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 10px; font-size: var(--er-fs-xs); font-weight: 600; background: #d1ecf1; color: #0c5460; vertical-align: 1px}
 .er-reach .erm-badge.is-live{background: #d4edda; color: #155724}
 
 .er-reach .erm-zoom{position: absolute; z-index: 2; left: 10px; top: 10px; display: flex; flex-direction: column; gap: 4px}
