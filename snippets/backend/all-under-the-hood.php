@@ -114,7 +114,7 @@ add_action('admin_head', function () {
         .toplevel_page_snippets .column-name > a:first-child,
         .toplevel_page_snippets .snippet-name {font-weight: 600;}
         /* Snippet editor: Save buttons stay at the bottom of the screen instead of scrolling out of view */
-        .snippet-editor-sidebar > p.submit {position: sticky; bottom: 0; z-index: 10; margin-block-start: 17px; padding-block: 8px; background: #f0f0f1;}
+        .snippet-editor-sidebar > p.submit {position: sticky; bottom: 0; z-index: 10; margin-block-start: 5px; padding-block: 15px; background: #f0f0f1;}
     </style>';
 });
 
