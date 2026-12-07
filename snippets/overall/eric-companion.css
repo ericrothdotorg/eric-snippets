@@ -196,7 +196,6 @@ body.dark-mode .er-archive-filter .er-filter-tab:hover {background: none;}
 	50% {border-radius: 60% 40% 30% 70% / 60% 40% 60% 40%;}
 	75% {border-radius: 20% 80% 70% 30% / 40% 60% 40% 60%;}
 }
-.blob-animation figcaption {font-size: 1.5em;}
 /* Profile photo in circle shape: Fills whatever width its column gives it.
  * max-width: none cancels the theme's img rule that would otherwise shrink it. */
 .profile-photo img {width: 100%; height: auto; aspect-ratio: 1; max-width: none; border-radius: 50%; object-fit: cover; display: block;}
@@ -334,7 +333,7 @@ html.er-enlarge-lock {overflow: hidden;}
 @media (max-width: 1200px) {
 	.er-cpt-grid .entry-meta li,
 	.er-related-posts .entry-meta li {
-		font-size: calc(var(--er-fs-xs) * 0.85);
+		font-size: var(--er-fs-xs);
 	}
 }
 .er-cpt-grid .entry-title,
@@ -357,7 +356,7 @@ html.er-enlarge-lock {overflow: hidden;}
 	flex-wrap: wrap;
 	align-items: center;
 	justify-content: flex-start;
-	font-size: var(--er-fs-xs);
+	font-size: var(--er-fs-sm);
 	text-transform: uppercase;
 	letter-spacing: var(--er-ls-label);
 }
@@ -790,7 +789,7 @@ body.dark-mode .er-card {
 body.dark-mode .post-stats .ps-cell {background: transparent; border-color: var(--color-4);}
 .post-stats .ps-num {display: block; font-weight: var(--er-fw-bold); color: var(--color-4); line-height: 1.2;}
 body.dark-mode .post-stats .ps-num {color: var(--color-7);}
-.post-stats .ps-lbl {display: block; font-size: var(--er-fs-xs);} /* colour = body text, light + dark */
+.post-stats .ps-lbl {display: block; font-size: var(--er-fs-sm);} /* colour = body text, light + dark */
 
 /* ============================================================
    G. DARK-MODE TOGGLE BUTTON
