@@ -23,7 +23,7 @@ add_action('admin_menu', function() {
 // Extracted Functions for better Code Organization
 // =================================================
 
-function dbt_parse_blocks_recursively($blocks, $source, $title, $link, $type, &$pattern_usage = null) {
+function er_dbt_parse_blocks_recursively($blocks, $source, $title, $link, $type, &$pattern_usage = null) {
     $found = [];
     foreach ($blocks as $block) {
         $name = isset($block['blockName']) && $block['blockName'] !== null ? $block['blockName'] : '(unknown)';
@@ -47,7 +47,7 @@ function dbt_parse_blocks_recursively($blocks, $source, $title, $link, $type, &$
             ];
         }
         if (!empty($block['innerBlocks'])) {
-            $inner = dbt_parse_blocks_recursively($block['innerBlocks'], $source, $title, $link, $type, $pattern_usage);
+            $inner = er_dbt_parse_blocks_recursively($block['innerBlocks'], $source, $title, $link, $type, $pattern_usage);
             foreach ($inner as $b => $entries) {
                 if (!isset($found[$b])) $found[$b] = [];
                 $found[$b] = array_merge($found[$b], $entries);
@@ -57,14 +57,14 @@ function dbt_parse_blocks_recursively($blocks, $source, $title, $link, $type, &$
     return $found;
 }
 
-function dbt_merge_usage(&$block_usage, $new_usage) {
+function er_dbt_merge_usage(&$block_usage, $new_usage) {
     foreach ($new_usage as $block => $entries) {
         if (!isset($block_usage[$block])) $block_usage[$block] = [];
         $block_usage[$block] = array_merge($block_usage[$block], $entries);
     }
 }
 
-function dbt_scan_posts_of_type($post_type, $label, &$block_usage, &$pattern_usage) {
+function er_dbt_scan_posts_of_type($post_type, $label, &$block_usage, &$pattern_usage) {
     try {
         // Get total Count first
         $total_posts = wp_count_posts($post_type);
@@ -93,14 +93,14 @@ function dbt_scan_posts_of_type($post_type, $label, &$block_usage, &$pattern_usa
                 $blocks = parse_blocks($content);
                 if (empty($blocks)) continue;
                 
-                $usage = dbt_parse_blocks_recursively(
+                $usage = er_dbt_parse_blocks_recursively(
                     $blocks, $label, 
                     $item->post_title ?: '(untitled)', 
                     get_edit_post_link($item->ID, 'raw'), 
                     $post_type, 
                     $pattern_usage
                 );
-                dbt_merge_usage($block_usage, $usage);
+                er_dbt_merge_usage($block_usage, $usage);
                 $processed++;
             }
             
@@ -119,18 +119,18 @@ function dbt_scan_posts_of_type($post_type, $label, &$block_usage, &$pattern_usa
     }
 }
 
-function dbt_get_cache_key() {
+function er_dbt_get_cache_key() {
     return 'design_block_tracker_data_' . get_current_user_id();
 }
 
-function dbt_get_cached_data() {
-    $cache_key = dbt_get_cache_key();
+function er_dbt_get_cached_data() {
+    $cache_key = er_dbt_get_cache_key();
     $cached = get_transient($cache_key);
     return $cached !== false ? $cached : null;
 }
 
-function dbt_cache_data($data) {
-    $cache_key = dbt_get_cache_key();
+function er_dbt_cache_data($data) {
+    $cache_key = er_dbt_get_cache_key();
     set_transient($cache_key, $data, HOUR_IN_SECONDS); // Cache for 1 hour
 }
 
@@ -149,7 +149,7 @@ function er_render_design_block_tracker() {
     // Try to get cached Data first
     $cached_data = null;
     if (!$force_refresh) {
-        $cached_data = dbt_get_cached_data();
+        $cached_data = er_dbt_get_cached_data();
     }
     echo '<div class="wrap"><h1>Design Block Tracker</h1>';
     echo '<p><a href="'.esc_url(add_query_arg('refresh', '1')).'" class="button button-primary">Refresh Data</a>';
@@ -206,12 +206,12 @@ function er_render_design_block_tracker() {
 
                     // Parse Content
                     if (!empty($b->post_content)) {
-                        $usage = dbt_parse_blocks_recursively(
+                        $usage = er_dbt_parse_blocks_recursively(
                             parse_blocks($b->post_content),
                             $is_pattern ? 'My Pattern' : 'Reusable Block',
                             $title, $edit, 'wp_block', $pattern_usage
                         );
-                        dbt_merge_usage($block_usage, $usage);
+                        er_dbt_merge_usage($block_usage, $usage);
                     }
                 }
                 unset($wp_blocks); // Free Memory
@@ -240,11 +240,11 @@ function er_render_design_block_tracker() {
                         $catalog['my_patterns'][] = ['id' => $p->ID, 'title' => $title, 'link' => $edit, 'note' => 'wp_pattern', 'used_in' => []];
                         
                         if (!empty($p->post_content)) {
-                            $usage = dbt_parse_blocks_recursively(
+                            $usage = er_dbt_parse_blocks_recursively(
                                 parse_blocks($p->post_content),
                                 'My Pattern', $title, $edit, 'wp_pattern', $pattern_usage
                             );
-                            dbt_merge_usage($block_usage, $usage);
+                            er_dbt_merge_usage($block_usage, $usage);
                         }
                     }
                     unset($patterns); // Free Memory
@@ -255,16 +255,16 @@ function er_render_design_block_tracker() {
         }
 
         // Scan Content for Usage Data
-        dbt_scan_posts_of_type('page', 'Page', $block_usage, $pattern_usage);
-        dbt_scan_posts_of_type('post', 'Post', $block_usage, $pattern_usage);
-        dbt_scan_posts_of_type('wp_template', 'Template', $block_usage, $pattern_usage);
-        dbt_scan_posts_of_type('wp_template_part', 'Template Part', $block_usage, $pattern_usage);
+        er_dbt_scan_posts_of_type('page', 'Page', $block_usage, $pattern_usage);
+        er_dbt_scan_posts_of_type('post', 'Post', $block_usage, $pattern_usage);
+        er_dbt_scan_posts_of_type('wp_template', 'Template', $block_usage, $pattern_usage);
+        er_dbt_scan_posts_of_type('wp_template_part', 'Template Part', $block_usage, $pattern_usage);
         
         // Scan CPTs
         $custom_post_types = get_post_types(['public' => true, '_builtin' => false], 'objects');
         foreach ($custom_post_types as $cpt) {
             if ($cpt->name !== 'wp_block') { // skip reusable blocks
-                dbt_scan_posts_of_type($cpt->name, $cpt->label, $block_usage, $pattern_usage);
+                er_dbt_scan_posts_of_type($cpt->name, $cpt->label, $block_usage, $pattern_usage);
             }
         }
 
@@ -336,7 +336,7 @@ function er_render_design_block_tracker() {
         $block_stats['pattern_count'] = count($catalog['my_patterns']) + count($catalog['reusable_blocks']);
 
         // Cache the Results
-        dbt_cache_data(compact('block_usage', 'pattern_usage', 'catalog', 'block_stats'));
+        er_dbt_cache_data(compact('block_usage', 'pattern_usage', 'catalog', 'block_stats'));
     }
 
 	// ===================
@@ -488,7 +488,7 @@ function er_render_design_block_tracker() {
 add_action('wp_ajax_refresh_block_tracker', function(){
     if(!current_user_can('manage_options')) wp_die('Unauthorized');
     // Clear cache
-    $cache_key = dbt_get_cache_key();
+    $cache_key = er_dbt_get_cache_key();
     delete_transient($cache_key);
     wp_send_json_success(['message'=>'Data refreshed and cache cleared']);
 });
