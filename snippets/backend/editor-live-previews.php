@@ -5,7 +5,8 @@
  * EDITOR LIVE PREVIEWS — editor only, frontend untouched. Scope: everywhere
  * (the REST route must register on wp-json requests).
  *   A  Shortcode preview: Inspector panel renders a [shortcode] in an iframe,
- *      as the page it sits on (is_singular(), get_the_ID() etc. work).
+ *      as the page it sits on (is_singular(), get_the_ID() etc. work). Also for
+ *      a synced pattern with shortcodes inside: its blocks can't be selected there.
  *   B  Canvas styling: same CSS, scoped under .editor-styles-wrapper.
  * CSS comes live from its real sources, nothing copied: theme.json, the
  * theme's style.css and per-block CSS (assets/styles), site-css snippets, and
@@ -108,7 +109,7 @@ function er_shortcode_live_preview_get_php_snippet_styles() {
     return $css;
 }
 
-// 1  REST ENDPOINT — renders the shortcode + returns its CSS. edit_posts only.
+// 1  REST ENDPOINT — renders the shortcode or synced pattern + returns its CSS. edit_posts only.
 function er_shortcode_live_preview_rest_endpoint() {
     register_rest_route( 'custom/v1', '/shortcode-preview', [
         'methods'             => 'POST',
@@ -118,10 +119,20 @@ function er_shortcode_live_preview_rest_endpoint() {
         },
         'args' => [
             'shortcode' => [
-                'required'          => true,
                 'type'              => 'string',
+                'default'           => '',
                 // Not wp_kses_post: it mangles shortcode attributes.
                 'sanitize_callback' => 'sanitize_textarea_field',
+            ],
+            // A synced pattern instead of a shortcode: its ref, and its overrides
+            // (attributes.content) if the instance has any.
+            'block_ref' => [
+                'type'    => 'integer',
+                'default' => 0,
+            ],
+            'block_content' => [
+                'type'    => 'object',
+                'default' => [],
             ],
             // The post being edited; 0 in the Site Editor (templates have no page).
             'post_id' => [
@@ -168,8 +179,9 @@ function er_shortcode_live_preview_enter_post( $post_id ) {
 }
 
 function er_shortcode_live_preview_render( $request ) {
-    $shortcode = trim( $request->get_param( 'shortcode' ) );
-    if ( empty( $shortcode ) || strpos( $shortcode, '[' ) === false ) {
+    $shortcode = trim( (string) $request->get_param( 'shortcode' ) );
+    $block_ref = (int) $request->get_param( 'block_ref' );
+    if ( ! $block_ref && ( '' === $shortcode || strpos( $shortcode, '[' ) === false ) ) {
         return new WP_REST_Response( [ 'html' => '', 'links' => [], 'inlineCss' => '' ], 200 );
     }
 
@@ -178,7 +190,25 @@ function er_shortcode_live_preview_render( $request ) {
     // Buffer: stray notices would precede the JSON and break the response.
     ob_start();
     try {
-        $returned = do_shortcode( $shortcode );
+        if ( $block_ref ) {
+            // A synced pattern renders as on the frontend: the pattern block itself, so
+            // core's checks and the render_block_core/block filters (Site Essentials:
+            // shortcodes) apply.
+            $attrs = [ 'ref' => $block_ref ];
+            $overrides = $request->get_param( 'block_content' );
+            if ( ! empty( $overrides ) && is_array( $overrides ) ) {
+                $attrs['content'] = $overrides;
+            }
+            $returned = render_block( [
+                'blockName'    => 'core/block',
+                'attrs'        => $attrs,
+                'innerBlocks'  => [],
+                'innerHTML'    => '',
+                'innerContent' => [],
+            ] );
+        } else {
+            $returned = do_shortcode( $shortcode );
+        }
     } finally {
         $echoed = ob_get_clean();
         if ( $restore ) {
@@ -370,6 +400,17 @@ function er_shortcode_live_preview_editor_assets() {
         return (typeof id === 'number' && id > 0) ? id : 0;
     }
 
+    // Synced pattern: preview only if it holds something the canvas cannot show,
+    // a shortcode or a nested pattern. Not loaded yet: show the panel.
+    function patternNeedsPreview(ref) {
+        var core = wp.data && wp.data.select('core');
+        var rec  = core && core.getEntityRecord ? core.getEntityRecord('postType', 'wp_block', ref) : null;
+        var content = rec && rec.content;
+        if (content && typeof content === 'object') content = content.raw;
+        if (typeof content !== 'string') return true;
+        return /\[[a-z]/i.test(content) || content.indexOf('wp:block ') !== -1;
+    }
+
     function buildHead(links, inlineCss) {
         var out = [];
         (links || []).forEach(function(href) {
@@ -431,10 +472,18 @@ function er_shortcode_live_preview_editor_assets() {
 
     function withShortcodePreview(BlockEdit) {
         return function(props) {
-            if (props.name !== 'core/shortcode') {
+            var isPattern = props.name === 'core/block' && !!props.attributes.ref;
+            if (props.name !== 'core/shortcode' && !isPattern) {
                 return createElement(BlockEdit, props);
             }
-            var shortcode   = props.attributes.text || '';
+            // What to render: the shortcode text, or the synced pattern (ref + overrides).
+            // The source string decides when to fetch again.
+            var shortcode    = isPattern ? '' : (props.attributes.text || '');
+            var source       = isPattern
+                ? 'pattern:' + props.attributes.ref + ':' + JSON.stringify(props.attributes.content || null)
+                : shortcode;
+            var hasSource    = isPattern || shortcode.indexOf('[') !== -1;
+            var needsPreview = !isPattern || patternNeedsPreview(props.attributes.ref);
             var _state      = useState({ html: '', links: [], inlineCss: '', loading: false, hasError: false, fetched: '', didFetch: false });
             var state       = _state[0];
             var setState    = _state[1];
@@ -478,7 +527,7 @@ function er_shortcode_live_preview_editor_assets() {
             }, [state.html, state.inlineCss, isDark]);
 
             function fetchPreview(sc) {
-                if (!sc || sc.indexOf('[') === -1) {
+                if (!hasSource) {
                     setState({ html: '', links: [], inlineCss: '', loading: false, hasError: false, fetched: '' });
                     return;
                 }
@@ -486,7 +535,9 @@ function er_shortcode_live_preview_editor_assets() {
                 fetch(REST_URL, {
                     method:  'POST',
                     headers: { 'Content-Type': 'application/json', 'X-WP-Nonce': NONCE },
-                    body:    JSON.stringify({ shortcode: sc, post_id: currentPostId() }),
+                    body:    JSON.stringify(isPattern
+                        ? { block_ref: props.attributes.ref, block_content: props.attributes.content || {}, post_id: currentPostId() }
+                        : { shortcode: shortcode, post_id: currentPostId() }),
                 })
                 // Read as text first so a non-JSON response shows a diagnostic.
                 .then(function(res) {
@@ -518,24 +569,24 @@ function er_shortcode_live_preview_editor_assets() {
             fetchRef.current = fetchPreview;
 
             useEffect(function() {
-                if (!shortcode || shortcode === state.fetched) {
+                if (!hasSource || !needsPreview || source === state.fetched) {
                     return;
                 }
                 var t = setTimeout(function() {
-                    fetchRef.current(shortcode);
+                    fetchRef.current(source);
                 }, 500);
                 return function() { clearTimeout(t); };
-            }, [shortcode, state.fetched]);
+            }, [source, needsPreview, state.fetched]);
 
             var statusStyle = { color: '#808080', fontSize: '13px', fontStyle: 'italic', margin: 0 };
             var errorStyle  = { color: '#c53030', fontSize: '13px', margin: 0 };
 
             var previewBody;
-            if (!shortcode || shortcode.indexOf('[') === -1) {
+            if (!hasSource) {
                 previewBody = createElement('p', { style: statusStyle }, 'Enter a shortcode to see a preview.');
             } else if (state.hasError) {
                 previewBody = createElement('p', { style: errorStyle },
-                    '\u26a0 ' + (state.errorMsg || 'Could not render shortcode.')
+                    '\u26a0 ' + (state.errorMsg || 'Could not render the preview.')
                 );
             } else if (state.loading && !state.html) {
                 previewBody = createElement('div', { style: { display: 'flex', alignItems: 'center', gap: '8px', padding: '4px 0' } },
@@ -543,9 +594,10 @@ function er_shortcode_live_preview_editor_assets() {
                     createElement('span', { style: statusStyle }, 'Rendering\u2026')
                 );
             } else if (state.didFetch && !state.loading && !state.html) {
-                // The shortcode itself returned nothing.
-                previewBody = createElement('p', { style: statusStyle },
-                    'Shortcode ran but returned no output \u2014 e.g. its query matched no posts (check attributes like post_parent__in / id).'
+                // The shortcode or pattern itself returned nothing.
+                previewBody = createElement('p', { style: statusStyle }, isPattern
+                    ? 'The pattern returned no output \u2014 e.g. it is not published.'
+                    : 'Shortcode ran but returned no output \u2014 e.g. its query matched no posts (check attributes like post_parent__in / id).'
                 );
             } else {
                 previewBody = createElement(Fragment, null,
@@ -568,15 +620,21 @@ function er_shortcode_live_preview_editor_assets() {
                         createElement('button', { className: 'sc-inspector-btn', onClick: function() { setExpanded(function(prev) { return !prev; }); } },
                             isExpanded ? '\u21d4 Collapse sidebar' : '\u21d4 Expand sidebar'
                         ),
-                        createElement('button', { className: 'sc-inspector-btn', onClick: function() { fetchPreview(shortcode); } }, '\u21ba Refresh')
+                        createElement('button', { className: 'sc-inspector-btn', onClick: function() { fetchPreview(source); } }, '\u21ba Refresh')
                     )
                 );
             }
 
+            // A pattern without shortcodes already shows fully in the canvas: no panel.
+            if (!needsPreview) {
+                return createElement(BlockEdit, props);
+            }
+
             return createElement(Fragment, null,
                 createElement(BlockEdit, props),
-                createElement(InspectorControls, null,
-                    createElement(PanelBody, { title: '\u26a1 Shortcode Preview', initialOpen: true },
+                // Patterns: the sidebar shows only the "content" group for them (WP 7.1).
+                createElement(InspectorControls, isPattern ? { group: 'content' } : null,
+                    createElement(PanelBody, { title: isPattern ? '\u26a1 Pattern Preview' : '\u26a1 Shortcode Preview', initialOpen: true },
                         previewBody
                     )
                 )
@@ -590,7 +648,7 @@ JS;
     wp_register_script(
         'shortcode-live-preview-editor',
         '',
-        [ 'wp-hooks', 'wp-element', 'wp-blocks', 'wp-block-editor', 'wp-components', 'wp-data' ],
+        [ 'wp-hooks', 'wp-element', 'wp-blocks', 'wp-block-editor', 'wp-components', 'wp-data', 'wp-core-data' ],
         null,
         true
     );
