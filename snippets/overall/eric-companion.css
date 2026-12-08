@@ -85,8 +85,8 @@ body.dark-mode :is(.column-highlight, .paragraph-highlight, .card-highlight) {
 	background: var(--color-10);
 	border-color: var(--color-4);
 }
-.column-highlight {padding: var(--wp--preset--spacing--10);}
-.paragraph-highlight {padding: var(--wp--preset--spacing--60);}
+.column-highlight {padding: var(--wp--preset--spacing--small);}
+.paragraph-highlight {padding: var(--wp--preset--spacing--large);}
 .card-highlight {padding: 20px 24px; transition: background 0.2s;}
 .card-highlight:hover {background: var(--color-7);}
 body.dark-mode .card-highlight:hover {background: var(--color-6);}
