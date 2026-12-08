@@ -150,9 +150,10 @@ body.dark-mode .details-accordion summary {background: var(--color-10); border-c
 body.dark-mode .details-accordion summary:hover,
 body.dark-mode .details-accordion summary:focus {background: var(--color-6);}
 
-/* ---- B2. Tag-cloud pills (shared with the archive filter tabs in section E) ---- */
+/* ---- B2. Tag-cloud pills (shared with the archive filter tabs in section E and the core Tabs block's tabs) ---- */
 .tag-cloud a,
-.er-archive-filter .er-filter-tab {
+.er-archive-filter .er-filter-tab,
+.wp-block-tab-list button {
 	background: var(--color-8);
 	font-weight: var(--er-fw-normal);
 	font-size: var(--er-fs-sm);
@@ -168,18 +169,30 @@ body.dark-mode .details-accordion summary:focus {background: var(--color-6);}
 .tag-cloud a:hover,
 .tag-cloud a:focus-visible,
 .er-archive-filter .er-filter-tab:hover,
-.er-archive-filter .er-filter-tab:focus-visible {background: none; color: var(--er-link-hover);}
+.er-archive-filter .er-filter-tab:focus-visible,
+.wp-block-tab-list button:hover,
+.wp-block-tab-list button:focus-visible {background: none; color: var(--er-link-hover);}
 .tag-cloud a:focus,
-.er-archive-filter .er-filter-tab:focus {outline: var(--a11y-focus-width) solid var(--a11y-focus-color); outline-offset: var(--a11y-focus-offset);}
+.er-archive-filter .er-filter-tab:focus,
+.wp-block-tab-list button:focus {outline: var(--a11y-focus-width) solid var(--a11y-focus-color); outline-offset: var(--a11y-focus-offset);}
 .tag-cloud a:focus:not(:focus-visible),
-.er-archive-filter .er-filter-tab:focus:not(:focus-visible) {outline: none;}
+.er-archive-filter .er-filter-tab:focus:not(:focus-visible),
+.wp-block-tab-list button:focus:not(:focus-visible) {outline: none;}
 .left-align {text-align: left;}
 .tag-cloud-footer .tag-separator {color: var(--color-9); padding-left: 5px; padding-right: 5px;}
 .tag-cloud-footer .tag-count {font-weight: var(--er-fw-normal); font-style: italic;}
 body.dark-mode .tag-cloud a,
-body.dark-mode .er-archive-filter .er-filter-tab {background: var(--color-10);}
+body.dark-mode .er-archive-filter .er-filter-tab,
+body.dark-mode .wp-block-tab-list button {background: var(--color-10);}
 body.dark-mode .tag-cloud a:hover,
-body.dark-mode .er-archive-filter .er-filter-tab:hover {background: none;}
+body.dark-mode .er-archive-filter .er-filter-tab:hover,
+body.dark-mode .wp-block-tab-list button:hover {background: none;}
+/* Core Tabs block: buttons take the link colour (links get it, buttons don't); the open tab is filled; core's underline goes */
+.wp-block-tabs .wp-block-tab-list {gap: 0 10px;}
+.wp-block-tab-list button {color: var(--er-link);}
+.wp-block-tab-list button[aria-selected="true"],
+body.dark-mode .wp-block-tab-list button[aria-selected="true"] {background: var(--color-1); color: var(--color-8); cursor: default;}
+.wp-block-tab-list button[aria-selected="true"]::before {content: none;}
 
 /* ---- B3. Image styles & effects ---- */
 .wp-block-image a img {transition: transform 0.3s ease;}
