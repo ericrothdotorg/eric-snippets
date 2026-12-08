@@ -288,7 +288,7 @@ add_action('wp_footer', function () {
 		// skipped); the last line reads tab titles (their panels are pruned).
 		var BLOCK_SEL = 'h1,h2,h3,h4,h5,h6,p,li,blockquote,figcaption,dt,dd,td,th,summary,' +
 			'.tts-cue,.listing-item,.title,.excerpt,.page-description,' +
-			'.wp-block-tab-list [role="tab"],.tabs [role="tab"]';
+			'.wp-block-tab-list [role="tab"]';
 
 		function pruneClone(clone) {
 			// Structural noise, navigation, and meta data — nothing to listen to.
@@ -305,8 +305,8 @@ add_action('wp_footer', function () {
 				SLIDESHOW + ',.eric-slider-controls'
 			).forEach(function (el) { el.remove(); });
 
-			// Tabs (core Tabs block, Photo Album): read the tab titles, skip every panel
-			clone.querySelectorAll('.wp-block-tab-panels,.tab-content').forEach(function (el) { el.remove(); });
+			// Tabs (core Tabs block): read the tab titles, skip every panel
+			clone.querySelectorAll('.wp-block-tab-panels').forEach(function (el) { el.remove(); });
 
 			// Accordions: read the heading only, open or closed
 			clone.querySelectorAll('details').forEach(function (d) {
