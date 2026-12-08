@@ -107,6 +107,12 @@ add_filter('render_block_core/tag-cloud', function ($html) {
     return preg_replace('/ style="font-size:[^"]*"/', '', $html);
 });
 
+// Core Tabs block on this page: mark it, so the footer adds hover switching only where tabs exist
+add_filter('render_block_core/tabs', function ($html) {
+    $GLOBALS['er_has_tabs'] = true;
+    return $html;
+});
+
 // ======================================
 // PERFORMANCE & ASSET LOADING
 // ======================================
@@ -880,64 +886,15 @@ add_action('wp_footer', function () {
 		});
 	</script>
 
-	<!-- Tabs Styles & Script (Conditional Load) -->
+	<!-- Tabs: hovering with a mouse opens a tab (core Tabs block; click, arrow keys and touch are core's own) -->
 
-	<?php if (is_page(array('17552'))) { ?>
-	
+	<?php if (!empty($GLOBALS['er_has_tabs'])) { ?>
+
 	<script>
-		document.addEventListener('DOMContentLoaded', function() {
-			// Tabs Setup
-			function setupTabs(containerId) {
-				const container = document.getElementById(containerId);
-				if (!container) return;
-				const tabs = container.querySelectorAll('.tab-links');
-				const tabContents = container.querySelectorAll('.tab-content');
-				// Show first Tab by Default and set ARIA
-				if (tabContents.length > 0) {
-					tabContents[0].style.display = 'block';
-					if (tabs.length > 0) {
-						tabs[0].setAttribute('aria-selected', 'true');
-						tabs[0].setAttribute('tabindex', '0');
-					}
-				}
-				// Initialize remaining Tabs
-				for (let i = 1; i < tabs.length; i++) {
-					tabs[i].setAttribute('aria-selected', 'false');
-					tabs[i].setAttribute('tabindex', '-1');
-				}
-				function activateTab(tab) {
-					const tabId = tab.getAttribute('data-tab');
-					// Update Content visibility
-					tabContents.forEach(content => {
-						content.style.display = (content.id === tabId) ? 'block' : 'none';
-					});
-					// Update ARIA States
-					tabs.forEach(t => {
-						if (t === tab) {
-							t.setAttribute('aria-selected', 'true');
-							t.setAttribute('tabindex', '0');
-						} else {
-							t.setAttribute('aria-selected', 'false');
-							t.setAttribute('tabindex', '-1');
-						}
-					});
-				}
-				tabs.forEach(tab => {
-					// Mouseover for standard Users
-					tab.addEventListener('mouseover', () => activateTab(tab));
-					// Click for Accessibility
-					tab.addEventListener('click', () => activateTab(tab));
-					// Keyboard Support
-					tab.addEventListener('keydown', (e) => {
-						if (['Enter', ' '].includes(e.key)) {
-							e.preventDefault();
-							activateTab(tab);
-						}
-					});
-				});
-			}
-			setupTabs('countries-tabs');
-			setupTabs('cities-tabs');
+		document.querySelectorAll('.wp-block-tab-list [role="tab"]').forEach(function (tab) {
+			tab.addEventListener('pointerenter', function (e) {
+				if (e.pointerType === 'mouse' && tab.getAttribute('aria-selected') !== 'true') tab.click();
+			});
 		});
 	</script>
 
