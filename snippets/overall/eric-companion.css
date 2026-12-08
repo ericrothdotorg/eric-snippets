@@ -19,8 +19,8 @@
    URLs are root-relative; "No var Color" = intentional one-off hex.
    ------------------------------------------------------------
    CONTENTS
-     A. TYPOGRAPHY & TEXT HELPERS   line-break / colour, text-columns, design blocks, page-17552 tabs
-     B. COMPONENTS                  details / accordion, tag-cloud pills, image effects,
+     A. TYPOGRAPHY & TEXT HELPERS   line-break / colour, text-columns, design blocks
+     B. COMPONENTS                  details / accordion, tag-cloud pills (+ core tabs), image effects,
                                     bedps cards, embeds / video, buttons, boxes, social-icon rows,
                                     enlarge (full-window view)
      C. CONTENT COMPONENTS          grid / cards / related slider / post-footer
@@ -92,14 +92,6 @@ body.dark-mode :is(.column-highlight, .paragraph-highlight, .card-highlight) {
 body.dark-mode .card-highlight:hover {background: var(--color-6);}
 .card-highlight > * {margin-block: 0;}
 .card-highlight > * + * {margin-top: 0.25rem;}
-
-/* ---- Tabs (page 17552 — custom-HTML .tabs/.tab-content; JS = setupTabs() in Site Essentials & Cookies PHP ---- */
-body.page-id-17552 .tabs {overflow: hidden;}
-body.page-id-17552 .tabs button {float: left; padding: 7.5px 10px; margin: 0px 2.5px; color: var(--er-link); font-weight: var(--er-fw-bold); background: var(--color-8); border: solid var(--color-5); border-width: 1px 1px 0 1px; border-radius: 5px 5px 0 0; cursor: pointer;}
-body.page-id-17552 .tabs button:hover {color: var(--er-link-hover);}
-body.page-id-17552 .tab-content {display: none; background: var(--color-8); border: 1px solid var(--color-5); border-radius: 5px 15px 15px 15px; padding: 0rem 2rem 2rem 2rem;}
-body.dark-mode.page-id-17552 .tabs button {background: var(--color-10); border: solid var(--color-4); border-width: 1px 1px 0 1px;}
-body.dark-mode.page-id-17552 .tab-content {background: var(--color-10); border-color: var(--color-4);}
 
 /* ============================================================
    B. COMPONENTS
