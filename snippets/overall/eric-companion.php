@@ -25,6 +25,7 @@
 //   9. FOOTER SCRIPTS (JS)     dark-mode toggle, card reveal, infinite scroll,
 //                              details-open persistence, whole-card click
 //   10. TEMPLATE ROUTING       my-quotes + my-traits -> single-no-sidebar.html
+//   11. WP CORE                /random/ (WP 7.2) off: /surprise/ is the site's own
 //   
 // CONVENTIONS
 // 
@@ -1874,3 +1875,11 @@ function er_route_no_sidebar( $templates ) {
 	return $templates;
 }
 add_filter( 'single_template_hierarchy', 'er_route_no_sidebar' );
+
+// ======================================
+// 11. WP CORE
+// ======================================
+// /random/ (new in WP 7.2) off: /surprise/ (Frontpage Stuff) does the same and leaves German items out (1d).
+// Must run everywhere (therefore not in Site Essentials snippet): WP also reads this filter in the admin, when it saves the permalinks.
+
+add_filter( 'wp_enable_random_content_redirect', '__return_false' );
