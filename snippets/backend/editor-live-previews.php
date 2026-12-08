@@ -14,7 +14,7 @@
 /* HELPERS ------------------------------------------------------------------ */
 
 // All active site-css snippets, read from the Code Snippets table (no file URL exists).
-function shortcode_live_preview_get_snippet_css() {
+function er_shortcode_live_preview_get_snippet_css() {
     global $wpdb;
 
     $table = $wpdb->prefix . 'snippets';
@@ -37,16 +37,16 @@ function shortcode_live_preview_get_snippet_css() {
 
 // PHP snippets whose CSS the editor needs. Read as text, never run, so their
 // scope does not matter. Add the ID of every new PHP snippet with content CSS.
-function shortcode_live_preview_php_style_snippet_ids() {
+function er_shortcode_live_preview_php_style_snippet_ids() {
     return apply_filters( 'shortcode_live_preview_php_style_snippet_ids', [ 14, 49, 75, 23, 36, 37, 42, 70, 79 ] );
 }
 
 // CSS from <style>…</style> or <<<'CSS' blocks. A match without "{" is PHP
 // glue ('<style>' . fn() . '</style>'), not CSS: skip it.
-function shortcode_live_preview_get_php_snippet_styles() {
+function er_shortcode_live_preview_get_php_snippet_styles() {
     global $wpdb;
 
-    $ids = array_map( 'intval', array_filter( shortcode_live_preview_php_style_snippet_ids() ) );
+    $ids = array_map( 'intval', array_filter( er_shortcode_live_preview_php_style_snippet_ids() ) );
     if ( empty( $ids ) ) {
         return '';
     }
@@ -89,10 +89,10 @@ function shortcode_live_preview_get_php_snippet_styles() {
 }
 
 // 1  REST ENDPOINT — renders the shortcode + returns its CSS. edit_posts only.
-function shortcode_live_preview_rest_endpoint() {
+function er_shortcode_live_preview_rest_endpoint() {
     register_rest_route( 'custom/v1', '/shortcode-preview', [
         'methods'             => 'POST',
-        'callback'            => 'shortcode_live_preview_render',
+        'callback'            => 'er_shortcode_live_preview_render',
         'permission_callback' => function() {
             return current_user_can( 'edit_posts' );
         },
@@ -106,9 +106,9 @@ function shortcode_live_preview_rest_endpoint() {
         ],
     ] );
 }
-add_action( 'rest_api_init', 'shortcode_live_preview_rest_endpoint' );
+add_action( 'rest_api_init', 'er_shortcode_live_preview_rest_endpoint' );
 
-function shortcode_live_preview_render( $request ) {
+function er_shortcode_live_preview_render( $request ) {
     $shortcode = trim( $request->get_param( 'shortcode' ) );
     if ( empty( $shortcode ) || strpos( $shortcode, '[' ) === false ) {
         return new WP_REST_Response( [ 'html' => '', 'links' => [], 'inlineCss' => '' ], 200 );
@@ -122,12 +122,12 @@ function shortcode_live_preview_render( $request ) {
     // Prefer the returned string; fall back to echoed output.
     $html = ( is_string( $returned ) && trim( $returned ) !== '' ) ? $returned : $echoed;
 
-    return new WP_REST_Response( shortcode_live_preview_payload( $html ), 200 );
+    return new WP_REST_Response( er_shortcode_live_preview_payload( $html ), 200 );
 }
 
 // Editor overrides (preview + canvas): sliders are hidden until their JS runs,
 // which it never does in the editor — show them as a static row.
-function shortcode_live_preview_editor_overrides() {
+function er_shortcode_live_preview_editor_overrides() {
     return '
         [class*="slideshow-"] {
             visibility: visible !important;
@@ -148,7 +148,7 @@ function shortcode_live_preview_editor_overrides() {
 // Preview-iframe-only overrides: media queries resolve against the narrow iframe,
 // so grids collapse to unreadable columns — flatten them like the sliders. Not in
 // the canvas, where the real grids already work.
-function shortcode_live_preview_iframe_overrides() {
+function er_shortcode_live_preview_iframe_overrides() {
     return '
         .display-posts-listing.grid,
         .er-cpt-grid {
@@ -174,12 +174,12 @@ function shortcode_live_preview_iframe_overrides() {
 
 // Assembled CSS for preview and canvas, cached; the key changes with any source.
 // $with_theme_css: canvas inlines the theme style.css, the iframe <link>s it.
-function shortcode_live_preview_build_inline_css( $with_theme_css = false, $for_iframe = false ) {
+function er_shortcode_live_preview_build_inline_css( $with_theme_css = false, $for_iframe = false ) {
     $theme_css_path = get_stylesheet_directory() . '/style.css';
     $theme_mtime    = file_exists( $theme_css_path ) ? filemtime( $theme_css_path ) : 0;
 
-    $snippet_css   = shortcode_live_preview_get_snippet_css();
-    $php_style_css = shortcode_live_preview_get_php_snippet_styles();
+    $snippet_css   = er_shortcode_live_preview_get_snippet_css();
+    $php_style_css = er_shortcode_live_preview_get_php_snippet_styles();
 
     $version = md5( $theme_mtime . '|' . $with_theme_css . '|' . $for_iframe . '|' . $snippet_css . '|' . $php_style_css );
     $cache_key = 'sc_live_preview_css_' . $version;
@@ -193,8 +193,8 @@ function shortcode_live_preview_build_inline_css( $with_theme_css = false, $for_
     $theme_css      = ( $with_theme_css && file_exists( $theme_css_path ) ) ? file_get_contents( $theme_css_path ) : '';
 
     $css = $theme_json_css . "\n" . $theme_css . "\n" . $snippet_css . "\n" . $php_style_css
-        . "\n" . shortcode_live_preview_editor_overrides()
-        . ( $for_iframe ? "\n" . shortcode_live_preview_iframe_overrides() : '' );
+        . "\n" . er_shortcode_live_preview_editor_overrides()
+        . ( $for_iframe ? "\n" . er_shortcode_live_preview_iframe_overrides() : '' );
 
     set_transient( $cache_key, $css, 5 * MINUTE_IN_SECONDS );
 
@@ -202,7 +202,7 @@ function shortcode_live_preview_build_inline_css( $with_theme_css = false, $for_
 }
 
 // Preview payload: stylesheet links + inline CSS, resolved server-side.
-function shortcode_live_preview_payload( $html ) {
+function er_shortcode_live_preview_payload( $html ) {
     $links = [];
 
     // The theme's style.css, as on the frontend.
@@ -220,7 +220,7 @@ function shortcode_live_preview_payload( $html ) {
         }
     }
 
-    $inline_css = shortcode_live_preview_build_inline_css( false, true );
+    $inline_css = er_shortcode_live_preview_build_inline_css( false, true );
 
     return [
         'html'      => $html,
@@ -230,7 +230,7 @@ function shortcode_live_preview_payload( $html ) {
 }
 
 // 2  EDITOR CSS — preview panel chrome only.
-function shortcode_live_preview_editor_css() {
+function er_shortcode_live_preview_editor_css() {
 
     $css = '
         /* --- Sidebar expand / collapse (unique to this snippet) --- */
@@ -253,10 +253,10 @@ function shortcode_live_preview_editor_css() {
     wp_enqueue_style( 'shortcode-live-preview-editor-css' );
     wp_add_inline_style( 'shortcode-live-preview-editor-css', $css );
 }
-add_action( 'enqueue_block_editor_assets', 'shortcode_live_preview_editor_css' );
+add_action( 'enqueue_block_editor_assets', 'er_shortcode_live_preview_editor_css' );
 
 // 3  EDITOR JS — Inspector preview panel.
-function shortcode_live_preview_editor_assets() {
+function er_shortcode_live_preview_editor_assets() {
     $rest_url = esc_url( rest_url( 'custom/v1/shortcode-preview' ) );
     $nonce    = wp_create_nonce( 'wp_rest' );
     $js = <<<JS
@@ -522,15 +522,15 @@ JS;
     wp_add_inline_script( 'shortcode-live-preview-editor', $js );
     wp_enqueue_script( 'shortcode-live-preview-editor' );
 }
-add_action( 'enqueue_block_editor_assets', 'shortcode_live_preview_editor_assets' );
+add_action( 'enqueue_block_editor_assets', 'er_shortcode_live_preview_editor_assets' );
 
 // 4  CANVAS STYLING — real blocks in the editor content area.
-function shortcode_live_preview_canvas_styles() {
+function er_shortcode_live_preview_canvas_styles() {
     if ( ! is_admin() ) {
         return;
     }
 
-    $raw = shortcode_live_preview_build_inline_css( true );
+    $raw = er_shortcode_live_preview_build_inline_css( true );
     if ( trim( $raw ) === '' ) {
         return;
     }
@@ -539,7 +539,7 @@ function shortcode_live_preview_canvas_styles() {
     $scope_key = 'sc_live_preview_scoped_' . md5( $raw );
     $scoped    = get_transient( $scope_key );
     if ( ! is_string( $scoped ) ) {
-        $scoped = shortcode_live_preview_scope_css( $raw, '.editor-styles-wrapper' );
+        $scoped = er_shortcode_live_preview_scope_css( $raw, '.editor-styles-wrapper' );
         set_transient( $scope_key, $scoped, 5 * MINUTE_IN_SECONDS );
     }
 
@@ -547,10 +547,10 @@ function shortcode_live_preview_canvas_styles() {
     wp_enqueue_style( 'shortcode-live-preview-canvas' );
     wp_add_inline_style( 'shortcode-live-preview-canvas', $scoped );
 }
-add_action( 'enqueue_block_assets', 'shortcode_live_preview_canvas_styles' );
+add_action( 'enqueue_block_assets', 'er_shortcode_live_preview_canvas_styles' );
 
 // Prefix every selector with $scope; recurses into @media/@supports/@container.
-function shortcode_live_preview_scope_css( $css, $scope ) {
+function er_shortcode_live_preview_scope_css( $css, $scope ) {
     $css = preg_replace( '#/\*.*?\*/#s', '', $css );
 
     $out    = '';
@@ -582,7 +582,7 @@ function shortcode_live_preview_scope_css( $css, $scope ) {
                 $inner = substr( $css, $j + 1, $k - $j - 2 );
 
                 if ( preg_match( '/^\s*@(media|supports|container)/i', $prelude ) ) {
-                    $out .= $prelude . '{' . shortcode_live_preview_scope_css( $inner, $scope ) . '}';
+                    $out .= $prelude . '{' . er_shortcode_live_preview_scope_css( $inner, $scope ) . '}';
                 } else {
                     $out .= $prelude . '{' . $inner . '}';
                 }
