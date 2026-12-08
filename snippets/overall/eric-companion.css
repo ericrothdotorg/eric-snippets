@@ -863,3 +863,4 @@ body.dark-mode .post-stats .ps-num {color: var(--color-7);}
 	.content-text > span:first-child {visibility: visible;}	/* no rotation: "content" stays */
 }
 @media (prefers-reduced-motion: no-preference) {.er-social-icon-link {transition: transform 0.1s ease;} .er-social-icon-link:hover {transform: scale(1.1);}}
+@media (prefers-reduced-motion: no-preference) {@view-transition {navigation: auto;}}
