@@ -6,7 +6,7 @@
 // =====================================
 
 /* Open Select Wrapper with accessibility Features */
-function be_dps_select_open( $output, $atts ) {
+function er_be_dps_select_open( $output, $atts ) {
     if ( empty( $atts['wrapper'] ) || 'select' !== $atts['wrapper'] ) {
         return $output;
     }
@@ -22,7 +22,7 @@ function be_dps_select_open( $output, $atts ) {
         esc_attr( $live_id )
     );
 }
-add_filter( 'display_posts_shortcode_wrapper_open', 'be_dps_select_open', 10, 2 );
+add_filter( 'display_posts_shortcode_wrapper_open', 'er_be_dps_select_open', 10, 2 );
 
 /* Preload Taxonomy Term Caches for Select Wrapper Queries */
 add_action( 'the_posts', function( $posts, $query ) {
@@ -39,7 +39,7 @@ add_action( 'the_posts', function( $posts, $query ) {
 // MENU-ORDER HELPER FOR PAGES
 // =====================================
 
-function dps_get_page_menu_groups( $menu_location = 'menu_1' ) {
+function er_dps_get_page_menu_groups( $menu_location = 'menu_1' ) {
 	// Block-theme nav: parse the wp_navigation post and map each page ID to its
 	// top-level section (About Me / Personal / Professional / This Site). Labels
 	// may contain HTML, so strip to text. $menu_location kept for compat, unused
@@ -122,7 +122,7 @@ class DPS_Grouped_Collector {
         $config = self::get_group_config( $post->post_type );
         // Handle menu-based Grouping (pages)
         if ( isset( $config['menu_location'] ) ) {
-            $page_groups = dps_get_page_menu_groups( $config['menu_location'] );
+            $page_groups = er_dps_get_page_menu_groups( $config['menu_location'] );
             if ( isset( $page_groups[ $post->ID ] ) ) {
                 $group_info = $page_groups[ $post->ID ];
                 $term_id    = 'menu_' . sanitize_title( $group_info['label'] );
@@ -213,16 +213,16 @@ class DPS_Grouped_Collector {
 }
 
 /* Close Select Wrapper with grouped Output */
-function be_dps_select_close_grouped( $output, $atts ) {
+function er_be_dps_select_close_grouped( $output, $atts ) {
     if ( ! empty( $atts['wrapper'] ) && 'select' === $atts['wrapper'] ) {
         return DPS_Grouped_Collector::render_grouped( $atts ) . '</select>';
     }
     return $output;
 }
-add_filter( 'display_posts_shortcode_wrapper_close', 'be_dps_select_close_grouped', 10, 2 );
+add_filter( 'display_posts_shortcode_wrapper_close', 'er_be_dps_select_close_grouped', 10, 2 );
 
 /* Collect Post Data during Output */
-function be_dps_option_output_grouped( $output, $atts ) {
+function er_be_dps_option_output_grouped( $output, $atts ) {
     if ( empty( $atts['wrapper'] ) || 'select' !== $atts['wrapper'] ) {
         return $output;
     }
@@ -232,7 +232,7 @@ function be_dps_option_output_grouped( $output, $atts ) {
     }
     return '';
 }
-add_filter( 'display_posts_shortcode_output', 'be_dps_option_output_grouped', 10, 2 );
+add_filter( 'display_posts_shortcode_output', 'er_be_dps_option_output_grouped', 10, 2 );
 
 // =====================================
 // FAQ CARDS
