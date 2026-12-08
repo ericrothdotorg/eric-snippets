@@ -4,72 +4,92 @@
 /* ============================================================================
  * EDITOR LIVE PREVIEWS — editor only, frontend untouched. Scope: everywhere
  * (the REST route must register on wp-json requests).
- *   A  Shortcode preview: Inspector panel renders a [shortcode] in an iframe.
+ *   A  Shortcode preview: Inspector panel renders a [shortcode] in an iframe,
+ *      as the page it sits on (is_singular(), get_the_ID() etc. work).
  *   B  Canvas styling: same CSS, scoped under .editor-styles-wrapper.
  * CSS comes live from its real sources, nothing copied: theme.json, the
  * theme's style.css and per-block CSS (assets/styles), site-css snippets, and
- * the CSS inside the PHP snippets listed below.
+ * the CSS inside every active PHP snippet not tagged Backend.
  * ========================================================================== */
 
 /* HELPERS ------------------------------------------------------------------ */
 
-// All active site-css snippets, read from the Code Snippets table (no file URL exists).
-function er_shortcode_live_preview_get_snippet_css() {
-    global $wpdb;
-
-    $table = $wpdb->prefix . 'snippets';
-    if ( $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $table ) ) !== $table ) {
-        return '';
+// All active snippets as the site runs them: the files' own register under
+// wp-content/code-snippets/<folder>/{php,css}/index.php, the same source as Live
+// Export (the database copy can lag behind the files). Database only if no files.
+function er_shortcode_live_preview_snippets() {
+    static $list = null;
+    if ( null !== $list ) {
+        return $list;
     }
+    $list = [];
 
-    $rows = $wpdb->get_col(
-        "SELECT code FROM {$table}
-         WHERE scope = 'site-css' AND active = 1
-         ORDER BY priority ASC, id ASC"
+    $indexes = array_merge(
+        glob( WP_CONTENT_DIR . '/code-snippets/*/php/index.php' ) ?: [],
+        glob( WP_CONTENT_DIR . '/code-snippets/*/css/index.php' ) ?: []
     );
-
-    if ( empty( $rows ) ) {
-        return '';
+    foreach ( $indexes as $index ) {
+        $register = include $index;
+        if ( ! is_array( $register ) ) {
+            continue;
+        }
+        foreach ( $register as $id => $snip ) {
+            if ( ! empty( $snip['trashed'] ) || empty( $snip['active'] ) ) {
+                continue;
+            }
+            $list[ (int) $id ] = [
+                'scope'    => $snip['scope'] ?? '',
+                'tags'     => (array) ( $snip['tags'] ?? [] ),
+                'priority' => (int) ( $snip['priority'] ?? 10 ),
+                'code'     => $snip['code'] ?? '',
+            ];
+        }
     }
 
-    return implode( "\n", $rows );
+    if ( ! $list ) {
+        global $wpdb;
+        $table = $wpdb->prefix . 'snippets';
+        if ( $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $table ) ) === $table ) {
+            foreach ( (array) $wpdb->get_results( "SELECT id, code, tags, scope, priority FROM {$table} WHERE active = 1", ARRAY_A ) as $row ) {
+                $list[ (int) $row['id'] ] = [
+                    'scope'    => $row['scope'],
+                    'tags'     => array_map( 'trim', explode( ',', (string) $row['tags'] ) ),
+                    'priority' => (int) $row['priority'],
+                    'code'     => $row['code'],
+                ];
+            }
+        }
+    }
+
+    uksort( $list, function ( $a, $b ) use ( $list ) {
+        return [ $list[ $a ]['priority'], $a ] <=> [ $list[ $b ]['priority'], $b ];
+    } );
+
+    return $list;
 }
 
-// PHP snippets whose CSS the editor needs. Read as text, never run, so their
-// scope does not matter. Add the ID of every new PHP snippet with content CSS.
-function er_shortcode_live_preview_php_style_snippet_ids() {
-    return apply_filters( 'shortcode_live_preview_php_style_snippet_ids', [ 14, 49, 75, 23, 36, 37, 42, 70, 79 ] );
+// All active site-css snippets.
+function er_shortcode_live_preview_get_snippet_css() {
+    $css = [];
+    foreach ( er_shortcode_live_preview_snippets() as $snip ) {
+        if ( 'site-css' === $snip['scope'] ) {
+            $css[] = $snip['code'];
+        }
+    }
+    return implode( "\n", $css );
 }
 
+// CSS inside the PHP snippets: every active one not tagged Backend (Backend CSS is
+// admin chrome). Read as text, never run. A new snippet is picked up on its own.
 // CSS from <style>…</style> or <<<'CSS' blocks. A match without "{" is PHP
 // glue ('<style>' . fn() . '</style>'), not CSS: skip it.
 function er_shortcode_live_preview_get_php_snippet_styles() {
-    global $wpdb;
-
-    $ids = array_map( 'intval', array_filter( er_shortcode_live_preview_php_style_snippet_ids() ) );
-    if ( empty( $ids ) ) {
-        return '';
-    }
-
-    $table = $wpdb->prefix . 'snippets';
-    if ( $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $table ) ) !== $table ) {
-        return '';
-    }
-
-    $placeholders = implode( ',', array_fill( 0, count( $ids ), '%d' ) );
-    $rows = $wpdb->get_col(
-        $wpdb->prepare(
-            "SELECT code FROM {$table} WHERE id IN ({$placeholders}) AND active = 1 ORDER BY priority ASC, id ASC",
-            ...$ids
-        )
-    );
-
-    if ( empty( $rows ) ) {
-        return '';
-    }
-
     $css = '';
-    foreach ( $rows as $code ) {
+    foreach ( er_shortcode_live_preview_snippets() as $snip ) {
+        if ( 'site-css' === $snip['scope'] || in_array( 'Backend', $snip['tags'], true ) ) {
+            continue;
+        }
+        $code = $snip['code'];
         $blocks = [];
         if ( preg_match_all( '#<style[^>]*>(.*?)</style>#is', $code, $m ) ) {
             $blocks = array_merge( $blocks, $m[1] );
@@ -103,10 +123,49 @@ function er_shortcode_live_preview_rest_endpoint() {
                 // Not wp_kses_post: it mangles shortcode attributes.
                 'sanitize_callback' => 'sanitize_textarea_field',
             ],
+            // The post being edited; 0 in the Site Editor (templates have no page).
+            'post_id' => [
+                'type'    => 'integer',
+                'default' => 0,
+            ],
         ],
     ] );
 }
 add_action( 'rest_api_init', 'er_shortcode_live_preview_rest_endpoint' );
+
+// Make $post_id the current page, as on the frontend: main query, queried object
+// and global $post. Returns a callback that restores the REST request's own state.
+function er_shortcode_live_preview_enter_post( $post_id ) {
+    global $wp_query, $wp_the_query, $post;
+
+    $target = $post_id > 0 ? get_post( $post_id ) : null;
+    if ( ! $target || ! current_user_can( 'edit_post', $target->ID ) ) {
+        return null;
+    }
+
+    $saved = [ $wp_query, $wp_the_query, $post ];
+
+    $args = 'page' === $target->post_type
+        ? [ 'page_id' => $target->ID ]
+        : [ 'p' => $target->ID, 'post_type' => $target->post_type ];
+    // Drafts and private posts too: the editor shows them, the user may edit them.
+    $args += [ 'post_status' => 'any', 'posts_per_page' => 1, 'no_found_rows' => true, 'ignore_sticky_posts' => true ];
+
+    $query        = new WP_Query( $args );
+    $wp_query     = $query;
+    $wp_the_query = $query;
+    if ( $query->have_posts() ) {
+        $query->the_post();
+    }
+
+    return function () use ( $saved ) {
+        global $wp_query, $wp_the_query, $post;
+        [ $wp_query, $wp_the_query, $post ] = $saved;
+        if ( $post ) {
+            setup_postdata( $post );
+        }
+    };
+}
 
 function er_shortcode_live_preview_render( $request ) {
     $shortcode = trim( $request->get_param( 'shortcode' ) );
@@ -114,10 +173,18 @@ function er_shortcode_live_preview_render( $request ) {
         return new WP_REST_Response( [ 'html' => '', 'links' => [], 'inlineCss' => '' ], 200 );
     }
 
+    $restore = er_shortcode_live_preview_enter_post( (int) $request->get_param( 'post_id' ) );
+
     // Buffer: stray notices would precede the JSON and break the response.
     ob_start();
-    $returned = do_shortcode( $shortcode );
-    $echoed   = ob_get_clean();
+    try {
+        $returned = do_shortcode( $shortcode );
+    } finally {
+        $echoed = ob_get_clean();
+        if ( $restore ) {
+            $restore();
+        }
+    }
 
     // Prefer the returned string; fall back to echoed output.
     $html = ( is_string( $returned ) && trim( $returned ) !== '' ) ? $returned : $echoed;
@@ -295,6 +362,14 @@ function er_shortcode_live_preview_editor_assets() {
         }
     }
 
+    // The post being edited, so the shortcode renders as that page. Site Editor
+    // templates have string ids ('eric//single'): no page, send 0.
+    function currentPostId() {
+        var editor = wp.data && wp.data.select('core/editor');
+        var id = editor && editor.getCurrentPostId ? editor.getCurrentPostId() : 0;
+        return (typeof id === 'number' && id > 0) ? id : 0;
+    }
+
     function buildHead(links, inlineCss) {
         var out = [];
         (links || []).forEach(function(href) {
@@ -411,7 +486,7 @@ function er_shortcode_live_preview_editor_assets() {
                 fetch(REST_URL, {
                     method:  'POST',
                     headers: { 'Content-Type': 'application/json', 'X-WP-Nonce': NONCE },
-                    body:    JSON.stringify({ shortcode: sc }),
+                    body:    JSON.stringify({ shortcode: sc, post_id: currentPostId() }),
                 })
                 // Read as text first so a non-JSON response shows a diagnostic.
                 .then(function(res) {
@@ -515,7 +590,7 @@ JS;
     wp_register_script(
         'shortcode-live-preview-editor',
         '',
-        [ 'wp-hooks', 'wp-element', 'wp-blocks', 'wp-block-editor', 'wp-components' ],
+        [ 'wp-hooks', 'wp-element', 'wp-blocks', 'wp-block-editor', 'wp-components', 'wp-data' ],
         null,
         true
     );
