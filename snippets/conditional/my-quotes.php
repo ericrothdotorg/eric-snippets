@@ -37,19 +37,19 @@
 // The page / post / interest / trait a quote belongs to. Read by [Q2] (lookup),
 // [Q3]/[Q4] (image card beside the quote) and [Q5] (heading link).
 
-function q_add_metabox() {
+function er_q_add_metabox() {
     add_meta_box(
         'q_related_content',
         esc_html__( 'Linked Content', 'textdomain' ),
-        'q_metabox_callback',
+        'er_q_metabox_callback',
         'my-quotes',
         'side',
         'default'
     );
 }
-add_action( 'add_meta_boxes', 'q_add_metabox' );
+add_action( 'add_meta_boxes', 'er_q_add_metabox' );
 
-function q_metabox_callback( $post ) {
+function er_q_metabox_callback( $post ) {
     wp_nonce_field( 'q_save_related_content', 'q_related_content_nonce' );
     $selected      = get_post_meta( $post->ID, 'related_content', true );
     $allowed_types = array( 'page', 'post', 'my-traits', 'my-interests' );
@@ -73,7 +73,7 @@ function q_metabox_callback( $post ) {
     }
 }
 
-function q_save_related_content( $post_id ) {
+function er_q_save_related_content( $post_id ) {
     if ( ! isset( $_POST['q_related_content_nonce'] ) ) return;
     if ( ! wp_verify_nonce( $_POST['q_related_content_nonce'], 'q_save_related_content' ) ) return;
     if ( defined( 'DOING_AUTOSAVE' ) && DOING_AUTOSAVE ) return;
@@ -92,7 +92,7 @@ function q_save_related_content( $post_id ) {
     }
 }
 add_action( 'save_post', function( $post_id ) {
-    if ( get_post_type( $post_id ) === 'my-quotes' ) q_save_related_content( $post_id );
+    if ( get_post_type( $post_id ) === 'my-quotes' ) er_q_save_related_content( $post_id );
 });
 
 // =======================================
@@ -103,17 +103,17 @@ add_action( 'save_post', function( $post_id ) {
 // the two shortcodes and the single-quote filter mark the page while rendering.
 // Block themes render the template before wp_head, so the mark is set in time —
 // wherever the shortcode sits (content, synced pattern, template part).
-// Guards q_output_styles() — call q_mark_assets() in any new output. q_output_scripts() has its own mark ([Q3]).
-function q_mark_assets() {
+// Guards er_q_output_styles() — call er_q_mark_assets() in any new output. er_q_output_scripts() has its own mark ([Q3]).
+function er_q_mark_assets() {
     $GLOBALS['q_assets_needed'] = true;
 }
-function q_should_load_assets() {
+function er_q_should_load_assets() {
     return ! empty( $GLOBALS['q_assets_needed'] ) || is_singular( 'my-quotes' );
 }
 
 // Renders a Quote's Block Content as safe HTML. Handles Gutenberg Blocks via do_blocks()
 // wptexturize(): same typography as the_content (“ ” ’ –) — shortcode output comes after the_content's own pass
-function q_render_content( $post_obj ) {
+function er_q_render_content( $post_obj ) {
     if ( empty( $post_obj->post_content ) ) return '';
     return wp_kses_post( wptexturize( do_blocks( $post_obj->post_content ) ) );
 }
@@ -126,7 +126,7 @@ function q_render_content( $post_obj ) {
 
 // Finds the most recent published Quote linked to a given Content ID
 // If the ID itself is a Quote, returns it directly (Edge Case: Shortcode on the Quote Post itself)
-function q_get_quote_for( $content_id ) {
+function er_q_get_quote_for( $content_id ) {
     $content_id = (int) $content_id;
     if ( ! $content_id ) return null;
     $is_quote = get_post_type( $content_id ) === 'my-quotes';
@@ -147,7 +147,7 @@ function q_get_quote_for( $content_id ) {
     return ! empty( $results ) ? $results[0] : null;
 }
 
-function mq_shortcode_quote_text( $atts ) {
+function er_mq_shortcode_quote_text( $atts ) {
     $atts = shortcode_atts( array(
         'id' => 0,
     ), $atts, 'quote_text' );
@@ -157,12 +157,12 @@ function mq_shortcode_quote_text( $atts ) {
     }
     $quote = null;
     foreach ( $raw_ids as $lookup_id ) {
-        $quote = q_get_quote_for( $lookup_id );
+        $quote = er_q_get_quote_for( $lookup_id );
         if ( $quote ) break;
     }
     if ( ! $quote ) return '';
-    q_mark_assets();
-    $text = q_render_content( $quote );
+    er_q_mark_assets();
+    $text = er_q_render_content( $quote );
     // "See all of Eric's Quotes" link at the end of Eric's cite
     if ( ! is_singular( 'my-quotes' ) ) {
         $text = preg_replace_callback( '/(<cite\b[^>]*>)(.*?)(<\/cite>)/is', function( $m ) {
@@ -172,7 +172,7 @@ function mq_shortcode_quote_text( $atts ) {
     }
     return '<div class="my-quote-text-content">' . $text . '</div>';
 }
-add_shortcode( 'quote_text', 'mq_shortcode_quote_text' );
+add_shortcode( 'quote_text', 'er_mq_shortcode_quote_text' );
 
 // =======================================
 // [Q3] + [Q4] SLIDERS · SHORTCODE [quotes_slider]
@@ -186,7 +186,7 @@ add_shortcode( 'quote_text', 'mq_shortcode_quote_text' );
 // Returns all published Quotes, newest first. Optionally filtered by Category Slug
 // Used by the [quotes_slider] Shortcode. No pagination — fine unless Quote Count grows large
 // German quotes are never in a slider (Eric Companion PHP 1d)
-function q_get_quotes_for_slider( $category = '' ) {
+function er_q_get_quotes_for_slider( $category = '' ) {
     $args = array(
         'post_type'      => 'my-quotes',
         'post_status'    => 'publish',
@@ -209,7 +209,7 @@ function q_get_quotes_for_slider( $category = '' ) {
 }
 
 // Builds a DPS for a given post ID. Auto-detects Post Type
-function q_dps_slider_card( $post_id ) {
+function er_q_dps_slider_card( $post_id ) {
     $post_type = get_post_type( (int) $post_id );
     if ( ! $post_type ) return '';
     return do_shortcode( sprintf(
@@ -219,7 +219,7 @@ function q_dps_slider_card( $post_id ) {
     ) );
 }
 
-function mq_shortcode_quotes_slider( $atts ) {
+function er_mq_shortcode_quotes_slider( $atts ) {
     $atts = shortcode_atts( array(
     'category' => '',
     'layout'   => '',
@@ -228,16 +228,16 @@ function mq_shortcode_quotes_slider( $atts ) {
 		? $atts['layout']
 		: '';
 	if ( ! $layout ) return '';
-    $quotes = q_get_quotes_for_slider( $atts['category'] );
+    $quotes = er_q_get_quotes_for_slider( $atts['category'] );
     if ( empty( $quotes ) ) return '';
-    q_mark_assets();
+    er_q_mark_assets();
     if ( $layout === 'horizontal' ) $GLOBALS['q_fit_needed'] = true; // [Q3] font-fit script
     ob_start(); ?>
     <div class="slideshow-quotes">
         <?php foreach ( $quotes as $quote_post ) :
-            $text       = q_render_content( $quote_post );
+            $text       = er_q_render_content( $quote_post );
             $related_id = (int) get_post_meta( $quote_post->ID, 'related_content', true );
-            $dps_card   = $related_id ? q_dps_slider_card( $related_id ) : '';
+            $dps_card   = $related_id ? er_q_dps_slider_card( $related_id ) : '';
             if ( ! $text && ! $dps_card ) continue;
         ?>
             <div class="my-quote-slide">
@@ -254,7 +254,7 @@ function mq_shortcode_quotes_slider( $atts ) {
     </div>
     <?php return ob_get_clean();
 }
-add_shortcode( 'quotes_slider', 'mq_shortcode_quotes_slider' );
+add_shortcode( 'quotes_slider', 'er_mq_shortcode_quotes_slider' );
 
 // =======================================
 // [Q5] SINGLE QUOTE PAGE · /my-quotes/…/
@@ -264,11 +264,11 @@ add_shortcode( 'quotes_slider', 'mq_shortcode_quotes_slider' );
 // (which holds [Q4] sliders). Wrapper: .my-quote-single-content. Styles: STYLES → [Q5].
 
 // Appends the quotes slider markup to the content of a single my-quotes post
-function q_append_slider_on_single_quote( $content ) {
+function er_q_append_slider_on_single_quote( $content ) {
     if ( ! is_singular( 'my-quotes' ) || ! in_the_loop() || ! is_main_query() ) {
         return $content;
     }
-    q_mark_assets();
+    er_q_mark_assets();
     $related_id = (int) get_post_meta( get_the_ID(), 'related_content', true );
     $prefix     = '';
     if ( $related_id ) {
@@ -278,7 +278,7 @@ function q_append_slider_on_single_quote( $content ) {
             $prefix = '<h3><a href="' . esc_url( $related_url ) . '">' . esc_html( $related_title ) . '</a></h3>';
         }
     }
-    $output = q_render_pattern( 'single-quote-appendix' );
+    $output = er_q_render_pattern( 'single-quote-appendix' );
     if ( ! preg_match( '/<blockquote\b[^>]*>(.*)<\/blockquote>/is', $content, $m ) ) {
         return $prefix . '<div class="my-quote-single-content">' . $content . '</div>' . $output;
     }
@@ -291,10 +291,10 @@ function q_append_slider_on_single_quote( $content ) {
       . '</div>';
     return $prefix . '<div class="my-quote-single-content">' . $pullquote . '</div>' . $output;
 }
-add_filter( 'the_content', 'q_append_slider_on_single_quote' );
+add_filter( 'the_content', 'er_q_append_slider_on_single_quote' );
 
 // Fetches Block Pattern by Slug and returns its processed HTML
-function q_render_pattern( $slug ) {
+function er_q_render_pattern( $slug ) {
     $pattern_post = get_posts( array(
         'post_type'      => 'wp_block',
         'name'           => $slug,
@@ -302,7 +302,7 @@ function q_render_pattern( $slug ) {
         'posts_per_page' => 1,
     ) );
     if ( empty( $pattern_post ) ) {
-        return '<!-- q_render_pattern: pattern "' . esc_html( $slug ) . '" not found -->';
+        return '<!-- er_q_render_pattern: pattern "' . esc_html( $slug ) . '" not found -->';
     }
     return do_shortcode( do_blocks( $pattern_post[0]->post_content ) );
 }
@@ -313,8 +313,8 @@ function q_render_pattern( $slug ) {
 // Only what [Q2]–[Q5] add on top of the base look. Base core/quote = style.css §8,
 // core/pullquote = style.css §9.
 
-function q_output_styles() {
-	if ( ! q_should_load_assets() ) return;
+function er_q_output_styles() {
+	if ( ! er_q_should_load_assets() ) return;
     ?>
 	<style>
 		/* ---- [Q3]+[Q4] SLIDERS, shared: card, image column, quote size ---- */
@@ -357,14 +357,14 @@ function q_output_styles() {
 	</style>
     <?php
 }
-add_action( 'wp_head', 'q_output_styles' );
+add_action( 'wp_head', 'er_q_output_styles' );
 
 // =======================================
 // SCRIPTS [Q3]
 // =======================================
-// Only where a horizontal [quotes_slider] rendered (mark set in mq_shortcode_quotes_slider)
+// Only where a horizontal [quotes_slider] rendered (mark set in er_mq_shortcode_quotes_slider)
 
-function q_output_scripts() {
+function er_q_output_scripts() {
 	if ( empty( $GLOBALS['q_fit_needed'] ) ) return;
 	?>
 	<script>
@@ -427,4 +427,4 @@ function q_output_scripts() {
 	</script>
 	<?php
 }
-add_action( 'wp_footer', 'q_output_scripts', 100 );
+add_action( 'wp_footer', 'er_q_output_scripts', 100 );
