@@ -23,23 +23,23 @@ defined('CUSTOM_RSS_ITEMS') || define('CUSTOM_RSS_ITEMS', 10); // RSS Feed: item
 
 // The widgets: id => [title, render function]. The order is the first arrangement only:
 // WordPress remembers where you dragged them (per user).
-function custom_widgets() {
+function er_custom_widgets() {
 	return [
-		'custom_theme_snapshot'       => ['🎨 Theme Snapshot',        'custom_render_theme_snapshot_widget'],
-		'custom_editing_rules'        => ['📌 Editing Rules',         'custom_render_editing_rules_widget'],
-		'hosting_code_repo'           => ['🌀 Hosting & Code Repos',  'custom_render_hosting_repo_widget'],
-		'quick_links'                 => ['🔗 Quick Links',           'custom_render_quick_links_widget'],
-		'custom_activity_alerts'      => ['🗓️ Recent Site Activity',  'custom_render_activity_widget'],
-		'custom_analysis_toolkit'     => ['📊 Analysis Toolkit',      'custom_render_analysis_toolkit'],
-		'custom_performance'          => ['🚀 Performance',           'custom_perf_render_widget'],
-		'custom_optimize_and_cleanup' => ['🧹 Optimize & Clean-Up',   'custom_render_innodb_cleanup'],
-		'custom_rss_feeds_widget'     => ['📰 RSS Feed',              'custom_render_rss_feeds_widget'],
+		'custom_theme_snapshot'       => ['🎨 Theme Snapshot',        'er_custom_render_theme_snapshot_widget'],
+		'custom_editing_rules'        => ['📌 Editing Rules',         'er_custom_render_editing_rules_widget'],
+		'hosting_code_repo'           => ['🌀 Hosting & Code Repos',  'er_custom_render_hosting_repo_widget'],
+		'quick_links'                 => ['🔗 Quick Links',           'er_custom_render_quick_links_widget'],
+		'custom_activity_alerts'      => ['🗓️ Recent Site Activity',  'er_custom_render_activity_widget'],
+		'custom_analysis_toolkit'     => ['📊 Analysis Toolkit',      'er_custom_render_analysis_toolkit'],
+		'custom_performance'          => ['🚀 Performance',           'er_custom_perf_render_widget'],
+		'custom_optimize_and_cleanup' => ['🧹 Optimize & Clean-Up',   'er_custom_render_innodb_cleanup'],
+		'custom_rss_feeds_widget'     => ['📰 RSS Feed',              'er_custom_render_rss_feeds_widget'],
 	];
 }
 
 // Button rows and feeds: label => address. A row label groups a row ("Hostinger").
 // {site} = the home page address, filled in for the online checkers.
-function custom_links() {
+function er_custom_links() {
 	return [
 		// 🌀 Hosting & Code Repos
 		'hosting' => [
@@ -95,7 +95,7 @@ function custom_links() {
 //   'meta'      → postmeta, usermeta, termmeta, er_post_stats.
 //   'map_views' → er_map_views. Sits at ~11,500 rows normally (~128 visits/day
 //                 over 90 days), so its cutoffs are set above that.
-function custom_health_cutoffs() {
+function er_custom_health_cutoffs() {
 	return [
 		'meta'      => [10000, 50000],
 		'map_views' => [15000, 30000],
@@ -103,12 +103,12 @@ function custom_health_cutoffs() {
 }
 
 // Video IDs that always fail the oEmbed check but are fine in the page.
-function custom_yt_excluded_ids() {
+function er_custom_yt_excluded_ids() {
 	return ['-cW'];
 }
 
 // Never checked (part of the URL is enough)
-function custom_lc_excluded() {
+function er_custom_lc_excluded() {
 	return [
 		'/professional/support-services/projects/', // intentional 404 example on CO2 Compensation
 	];
@@ -120,7 +120,7 @@ function custom_lc_excluded() {
 
 // Renders a row of link buttons. Used by every widget that shows a button row,
 // so spacing and markup stay identical everywhere. Optional label in front.
-function custom_render_button_row(array $links, $style = '', $row_label = '') {
+function er_custom_render_button_row(array $links, $style = '', $row_label = '') {
 	echo '<div class="cd-widget cd-flex"' . ($style ? ' style="' . esc_attr($style) . '"' : '') . '>';
 	if ($row_label) echo '<span class="cd-subhead cd-row-label">' . esc_html($row_label) . '</span>';
 	foreach ($links as $label => $url) {
@@ -130,7 +130,7 @@ function custom_render_button_row(array $links, $style = '', $row_label = '') {
 }
 
 // One date style everywhere: "July 20, 2026", with time "October 5, 2026 - 07:43".
-function custom_format_date($timestamp, $with_time = false) {
+function er_custom_format_date($timestamp, $with_time = false) {
 	return '<em class="cd-date">' . esc_html(wp_date($with_time ? 'F j, Y - H:i' : 'F j, Y', $timestamp)) . '</em>';
 }
 
@@ -140,8 +140,8 @@ function custom_format_date($timestamp, $with_time = false) {
 
 // Add CPTs, styled like the core rows: normal weight and the post type's own
 // menu icon instead of the default circle.
-add_filter('dashboard_glance_items', 'custom_filter_dashboard_glance_items');
-function custom_filter_dashboard_glance_items($items) {
+add_filter('dashboard_glance_items', 'er_custom_filter_dashboard_glance_items');
+function er_custom_filter_dashboard_glance_items($items) {
 	$post_types = get_post_types(['public' => true, '_builtin' => false], 'objects');
 	foreach ($post_types as $pt) {
 		$count = wp_count_posts($pt->name)->publish;
@@ -163,10 +163,10 @@ function custom_filter_dashboard_glance_items($items) {
 // 🎨 THEME SNAPSHOT
 // ======================================
 
-function custom_render_theme_snapshot_widget() {
+function er_custom_render_theme_snapshot_widget() {
 	$theme     = wp_get_theme();
 	$theme_dir = get_theme_root() . '/' . $theme->get_stylesheet();
-	$updated   = custom_format_date(filemtime($theme_dir . '/style.css'));
+	$updated   = er_custom_format_date(filemtime($theme_dir . '/style.css'));
 
 	printf('<p>Theme is <strong>%s</strong> (v%s). Last updated: %s</p>',
 		esc_html($theme->get('Name')),
@@ -174,7 +174,7 @@ function custom_render_theme_snapshot_widget() {
 		$updated
 	);
 	// Changelog = the active theme's own readme.txt (== Changelog == section).
-	custom_render_button_row([
+	er_custom_render_button_row([
 		'Site Editor'    => admin_url('site-editor.php'),
 		'View Changelog' => get_stylesheet_directory_uri() . '/readme.txt?ver=' . filemtime($theme_dir . '/readme.txt'),
 	]);
@@ -184,7 +184,7 @@ function custom_render_theme_snapshot_widget() {
 // 📌 EDITING RULES — FILE-BASED REMINDER
 // ======================================
 
-function custom_render_editing_rules_widget() {
+function er_custom_render_editing_rules_widget() {
 	echo '<div style="line-height: 1.6;">';
 	echo '<p style="margin: 0 0 10px;"><strong class="cd-alert">This Site is file-based.</strong></p>';
 	echo '<ul style="margin: 0 0 10px; padding-left: 18px; list-style: disc;">';
@@ -200,10 +200,10 @@ function custom_render_editing_rules_widget() {
 // 🌀 HOSTING & CODE REPO
 // ======================================
 
-function custom_render_hosting_repo_widget() {
+function er_custom_render_hosting_repo_widget() {
 	$first = true;
-	foreach (custom_links()['hosting'] as $row_label => $links) { // SETTINGS
-		custom_render_button_row($links, $first ? '' : 'margin-top: 6px;', $row_label);
+	foreach (er_custom_links()['hosting'] as $row_label => $links) { // SETTINGS
+		er_custom_render_button_row($links, $first ? '' : 'margin-top: 6px;', $row_label);
 		$first = false;
 	}
 }
@@ -213,8 +213,8 @@ function custom_render_hosting_repo_widget() {
 // site runs the files, but that export reads the database copy, which can lag behind
 // (it did on 14.11.2026). This reads wp-content/code-snippets/<folder>/{php,css}/index.php:
 // the files' own register of every snippet, with its code and settings.
-add_action('admin_post_custom_live_export', 'custom_live_export');
-function custom_live_export() {
+add_action('admin_post_custom_live_export', 'er_custom_live_export');
+function er_custom_live_export() {
 	if (!current_user_can('manage_options')) wp_die('Not allowed.', 403);
 	check_admin_referer('custom_live_export');
 	$snippets = [];
@@ -255,11 +255,11 @@ function custom_live_export() {
 // 🔗 QUICK LINKS
 // ======================================
 
-function custom_render_quick_links_widget() {
-	$groups = custom_links()['quick']; // SETTINGS
+function er_custom_render_quick_links_widget() {
+	$groups = er_custom_links()['quick']; // SETTINGS
 	$first = true;
 	foreach ($groups as $row_label => $links) {
-		custom_render_button_row($links, $first ? '' : 'margin-top: 6px;', $row_label);
+		er_custom_render_button_row($links, $first ? '' : 'margin-top: 6px;', $row_label);
 		$first = false;
 	}
 }
@@ -268,7 +268,7 @@ function custom_render_quick_links_widget() {
 // 🗓️ RECENT SITE ACTIVITY
 // ======================================
 
-function custom_render_activity_widget() {
+function er_custom_render_activity_widget() {
 	global $wpdb;
 	$table = $wpdb->prefix . 'er_post_stats';
 	// Start of today in site time. er_post_stats stores site time; contact
@@ -359,22 +359,22 @@ function custom_render_activity_widget() {
 // 📊 ANALYSIS TOOLKIT
 // ======================================
 
-function custom_render_analysis_toolkit() {
-	custom_render_external_tools_buttons();
-	custom_render_site_metrics();
-	custom_render_tools_and_actions();
+function er_custom_render_analysis_toolkit() {
+	er_custom_render_external_tools_buttons();
+	er_custom_render_site_metrics();
+	er_custom_render_tools_and_actions();
 }
 
-function custom_render_external_tools_buttons() {
+function er_custom_render_external_tools_buttons() {
 	$site = urlencode(home_url('/'));
 	$links = [];
-	foreach (custom_links()['checkers'] as $label => $url) { // SETTINGS: {site} filled in here
+	foreach (er_custom_links()['checkers'] as $label => $url) { // SETTINGS: {site} filled in here
 		$links[$label] = str_replace('{site}', $site, $url);
 	}
-	custom_render_button_row($links);
+	er_custom_render_button_row($links);
 }
 
-function custom_render_site_metrics() {
+function er_custom_render_site_metrics() {
 	global $wpdb;
 	$total_media    = array_sum((array) wp_count_attachments());
 	$db_table_count = count($wpdb->get_col('SHOW TABLES'));
@@ -432,12 +432,12 @@ function custom_render_site_metrics() {
 	echo '</div>';
 }
 
-function custom_render_tools_and_actions() {
+function er_custom_render_tools_and_actions() {
 	echo '<div class="cd-gap">';
-	custom_render_button_row(custom_links()['tools'], 'margin-bottom: 10px;'); // SETTINGS
-	custom_yt_render();
-	custom_lc_render();
-	custom_check_script();
+	er_custom_render_button_row(er_custom_links()['tools'], 'margin-bottom: 10px;'); // SETTINGS
+	er_custom_yt_render();
+	er_custom_lc_render();
+	er_custom_check_script();
 	echo '</div>';
 }
 
@@ -446,16 +446,16 @@ function custom_render_tools_and_actions() {
 // would run for minutes and be cut off (Hostinger time limit, see PERFORMANCE below).
 // "start" collects the items once (kept in a transient for the run), "batch" checks one portion,
 // "finish" stores the result. The previous result stays until a run completes.
-// Shared by both: custom_check_guard() and the runner script custom_check_script().
+// Shared by both: er_custom_check_guard() and the runner script er_custom_check_script().
 
-function custom_check_guard() {
+function er_custom_check_guard() {
 	if (!current_user_can('manage_options')) wp_send_json_error('Unauthorized', 403);
 	check_ajax_referer('custom_checks');
 	return sanitize_key($_POST['step'] ?? '');
 }
 
 // Items found by the browser during the run ({ key: value }), limited to the keys of this run
-function custom_check_found(array $keys) {
+function er_custom_check_found(array $keys) {
 	$found = json_decode(wp_unslash($_POST['found'] ?? '{}'), true);
 	return is_array($found) ? array_intersect_key($found, array_flip($keys)) : [];
 }
@@ -468,9 +468,9 @@ function custom_check_found(array $keys) {
 
 // Every embedded video => the posts it is in. A block embed writes the same URL twice
 // (block settings + wrapper), so each video is listed once per post.
-function custom_yt_collect() {
+function er_custom_yt_collect() {
 	$map      = [];
-	$excluded = custom_yt_excluded_ids();
+	$excluded = er_custom_yt_excluded_ids();
 	$query    = new WP_Query([
 		'post_type'      => ['post', 'page', 'my-interests', 'my-traits'],
 		'posts_per_page' => -1,
@@ -487,7 +487,7 @@ function custom_yt_collect() {
 }
 
 // One video: still available? (401 / 403 = exists, embedding restricted)
-function custom_yt_is_ok($video_id) {
+function er_custom_yt_is_ok($video_id) {
 	$url = 'https://www.youtube.com/oembed?url=' . urlencode("https://www.youtube.com/watch?v={$video_id}") . '&format=json';
 	$response = wp_remote_get($url, [
 		'timeout'    => 10,
@@ -497,10 +497,10 @@ function custom_yt_is_ok($video_id) {
 }
 
 add_action('wp_ajax_custom_yt_check', function () {
-	$step = custom_check_guard();
+	$step = er_custom_check_guard();
 
 	if ($step === 'start') {
-		$map = custom_yt_collect();
+		$map = er_custom_yt_collect();
 		set_transient('custom_yt_run', $map, HOUR_IN_SECONDS);
 		wp_send_json_success(['total' => count($map), 'jobs' => count($map), 'batch' => CUSTOM_YT_BATCH]);
 	}
@@ -513,7 +513,7 @@ add_action('wp_ajax_custom_yt_check', function () {
 		$slice = array_slice($keys, absint($_POST['offset'] ?? 0), CUSTOM_YT_BATCH);
 		$found = [];
 		foreach ($slice as $key) {
-			if (!custom_yt_is_ok(substr($key, 2))) $found[$key] = 1;
+			if (!er_custom_yt_is_ok(substr($key, 2))) $found[$key] = 1;
 		}
 		wp_send_json_success(['found' => (object) $found, 'checked' => count($slice)]);
 	}
@@ -521,7 +521,7 @@ add_action('wp_ajax_custom_yt_check', function () {
 	if ($step === 'finish') {
 		$broken_posts = [];
 		$broken_links = 0;
-		foreach (array_keys(custom_check_found($keys)) as $key) {
+		foreach (array_keys(er_custom_check_found($keys)) as $key) {
 			foreach ($map[$key] as $post_id) {
 				$broken_posts[$post_id][] = substr($key, 2);
 				$broken_links++;
@@ -531,7 +531,7 @@ add_action('wp_ajax_custom_yt_check', function () {
 		update_option('custom_last_yt_check', time());
 		delete_transient('custom_yt_run');
 		ob_start();
-		custom_yt_render();
+		er_custom_yt_render();
 		wp_send_json_success(['html' => ob_get_clean()]);
 	}
 
@@ -539,7 +539,7 @@ add_action('wp_ajax_custom_yt_check', function () {
 });
 
 // Button, last result and the list of affected posts. Also sent back by "finish".
-function custom_yt_render() {
+function er_custom_yt_render() {
 	$results      = get_option('custom_broken_yt_results', []);
 	$last_check   = get_option('custom_last_yt_check', 0);
 	$broken_count = !empty($results['broken_count']) ? (int) $results['broken_count'] : 0;
@@ -549,7 +549,7 @@ function custom_yt_render() {
 	echo '<button type="button" class="button" data-cd-check="custom_yt_check" data-what="videos" data-parallel="3">Broken YT Links</button>';
 	echo '<div style="display: flex; flex-direction: column; line-height: 1.4;">';
 	echo '<span>Broken YT Links: <strong class="cd-alert">' . $broken_count . '</strong></span>';
-	echo '<span>Last checked: ' . ($last_check ? custom_format_date($last_check, true) : '<em class="cd-date">Never</em>') . '</span>';
+	echo '<span>Last checked: ' . ($last_check ? er_custom_format_date($last_check, true) : '<em class="cd-date">Never</em>') . '</span>';
 	echo '<span class="cd-check-error cd-alert"></span>';
 	echo '</div>';
 	echo '</div>';
@@ -581,7 +581,7 @@ function custom_yt_render() {
 
 
 // Every link => the posts it is in, plus the jobs to check them
-function custom_lc_collect() {
+function er_custom_lc_collect() {
 	$home  = home_url('/');
 	$map   = [];
 	$query = new WP_Query([
@@ -599,7 +599,7 @@ function custom_lc_collect() {
 			if (!$url || !preg_match('#^https?://#i', $url)) continue;
 			$host = strtolower((string) wp_parse_url($url, PHP_URL_HOST));
 			if (preg_match('/(^|\.)(youtube\.com|youtu\.be)$/', $host)) continue;
-			foreach (custom_lc_excluded() as $part) {
+			foreach (er_custom_lc_excluded() as $part) {
 				if (strpos($url, $part) !== false) continue 2;
 			}
 			$map[$url][] = $post->ID;
@@ -626,7 +626,7 @@ function custom_lc_collect() {
 }
 
 // Wikipedia: up to 50 articles of one language in one API call. Returns only the problems.
-function custom_lc_check_wiki($wiki_host, array $urls) {
+function er_custom_lc_check_wiki($wiki_host, array $urls) {
 	$titles = [];
 	foreach ($urls as $url) {
 		$titles[$url] = str_replace('_', ' ', rawurldecode(substr((string) wp_parse_url($url, PHP_URL_PATH), 6)));
@@ -660,22 +660,22 @@ function custom_lc_check_wiki($wiki_host, array $urls) {
 }
 
 // All other links of a portion, requested at once. Returns only the problems.
-function custom_lc_check_urls(array $urls) {
+function er_custom_lc_check_urls(array $urls) {
 	$todo = [];
 	foreach ($urls as $url) {
 		if (strpos($url, home_url()) === 0 && url_to_postid($url) > 0) continue; // internal, the post exists
 		$todo[] = $url;
 	}
 	if (!$todo) return [];
-	$result = custom_lc_request_all($todo, 'HEAD');
+	$result = er_custom_lc_request_all($todo, 'HEAD');
 	$again  = array_keys(array_filter($result, fn($r) => $r[0] !== 'ok'));
 	if ($again) {
-		$result = array_merge($result, custom_lc_request_all($again, 'GET')); // the GET answer counts
+		$result = array_merge($result, er_custom_lc_request_all($again, 'GET')); // the GET answer counts
 	}
 	return array_filter($result, fn($r) => $r[0] !== 'ok');
 }
 
-function custom_lc_request_all(array $urls, $method) {
+function er_custom_lc_request_all(array $urls, $method) {
 	$options = [
 		'timeout'          => 10,
 		'connect_timeout'  => 10,
@@ -692,13 +692,13 @@ function custom_lc_request_all(array $urls, $method) {
 	$responses = \WpOrg\Requests\Requests::request_multiple($requests, $options);
 	$out = [];
 	foreach ($urls as $i => $url) {
-		$out[$url] = custom_lc_classify($responses[$i] ?? null);
+		$out[$url] = er_custom_lc_classify($responses[$i] ?? null);
 	}
 	return $out;
 }
 
 // ['ok' | 'broken' | 'unclear', label]
-function custom_lc_classify($response) {
+function er_custom_lc_classify($response) {
 	if ($response instanceof \WpOrg\Requests\Response) {
 		$code = (int) $response->status_code;
 		if ($code >= 200 && $code < 400)         return ['ok', ''];
@@ -716,10 +716,10 @@ function custom_lc_classify($response) {
 }
 
 add_action('wp_ajax_custom_lc_check', function () {
-	$step = custom_check_guard();
+	$step = er_custom_check_guard();
 
 	if ($step === 'start') {
-		$run = custom_lc_collect();
+		$run = er_custom_lc_collect();
 		set_transient('custom_lc_run', $run, HOUR_IN_SECONDS);
 		wp_send_json_success(['total' => count($run['map']), 'jobs' => count($run['jobs']), 'batch' => CUSTOM_LC_BATCH]);
 	}
@@ -733,20 +733,20 @@ add_action('wp_ajax_custom_lc_check', function () {
 		$checked = 0;
 		foreach (array_slice($run['jobs'], absint($_POST['offset'] ?? 0), CUSTOM_LC_BATCH) as $job) {
 			if ($job[0] === 'w') {
-				$found   += custom_lc_check_wiki($job[1], $job[2]);
+				$found   += er_custom_lc_check_wiki($job[1], $job[2]);
 				$checked += count($job[2]);
 			} else {
 				$urls[] = $job[1];
 				$checked++;
 			}
 		}
-		$found += custom_lc_check_urls($urls);
+		$found += er_custom_lc_check_urls($urls);
 		wp_send_json_success(['found' => (object) $found, 'checked' => $checked]);
 	}
 
 	if ($step === 'finish') {
 		$results = ['broken' => [], 'unclear' => []];
-		foreach (custom_check_found(array_keys($run['map'])) as $url => $r) {
+		foreach (er_custom_check_found(array_keys($run['map'])) as $url => $r) {
 			if (!is_array($r) || !isset($results[$r[0] ?? ''])) continue;
 			$results[$r[0]][$url] = [sanitize_text_field($r[1] ?? ''), $run['map'][$url]];
 		}
@@ -756,7 +756,7 @@ add_action('wp_ajax_custom_lc_check', function () {
 		update_option('custom_lc_last', time(), false);
 		delete_transient('custom_lc_run');
 		ob_start();
-		custom_lc_render();
+		er_custom_lc_render();
 		wp_send_json_success(['html' => ob_get_clean()]);
 	}
 
@@ -764,7 +764,7 @@ add_action('wp_ajax_custom_lc_check', function () {
 });
 
 // Button, the two counts and the two lists. Also sent back by "finish".
-function custom_lc_render() {
+function er_custom_lc_render() {
 	$results = get_option('custom_lc_results', []);
 	$last    = get_option('custom_lc_last', 0);
 	$broken  = $results['broken'] ?? [];
@@ -776,16 +776,16 @@ function custom_lc_render() {
 	echo '<div style="display: flex; flex-direction: column; line-height: 1.4;">';
 	echo '<span>Broken Links: <strong class="cd-alert">' . count($broken) . '</strong>'
 	   . ' <span class="cd-muted">·</span> Unclear: <strong class="cd-warning">' . count($unclear) . '</strong></span>';
-	echo '<span>Last checked: ' . ($last ? custom_format_date($last, true) : '<em class="cd-date">Never</em>') . '</span>';
+	echo '<span>Last checked: ' . ($last ? er_custom_format_date($last, true) : '<em class="cd-date">Never</em>') . '</span>';
 	echo '<span class="cd-check-error cd-alert"></span>';
 	echo '</div>';
 	echo '</div>';
-	custom_lc_list('Broken Links (' . count($broken) . ')', $broken);
-	custom_lc_list('Unclear Links - Check by Hand (' . count($unclear) . ')', $unclear);
+	er_custom_lc_list('Broken Links (' . count($broken) . ')', $broken);
+	er_custom_lc_list('Unclear Links - Check by Hand (' . count($unclear) . ')', $unclear);
 	echo '</div>';
 }
 
-function custom_lc_list($title, array $items) {
+function er_custom_lc_list($title, array $items) {
 	if (!$items) return;
 	echo '<details class="cd-details" style="margin-top: 10px;">';
 	echo '<summary class="cd-summary" style="margin-bottom: 10px;">' . esc_html($title) . '</summary>';
@@ -804,7 +804,7 @@ function custom_lc_list($title, array $items) {
 }
 
 // Runner for both checks: portions in parallel, progress on the button, result swapped in at the end.
-function custom_check_script() {
+function er_custom_check_script() {
 	?>
 	<script>
 	(function () {
@@ -879,7 +879,7 @@ function custom_check_script() {
 // Owner of custom_perf_mobile and custom_perf_desktop (wp_options).
 // API key: ER_PSI_KEY in wp-config.php.
 
-function custom_perf_categories() {
+function er_custom_perf_categories() {
 	return [
 		'performance'    => 'Performance',
 		'accessibility'  => 'Accessibility',
@@ -889,7 +889,7 @@ function custom_perf_categories() {
 }
 
 // Lighthouse audit id => [short label, full name for the tooltip]
-function custom_perf_metrics() {
+function er_custom_perf_metrics() {
 	return [
 		'first-contentful-paint'   => ['FCP',         'First Contentful Paint'],
 		'largest-contentful-paint' => ['LCP',         'Largest Contentful Paint'],
@@ -915,11 +915,11 @@ add_action('wp_ajax_custom_perf_save', function () {
 		return is_numeric($v) ? max(0, min(100, (int) $v)) : null;
 	};
 	$scores = [];
-	foreach (array_keys(custom_perf_categories()) as $cat) {
+	foreach (array_keys(er_custom_perf_categories()) as $cat) {
 		$scores[$cat] = $score($in['scores'][$cat] ?? null);
 	}
 	$metrics = [];
-	foreach (array_keys(custom_perf_metrics()) as $id) {
+	foreach (array_keys(er_custom_perf_metrics()) as $id) {
 		$m = $in['metrics'][$id] ?? [];
 		$metrics[$id] = [
 			'value' => isset($m['value']) ? substr(sanitize_text_field($m['value']), 0, 20) : '–',
@@ -930,7 +930,7 @@ add_action('wp_ajax_custom_perf_save', function () {
 	// Audits that are not green. Plain text only; the link must be http(s).
 	$issues = [];
 	foreach (array_slice((array) ($in['issues'] ?? []), 0, 40) as $i) {
-		if (!is_array($i) || !isset($i['cat'], $i['title']) || !isset(custom_perf_categories()[$i['cat']])) continue;
+		if (!is_array($i) || !isset($i['cat'], $i['title']) || !isset(er_custom_perf_categories()[$i['cat']])) continue;
 		$issues[] = [
 			'cat'   => $i['cat'],
 			'title' => substr(sanitize_text_field($i['title']), 0, 200),
@@ -949,30 +949,30 @@ add_action('wp_ajax_custom_perf_save', function () {
 	], false);
 
 	ob_start();
-	custom_perf_render_item_inner($strategy);
+	er_custom_perf_render_item_inner($strategy);
 	wp_send_json_success(['html' => ob_get_clean()]);
 });
 
 // Colour after Google's thresholds (90+ good, 50+ needs work, below poor).
-function custom_perf_class($score) {
+function er_custom_perf_class($score) {
 	if ($score === null) return 'cd-perf-none';
 	if ($score >= 90)    return 'cd-perf-good';
 	if ($score >= 50)    return 'cd-perf-avg';
 	return 'cd-perf-bad';
 }
 
-function custom_perf_render_item_inner($strategy) {
+function er_custom_perf_render_item_inner($strategy) {
 	$d = get_option('custom_perf_' . $strategy);
 	$d = is_array($d) ? $d : [];
 	$scores  = $d['scores']  ?? [];
 	$metrics = $d['metrics'] ?? [];
-	$time    = isset($d['time']) ? custom_format_date($d['time'], true) : '<em class="cd-date">Never</em>';
+	$time    = isset($d['time']) ? er_custom_format_date($d['time'], true) : '<em class="cd-date">Never</em>';
 	?>
 	<div class="cd-perf-gauges">
-		<?php foreach (custom_perf_categories() as $cat => $name) :
+		<?php foreach (er_custom_perf_categories() as $cat => $name) :
 			$s = $scores[$cat] ?? null; ?>
 			<div class="cd-perf-gauge">
-				<div class="cd-perf-ring <?php echo esc_attr(custom_perf_class($s)); ?>">
+				<div class="cd-perf-ring <?php echo esc_attr(er_custom_perf_class($s)); ?>">
 					<svg viewBox="0 0 36 36" aria-hidden="true">
 						<circle class="cd-perf-fill" cx="18" cy="18" r="16.5"></circle>
 						<circle class="cd-perf-bar" cx="18" cy="18" r="15.9155"
@@ -988,9 +988,9 @@ function custom_perf_render_item_inner($strategy) {
 
 	<div class="cd-perf-mhead">Metrics</div>
 	<div class="cd-perf-metrics">
-		<?php foreach (custom_perf_metrics() as $id => [$short, $full]) :
+		<?php foreach (er_custom_perf_metrics() as $id => [$short, $full]) :
 			$m = $metrics[$id] ?? ['value' => '–', 'score' => null]; ?>
-			<div class="cd-perf-metric <?php echo esc_attr(custom_perf_class($m['score'])); ?>">
+			<div class="cd-perf-metric <?php echo esc_attr(er_custom_perf_class($m['score'])); ?>">
 				<span class="cd-perf-mname"><?php echo esc_html($full); ?></span>
 				<span class="cd-perf-mval"><?php echo esc_html($m['value']); ?></span>
 			</div>
@@ -1011,14 +1011,14 @@ function custom_perf_render_item_inner($strategy) {
 			<?php if (!$issues) : ?>
 				<p class="cd-muted">Nothing cost points in this run.</p>
 			<?php endif; ?>
-			<?php foreach (custom_perf_categories() as $cat => $name) :
+			<?php foreach (er_custom_perf_categories() as $cat => $name) :
 				$list = array_filter($issues, function ($i) use ($cat) { return $i['cat'] === $cat; });
 				if (!$list) continue; ?>
 				<div class="cd-perf-cat cd-subhead"><?php echo esc_html($name); ?></div>
 				<?php foreach ($list as $i) : ?>
 					<details class="cd-perf-issue">
 						<summary>
-							<span class="cd-perf-dot <?php echo esc_attr(custom_perf_class($i['score'])); ?>"></span>
+							<span class="cd-perf-dot <?php echo esc_attr(er_custom_perf_class($i['score'])); ?>"></span>
 							<span><?php echo esc_html($i['title']); ?><?php if ($i['value'] !== '') : ?>
 								<span class="cd-muted"> – <?php echo esc_html($i['value']); ?></span><?php endif; ?></span>
 						</summary>
@@ -1034,15 +1034,15 @@ function custom_perf_render_item_inner($strategy) {
 
 // Layout after PageSpeed itself: tabs Mobile | Desktop, four gauges, metrics
 // in two columns. "Run PageSpeed" still tests both; the hidden tab is updated too.
-function custom_perf_render_widget() {
+function er_custom_perf_render_widget() {
 	?>
 	<div class="cd-widget cd-perf">
 		<div class="cd-perf-tabs" role="tablist">
 			<button type="button" class="cd-perf-tab" role="tab" data-tab="mobile">📱 Mobile</button>
 			<button type="button" class="cd-perf-tab" role="tab" data-tab="desktop">💻 Desktop</button>
 		</div>
-		<div class="cd-perf-item" data-strategy="mobile"><?php custom_perf_render_item_inner('mobile'); ?></div>
-		<div class="cd-perf-item" data-strategy="desktop"><?php custom_perf_render_item_inner('desktop'); ?></div>
+		<div class="cd-perf-item" data-strategy="mobile"><?php er_custom_perf_render_item_inner('mobile'); ?></div>
+		<div class="cd-perf-item" data-strategy="desktop"><?php er_custom_perf_render_item_inner('desktop'); ?></div>
 		<?php $site = urlencode(home_url('/')); ?>
 		<div class="cd-perf-foot">
 			<button type="button" class="button cd-perf-btn">Run PageSpeed</button>
@@ -1121,8 +1121,8 @@ function custom_perf_render_widget() {
 			'nonce'      => wp_create_nonce('custom_perf_run'),
 			'key'        => defined('ER_PSI_KEY') ? ER_PSI_KEY : '',
 			'url'        => home_url('/'),
-			'categories' => array_keys(custom_perf_categories()),
-			'metrics'    => array_keys(custom_perf_metrics()),
+			'categories' => array_keys(er_custom_perf_categories()),
+			'metrics'    => array_keys(er_custom_perf_metrics()),
 		]); ?>;
 		var TIMEOUT = 120000; // ms; Google itself needs 30-60 s
 
@@ -1281,11 +1281,11 @@ function custom_perf_render_widget() {
 // 1. WIDGET ASSEMBLY
 // --------------------------------------
 
-function custom_render_innodb_cleanup() {
-	custom_handle_cleanup_submission();
-	custom_render_action_buttons();
-	custom_render_database_stats();
-	custom_render_cleanup_history();
+function er_custom_render_innodb_cleanup() {
+	er_custom_handle_cleanup_submission();
+	er_custom_render_action_buttons();
+	er_custom_render_database_stats();
+	er_custom_render_cleanup_history();
 }
 
 // --------------------------------------
@@ -1294,13 +1294,13 @@ function custom_render_innodb_cleanup() {
 
 // Fires only when the "InnoDB Cleanup" button was actually submitted.
 // Without a click this returns immediately and nothing is deleted.
-function custom_handle_cleanup_submission() {
+function er_custom_handle_cleanup_submission() {
 	if (!isset($_POST['er_run_full_cleanup'])) return;
 	if (!current_user_can('manage_options')) {
 		wp_die('Unauthorized access');
 	}
 	check_admin_referer('custom_cleanup_action', 'custom_cleanup_nonce');
-	$result = custom_run_innodb_cleanup();
+	$result = er_custom_run_innodb_cleanup();
 	update_option('custom_last_cleanup', time());
 	update_option('custom_last_cleanup_result', $result['message']);
 	update_option('custom_last_cleanup_success', $result['success']);
@@ -1314,7 +1314,7 @@ function custom_handle_cleanup_submission() {
 // have nothing to do with this cleanup. "Purge All" empties LiteSpeed only;
 // the Hostinger CDN in front of it keeps its copy until flushed in hPanel
 // (Performance → CDN, via the "Login" link under "Hosting & Code Repos").
-function custom_render_action_buttons() {
+function er_custom_render_action_buttons() {
 	echo '<div class="cd-widget cd-flex" style="align-items: center;">';
 	echo '<form method="post" class="cd-form">';
 	wp_nonce_field('custom_cleanup_action', 'custom_cleanup_nonce');
@@ -1330,7 +1330,7 @@ function custom_render_action_buttons() {
 // 4. STATS & HEALTH
 // --------------------------------------
 
-function custom_render_database_stats() {
+function er_custom_render_database_stats() {
 	global $wpdb;
 	$rows = [
 		['Content Meta Rows', (int) $wpdb->get_var("SELECT COUNT(*) FROM {$wpdb->postmeta}"), 'meta'],
@@ -1344,7 +1344,7 @@ function custom_render_database_stats() {
 	echo '<div class="cd-gap">';
 	foreach ($rows as [$label, $count, $profile]) {
 		$total += $count;
-		$status = custom_get_health_status($count, $profile);
+		$status = er_custom_get_health_status($count, $profile);
 		echo '<p style="margin: 5px 0;">' . esc_html($label) . ': <strong>' . number_format_i18n($count) . '</strong> ';
 		echo '<span class="' . esc_attr($status[0]) . '">— ' . esc_html($status[1]) . '</span></p>';
 	}
@@ -1352,9 +1352,9 @@ function custom_render_database_stats() {
 	echo '</div>';
 }
 
-// HEALTH STATUS. The cutoffs: custom_health_cutoffs() in SETTINGS.
-function custom_get_health_status($count, $profile = 'meta') {
-	$cutoffs = custom_health_cutoffs();
+// HEALTH STATUS. The cutoffs: er_custom_health_cutoffs() in SETTINGS.
+function er_custom_get_health_status($count, $profile = 'meta') {
+	$cutoffs = er_custom_health_cutoffs();
 	[$orange, $red] = $cutoffs[$profile] ?? $cutoffs['meta'];
 	if ($count > $red)    return ['cd-alert',   'Consider running a cleanup.'];
 	if ($count > $orange) return ['cd-warning', 'Moderate bloat detected.'];
@@ -1366,7 +1366,7 @@ function custom_get_health_status($count, $profile = 'meta') {
 // --------------------------------------
 
 // Written by both triggers, so this line cannot tell you which one ran.
-function custom_render_cleanup_history() {
+function er_custom_render_cleanup_history() {
 	$last_cleanup = get_option('custom_last_cleanup');
 	if (!$last_cleanup) return;
 
@@ -1377,7 +1377,7 @@ function custom_render_cleanup_history() {
 		$result_class = $last_success ? 'cd-success' : 'cd-warning';
 		echo '<p style="margin: 0 0 5px;" class="' . esc_attr($result_class) . '"><strong>' . esc_html($last_result) . '</strong></p>';
 	}
-	echo '<p style="margin: 0;">Last cleanup: ' . custom_format_date($last_cleanup, true) . '</p>';
+	echo '<p style="margin: 0;">Last cleanup: ' . er_custom_format_date($last_cleanup, true) . '</p>';
 	echo '</div>';
 }
 
@@ -1386,23 +1386,23 @@ function custom_render_cleanup_history() {
 // ======================================
 
 // One box, one section per feed (SETTINGS). Each section pages on its own.
-function custom_render_rss_feeds_widget() {
+function er_custom_render_rss_feeds_widget() {
 	$first = true;
-	foreach (custom_links()['feeds'] as $heading => $feed_url) {
-		custom_render_rss_widget($heading, $feed_url, $first ? '' : 'cd-gap');
+	foreach (er_custom_links()['feeds'] as $heading => $feed_url) {
+		er_custom_render_rss_widget($heading, $feed_url, $first ? '' : 'cd-gap');
 		$first = false;
 	}
 }
 
 // Shared renderer. Prints every item; the JavaScript pages through them.
-function custom_render_rss_widget($heading, $feed_url, $class = '') {
+function er_custom_render_rss_widget($heading, $feed_url, $class = '') {
 	echo '<div class="rss-widget' . ($class ? ' ' . esc_attr($class) : '') . '">';
 	echo '<div class="rss-nav" style="display: flex; align-items: center; margin: 0 0 10px;">';
 	echo '<span class="cd-subhead" style="margin-right: 8px;">' . esc_html($heading) . '</span><span class="rss-counter cd-muted"></span>';
 	echo '</div>';
 	echo '<div class="rss-items" style="display: none;">';
 
-	$items = custom_get_rss_items($feed_url, CUSTOM_RSS_ITEMS);
+	$items = er_custom_get_rss_items($feed_url, CUSTOM_RSS_ITEMS);
 	if (is_wp_error($items)) {
 		echo '<p>Error fetching feed: ' . esc_html($items->get_error_message()) . '</p>';
 	} else {
@@ -1412,7 +1412,7 @@ function custom_render_rss_widget($heading, $feed_url, $class = '') {
 			$desc      = preg_replace('/\s+\b\w{1,10}\b$/u', '', $desc);
 			$excerpt   = $desc ? wp_trim_words($desc, 30) : 'No description available';
 			$timestamp = $item->get_date('U');
-			$date      = $timestamp ? custom_format_date($timestamp) : '<em class="cd-date">Unknown date</em>';
+			$date      = $timestamp ? er_custom_format_date($timestamp) : '<em class="cd-date">Unknown date</em>';
 
 			$edit_link = '';
 			if (preg_match('/p=(\d+)/', $item->get_id(), $matches)) {
@@ -1435,7 +1435,7 @@ function custom_render_rss_widget($heading, $feed_url, $class = '') {
 	echo '</div>';
 }
 
-function custom_get_rss_items($feed_url, $max_items) {
+function er_custom_get_rss_items($feed_url, $max_items) {
 	if (!function_exists('fetch_feed')) {
 		require_once ABSPATH . WPINC . '/feed.php';
 	}
@@ -1449,8 +1449,8 @@ function custom_get_rss_items($feed_url, $max_items) {
 // INLINE CSS & JAVASCRIPT
 // ======================================
 
-add_action('admin_footer', 'custom_dashboard_inline_assets');
-function custom_dashboard_inline_assets() {
+add_action('admin_footer', 'er_custom_dashboard_inline_assets');
+function er_custom_dashboard_inline_assets() {
 	$screen = get_current_screen();
 	if (!$screen || $screen->id !== 'dashboard') return;
 
@@ -1657,8 +1657,8 @@ add_action('wp_dashboard_setup', function () {
 		$wp_meta_boxes['dashboard']['normal']['core']['dashboard_right_now']['title'] = '📇 At a Glance';
 	}
 
-	// Register all Widgets (titles and order: custom_widgets() in SETTINGS)
-	foreach (custom_widgets() as $id => [$title, $render]) {
+	// Register all Widgets (titles and order: er_custom_widgets() in SETTINGS)
+	foreach (er_custom_widgets() as $id => [$title, $render]) {
 		wp_add_dashboard_widget($id, $title, $render);
 	}
 });
