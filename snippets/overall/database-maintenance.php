@@ -6,7 +6,7 @@
 // ============================================================================
 // Weekly via wp-cron (er_weekly_cleanup) and on demand via the "InnoDB
 // Cleanup" button in the Custom Dashboard, which calls
-// custom_run_innodb_cleanup() from here.
+// er_custom_run_innodb_cleanup() from here.
 //
 // Scope "Run snippet everywhere" is mandatory. wp-cron.php runs with
 // is_admin() === false, so a callback registered from an admin-only snippet
@@ -25,14 +25,14 @@ add_action('init', function () {
 });
 
 add_action('er_weekly_cleanup', function () {
-	$result = custom_run_innodb_cleanup();
+	$result = er_custom_run_innodb_cleanup();
 	update_option('custom_last_cleanup', time());
 	update_option('custom_last_cleanup_result', $result['message']);
 	update_option('custom_last_cleanup_success', $result['success']);
 });
 
-if (!function_exists('custom_run_innodb_cleanup')) {
-function custom_run_innodb_cleanup() {
+if (!function_exists('er_custom_run_innodb_cleanup')) {
+function er_custom_run_innodb_cleanup() {
 	global $wpdb;
 	$deleted_total = 0;
 	$errors = [];
@@ -46,12 +46,12 @@ function custom_run_innodb_cleanup() {
 		return (int) $result;
 	};
 
-	$deleted_total += custom_cleanup_orphaned_data($wpdb, $safe_delete);
-	$deleted_total += custom_cleanup_postmeta($wpdb, $safe_delete);
-	$deleted_total += custom_cleanup_usermeta($wpdb, $safe_delete);
-	$deleted_total += custom_cleanup_transients($wpdb, $safe_delete);
-	$deleted_total += custom_cleanup_old_data($wpdb, $safe_delete);
-	$optimized_count = custom_optimize_tables($wpdb, $errors);
+	$deleted_total += er_custom_cleanup_orphaned_data($wpdb, $safe_delete);
+	$deleted_total += er_custom_cleanup_postmeta($wpdb, $safe_delete);
+	$deleted_total += er_custom_cleanup_usermeta($wpdb, $safe_delete);
+	$deleted_total += er_custom_cleanup_transients($wpdb, $safe_delete);
+	$deleted_total += er_custom_cleanup_old_data($wpdb, $safe_delete);
+	$optimized_count = er_custom_optimize_tables($wpdb, $errors);
 
 	if (!empty($errors)) {
 		return [
@@ -66,7 +66,7 @@ function custom_run_innodb_cleanup() {
 }
 
 // Orphaned revisions first, so the postmeta cleanup right after it also takes their meta in the same run.
-function custom_cleanup_orphaned_data($wpdb, $safe_delete) {
+function er_custom_cleanup_orphaned_data($wpdb, $safe_delete) {
 	$deleted = 0;
 	$deleted += $safe_delete("DELETE r FROM {$wpdb->posts} r LEFT JOIN {$wpdb->posts} p ON p.ID = r.post_parent WHERE r.post_type = 'revision' AND p.ID IS NULL", 'Orphaned revisions cleanup');
 	$deleted += $safe_delete("DELETE pm FROM {$wpdb->postmeta} pm LEFT JOIN {$wpdb->posts} p ON p.ID = pm.post_id WHERE p.ID IS NULL", 'Orphaned postmeta cleanup');
@@ -77,7 +77,7 @@ function custom_cleanup_orphaned_data($wpdb, $safe_delete) {
 }
 
 // Not here on purpose: _wp_old_slug / _wp_old_date - WordPress needs them to redirect a renamed post's old URL (301).
-function custom_cleanup_postmeta($wpdb, $safe_delete) {
+function er_custom_cleanup_postmeta($wpdb, $safe_delete) {
 	$deleted = 0;
 	$safe_keys = ['_edit_lock', '_edit_last', '_last_viewed_timestamp', 'litespeed-optimize-set', 'litespeed-optimize-size'];
 	foreach ($safe_keys as $key) {
@@ -89,7 +89,7 @@ function custom_cleanup_postmeta($wpdb, $safe_delete) {
 }
 
 // Not here on purpose: _session_tokens - the login sessions; a raw delete also bypasses the object cache.
-function custom_cleanup_usermeta($wpdb, $safe_delete) {
+function er_custom_cleanup_usermeta($wpdb, $safe_delete) {
 	$deleted = 0;
 	$safe_keys = ['_last_activity', '_woocommerce_persistent_cart'];
 	foreach ($safe_keys as $key) {
@@ -102,7 +102,7 @@ function custom_cleanup_usermeta($wpdb, $safe_delete) {
 // WordPress core's delete_expired_transients(). Transients that are still
 // valid stay: wiping them all would also drop running 24-hour locks, rate
 // limits and caches that are then rebuilt on the next visit.
-function custom_cleanup_transients($wpdb, $safe_delete) {
+function er_custom_cleanup_transients($wpdb, $safe_delete) {
 	$deleted = 0;
 	$deleted += $safe_delete("DELETE a, b FROM {$wpdb->options} a, {$wpdb->options} b
 		WHERE a.option_name LIKE '\\_transient\\_%' AND a.option_name NOT LIKE '\\_transient\\_timeout\\_%'
@@ -122,7 +122,7 @@ function custom_cleanup_transients($wpdb, $safe_delete) {
 // Trash: emptied by WordPress itself (EMPTY_TRASH_DAYS in wp-config.php), which
 // also removes revisions and meta and runs the delete hooks.
 // The date columns compared with NOW() are all stored in UTC.
-function custom_cleanup_old_data($wpdb, $safe_delete) {
+function er_custom_cleanup_old_data($wpdb, $safe_delete) {
 	$deleted = 0;
 	if ($wpdb->get_var("SHOW TABLES LIKE '{$wpdb->prefix}actionscheduler_actions'") === "{$wpdb->prefix}actionscheduler_actions") {
 		$deleted += $safe_delete("DELETE FROM {$wpdb->prefix}actionscheduler_actions WHERE status = 'complete' AND scheduled_date_gmt < NOW() - INTERVAL 30 DAY", 'ActionScheduler cleanup');
@@ -132,7 +132,7 @@ function custom_cleanup_old_data($wpdb, $safe_delete) {
 	return $deleted;
 }
 
-function custom_optimize_tables($wpdb, &$errors) {
+function er_custom_optimize_tables($wpdb, &$errors) {
 	$tables = ['postmeta', 'usermeta', 'termmeta', 'er_post_stats', 'er_map_views'];
 	$optimized_count = 0;
 	foreach ($tables as $table) {
