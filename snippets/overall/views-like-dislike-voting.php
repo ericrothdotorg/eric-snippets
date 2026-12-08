@@ -87,7 +87,7 @@ add_shortcode('post_views', 'er_post_views_shortcode');
 // colour and "Click to like / dislike" below the line, so they read as
 // buttons without hover (touch). Direct children of the surrounding <p>, so
 // together with [post_views] in one Shortcode block they form one row.
-function custom_like_dislike_shortcode() {
+function er_custom_like_dislike_shortcode() {
     if (!is_singular()) {
         return '';
     }
@@ -110,7 +110,7 @@ function custom_like_dislike_shortcode() {
          . $tile('dislike', 'Dislike')
          . '<span id="vote-feedback-' . $post_id . '" class="visually-hidden" aria-live="assertive"></span>';
 }
-add_shortcode('like_dislike_buttons', 'custom_like_dislike_shortcode');
+add_shortcode('like_dislike_buttons', 'er_custom_like_dislike_shortcode');
 
 // Prevent Voting again before 5 Minutes passed using localStorage (one vote
 // per post, like or dislike). The Stats Engine applies the same lock per IP.
