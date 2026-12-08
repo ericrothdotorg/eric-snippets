@@ -88,7 +88,7 @@ add_action( 'init', 'er_language_register_taxonomy', 0 );
 // REGISTER TAXONOMY: MY INTERESTS
 // =======================================
 
-function mi_register_topics_taxonomy() {
+function er_mi_register_topics_taxonomy() {
     $rewrite = array(
         'slug'         => 'topics',
         'with_front'   => true,
@@ -130,11 +130,11 @@ function mi_register_topics_taxonomy() {
     );
     register_taxonomy( 'topics', array( 'my-interests' ), $args );
 }
-add_action( 'init', 'mi_register_topics_taxonomy', 0 );
+add_action( 'init', 'er_mi_register_topics_taxonomy', 0 );
 
 // Add Tags
 
-function mi_register_tags_taxonomy() {
+function er_mi_register_tags_taxonomy() {
     $labels = array(
         'name'                       => esc_html_x( 'Interest Tags', 'textdomain' ),
         'singular_name'              => esc_html_x( 'Interest Tag', 'textdomain' ),
@@ -166,13 +166,13 @@ function mi_register_tags_taxonomy() {
     );
     register_taxonomy( 'interest_tag', array( 'my-interests' ), $args );
 }
-add_action( 'init', 'mi_register_tags_taxonomy', 0 );
+add_action( 'init', 'er_mi_register_tags_taxonomy', 0 );
 
 // =======================================
 // REGISTER CPT: MY INTERESTS
 // =======================================
 
-function mi_register_post_type() {
+function er_mi_register_post_type() {
     $args = array(
         'label'  => esc_html__( 'My Interests', 'textdomain' ),
         'labels' => array(
@@ -218,13 +218,13 @@ function mi_register_post_type() {
     );
     register_post_type( 'my-interests', $args );
 }
-add_action( 'init', 'mi_register_post_type' );
+add_action( 'init', 'er_mi_register_post_type' );
 
 // =======================================
 // REGISTER TAXONOMY: MY QUOTES
 // =======================================
 
-function mq_register_taxonomy() {
+function er_mq_register_taxonomy() {
     $rewrite = array(
         'slug'         => 'groups',
         'with_front'   => true,
@@ -266,13 +266,13 @@ function mq_register_taxonomy() {
     );
     register_taxonomy( 'groups', array( 'my-quotes' ), $args );
 }
-add_action( 'init', 'mq_register_taxonomy', 0 );
+add_action( 'init', 'er_mq_register_taxonomy', 0 );
 
 // =======================================
 // REGISTER CPT: MY QUOTES
 // =======================================
 
-function mq_register_post_type() {
+function er_mq_register_post_type() {
     $args = array(
         'label'  => esc_html__( 'My Quotes', 'textdomain' ),
         'labels' => array(
@@ -318,13 +318,13 @@ function mq_register_post_type() {
     );
     register_post_type( 'my-quotes', $args );
 }
-add_action( 'init', 'mq_register_post_type' );
+add_action( 'init', 'er_mq_register_post_type' );
 
 // =======================================
 // REGISTER TAXONOMY: MY TRAITS
 // =======================================
 
-function mt_register_taxonomy() {
+function er_mt_register_taxonomy() {
     $rewrite = array(
         'slug'         => 'types',
         'with_front'   => true,
@@ -366,13 +366,13 @@ function mt_register_taxonomy() {
     );
     register_taxonomy( 'types', array( 'my-traits' ), $args );
 }
-add_action( 'init', 'mt_register_taxonomy', 0 );
+add_action( 'init', 'er_mt_register_taxonomy', 0 );
 
 // =======================================
 // REGISTER CPT: MY TRAITS
 // =======================================
 
-function mt_register_post_type() {
+function er_mt_register_post_type() {
     $args = array(
         'label'  => esc_html__( 'My Traits', 'textdomain' ),
         'labels' => array(
@@ -418,4 +418,4 @@ function mt_register_post_type() {
     );
     register_post_type( 'my-traits', $args );
 }
-add_action( 'init', 'mt_register_post_type' );
+add_action( 'init', 'er_mt_register_post_type' );
