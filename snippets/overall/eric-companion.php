@@ -1750,6 +1750,7 @@ add_action( 'wp_footer', function() {
 						} else {
 							hasMore = false;
 						}
+						if ( ! hasMore ) { sentinel.remove(); } // list complete: the placeholder goes, the footer follows the last card
 						loading = false;
 						maybeLoad();
 					} )
