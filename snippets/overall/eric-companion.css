@@ -30,7 +30,7 @@
    ------------------------------------------------------------
    CONTENTS
      A. TYPOGRAPHY & TEXT HELPERS   line-break / colour, text-columns, design blocks
-     B. COMPONENTS                  focus ring, details / accordion, pills (tag cloud, core tabs), image effects,
+     B. COMPONENTS                  details / accordion, pills (tag cloud, core tabs), image effects,
                                     bedps cards, embeds / video, buttons, boxes, social-icon rows,
                                     enlarge (full-window view)
      C. CONTENT COMPONENTS          grid / cards / related slider / post-footer
@@ -104,11 +104,8 @@ body.dark-mode .card-highlight:hover {background: var(--color-6);}
    B. COMPONENTS
    ============================================================ */
 
-/* ---- B0. Focus ring: the keyboard ring of every clickable part in this file, set here only.
-   Shown for keyboard focus, not for a mouse click. (The dark-mode switch draws it on its
-   visual, section G, with the same values.) ---- */
-:is(summary, .tag-cloud a, .er-filter-tab, .wp-block-tab-list button, .wp-element-button, .wp-block-button__link, .er-enlarge-btn, .er-enlarge-close):focus {outline: var(--a11y-focus-width) solid var(--a11y-focus-color); outline-offset: var(--a11y-focus-offset);}
-:is(summary, .tag-cloud a, .er-filter-tab, .wp-block-tab-list button, .wp-element-button, .wp-block-button__link, .er-enlarge-btn, .er-enlarge-close):focus:not(:focus-visible) {outline: none;}
+/* Focus ring: one rule for the whole site in the theme's style.css (section 3). Only the dark-mode
+   switch draws it itself, on its visual (section G): its checkbox is hidden. */
 
 /* ---- B1. Details & summary. Each variant styles only its own summary (> summary),
    so details nested inside (e.g. the index cards in Site Overview) keep their own look. ---- */
@@ -246,7 +243,7 @@ body.dark-mode .image-bedps:hover {background: var(--color-6);}
 .wp-block-video-osho video {width: 75%;}
 
 /* ---- B6. Buttons: the look (colours, border, radius, padding, size, weight) is theme.json styles.elements.button.
-   Here only what theme.json cannot express: centring, transition, hover zoom (focus ring: B0). ---- */
+   Here only what theme.json cannot express: centring, transition, hover zoom. ---- */
 .wp-element-button, .wp-block-button__link {display: flex; align-items: center; justify-content: center; text-align: center; text-decoration: none; transition: background-color 0.2s ease, color 0.2s ease, transform 0.2s ease;}
 .wp-element-button:hover, .wp-block-button__link:hover {transform: scale(1.05);}
 
