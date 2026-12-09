@@ -158,8 +158,6 @@ add_action( 'wp_footer', function () {
             text-align: center; transition: background-color 0.2s ease, color 0.2s ease, transform 0.2s ease;
         }
         .er-subscribe-wrapper button[type="submit"]:hover {background: var(--color-2); transform: scale(1.05);}
-        .er-subscribe-wrapper button[type="submit"]:focus {outline: var(--a11y-focus-width) solid var(--a11y-focus-color); outline-offset: var(--a11y-focus-offset);}
-        .er-subscribe-wrapper button[type="submit"]:focus:not(:focus-visible) {outline: none;}
         .er-subscribe-wrapper #er-confirmation {margin-top: 1em; width: 100%; word-wrap: break-word; overflow-wrap: break-word;}
     </style>
     <script>
