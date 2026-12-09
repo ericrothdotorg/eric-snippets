@@ -19,7 +19,8 @@
 //                              dynamic per-term hero background injection
 //   4. HERO                    [er_hero] context-aware hero block
 //   5. CPT ARCHIVE + FILTER    [er_cpt_archive] grid, filter pills, render-card,
-//                              infinite-scroll AJAX handler
+//                              infinite-scroll AJAX handler, [er_index] (Site Overview),
+//                              [er_palette] (private page Site Notes)
 //   6. RELATED POSTS           [er_related_posts] slider: linked entries first (1g), then the topic
 //   7. POST FOOTER             [er_post_footer] share row + prev/next + helpers
 //   8. HEADER / NAV            header-scroll/submenu JS, mobile-overlay inject
@@ -63,6 +64,26 @@ function er_companion_texts() {
 		'linkedTo'     => 'Linked to',			// this entry links to the card's entry
 		'linkedFrom'   => 'Linked from',		// the card's entry links to this entry
 		'linkedBoth'   => 'Linked to / from',	// both
+		// Index in Site Overview [er_index] (5d): filter pills, card line, label, tooltip
+		'ixAll'        => 'All',
+		'ixPublished'  => 'Published',
+		'ixPlanned'    => 'Planned',
+		'ixStandalone' => 'Standalone',		// published, no connection (1g) yet
+		'ixCount'      => '%d published',
+		'ixCountPlan'  => '%d planned',
+		'ixPlanTag'    => 'planned',
+		'ixLinks'      => '%d entries linked to or from this one',	// tooltip on the number
+		'ixColTitle'   => 'Entry',			// column titles in an open card
+		'ixColLinks'   => 'Linked',		// column title above the numbers (linked to or from, see ixLinks)
+		// To-do list on the private page Site Notes [er_notes_todo] (5e)
+		'todoNone'     => 'Nothing to do.',
+		'todoPlanned'  => 'Published, delete its line below: %s',		// one title
+		'todoPlannedN' => 'Published, delete their lines below: %s',	// more than one
+		'todoMoved'    => 'In %1$s, the link to %2$s should be %3$s (the old address does not count as a connection).',
+		'todoCard'     => 'In %1$s, the card of %2$s shows nothing (%3$s).',
+		'todoCardDraft'=> 'not published',
+		'todoCardGone' => 'deleted',
+		'todoNoTerm'   => 'Not in The Index, no %1$s: %2$s',
 		// Below an entry: share row and previous / next
 		'shareThis'    => 'Share This',
 		'postNav'      => 'Post navigation',	// screen readers
@@ -97,6 +118,8 @@ function er_companion_links() {
 		),
 		// Pages whose links are not connections, because they list everything (1g)
 		'notConnections' => array( '/this-site/site-overview/' ),
+		// The private page with my notes: planned entries for the index (5d), colours (5f) - its slug
+		'siteNotes'      => 'site-notes',
 		// Share row below an entry, in this order: label => [ address ({url}, {title}), icon ]
 		'share'       => array(
 			'Bluesky'  => array( 'https://bsky.app/intent/compose?text={title}%20{url}', 'bluesky' ),
@@ -110,6 +133,7 @@ function er_companion_links() {
 		),
 	);
 }
+
 
 // ======================================
 // 1. SHARED HELPERS
@@ -654,8 +678,8 @@ add_action( 'wp_head', function () {
 //   er_links_from( $id )  ids that link to this entry
 // Status and language are not judged here: callers ask for published entries and leave German
 // items out (1d), so an entry counts as soon as it is published.
-// The first build runs once by itself in the admin (option er_links_built). To build again from
-// scratch, e.g. after an import: delete that option.
+// The first build runs once by itself in the admin (option er_links_built = '2'; '2' since links to
+// My Blog count too). To build again from scratch, e.g. after an import: delete that option.
 
 // Pages from SETTINGS 'notConnections' as ids
 function er_links_skip() {
@@ -666,6 +690,17 @@ function er_links_skip() {
 		}, er_companion_links()['notConnections'] ) ) );
 	}
 	return $ids;
+}
+
+// The id of the entry at an address of this site, or 0. url_to_postid() alone misses the page that
+// WordPress shows the blog on (Settings → Reading: My Blog), so pages are looked up by their path too.
+function er_url_to_id( $url ) {
+	$id = url_to_postid( $url );
+	if ( ! $id ) {
+		$page = get_page_by_path( trim( (string) wp_parse_url( $url, PHP_URL_PATH ), '/' ) );
+		$id   = ( $page && 'publish' === $page->post_status ) ? $page->ID : 0;
+	}
+	return $id;
 }
 
 // The entries one entry links to, read from its raw content
@@ -692,7 +727,7 @@ function er_links_scan( $post_id ) {
 				continue;
 			}
 			if ( ! isset( $resolved[ $url ] ) ) {
-				$resolved[ $url ] = url_to_postid( $url );
+				$resolved[ $url ] = er_url_to_id( $url );
 			}
 			if ( $resolved[ $url ] ) {
 				$to[] = $resolved[ $url ];
@@ -758,10 +793,52 @@ add_action( 'save_post', function ( $post_id, $post ) {
 }, 20, 2 );
 add_action( 'deleted_post', function () { delete_transient( 'er_links_from' ); } );
 
+// Published, unpublished, trashed or deleted: the entries linked with it are purged from the LiteSpeed
+// cache, so their Related shows the change at once. (Related and the index read published entries only,
+// so nothing else has to change; the links stay stored and count again once it is published again.)
+function er_links_purge_linked( $post_id ) {
+	foreach ( array_unique( array_merge( er_links_to( $post_id ), er_links_from( $post_id ) ) ) as $id ) {
+		do_action( 'litespeed_purge_post', $id );
+	}
+}
+// Just published: entries whose text already holds its address (linked before it existed) are read again,
+// so those links count now.
+function er_links_rescan_linkers( $post_id ) {
+	global $wpdb;
+	$path = rtrim( (string) wp_parse_url( get_permalink( $post_id ), PHP_URL_PATH ), '/' );
+	if ( '' === $path ) {
+		return;
+	}
+	$ids = $wpdb->get_col( $wpdb->prepare(
+		"SELECT ID FROM {$wpdb->posts} WHERE post_status = 'publish' AND ID <> %d AND post_content LIKE %s",
+		$post_id,
+		'%' . $wpdb->esc_like( $path ) . '%'
+	) );
+	foreach ( $ids as $id ) {
+		if ( isset( er_taxonomy_map()[ get_post_type( $id ) ] ) ) {
+			er_links_store( (int) $id ); // also purges the entries whose Related changes
+		}
+	}
+}
+add_action( 'transition_post_status', function ( $new, $old, $post ) {
+	if ( ( 'publish' === $new ) === ( 'publish' === $old ) || ! isset( er_taxonomy_map()[ $post->post_type ] ) ) {
+		return;
+	}
+	if ( 'publish' === $new ) {
+		er_links_rescan_linkers( $post->ID );
+	}
+	er_links_purge_linked( $post->ID );
+}, 10, 3 );
+add_action( 'before_delete_post', function ( $post_id, $post ) { // deleted straight away, without the trash
+	if ( 'publish' === $post->post_status && isset( er_taxonomy_map()[ $post->post_type ] ) ) {
+		er_links_purge_linked( $post_id );
+	}
+}, 10, 2 );
+
 // First build: every entry once, the first time an admin page opens after this code is saved
 add_action( 'admin_init', function () {
 	// not in admin-ajax (infinite scroll runs there for every visitor), only for an editor in the admin
-	if ( '1' === get_option( 'er_links_built' ) || wp_doing_ajax() || ! current_user_can( 'edit_posts' ) ) {
+	if ( '2' === get_option( 'er_links_built' ) || wp_doing_ajax() || ! current_user_can( 'edit_posts' ) ) {
 		return;
 	}
 	$ids = get_posts( array(
@@ -774,7 +851,7 @@ add_action( 'admin_init', function () {
 	foreach ( $ids as $id ) {
 		er_links_store( $id, false );
 	}
-	update_option( 'er_links_built', '1', false );
+	update_option( 'er_links_built', '2', false );
 } );
 
 // ======================================
@@ -1411,6 +1488,474 @@ function er_load_more_handler() {
 
 	wp_send_json_success( [ 'html' => $html, 'has_more' => $has_more ] );
 }
+
+// ---- 5d. [er_index] — the index in Site Overview: every entry of one type by topic ----
+// [er_index post_type="my-interests"] (post, page, my-interests, my-quotes, my-traits): one card per
+// topic, closed until tapped, listing its published entries (links, with their number of connections
+// from 1g, under the column titles 'ixColTitle' / 'ixColLinks') and its planned ones (from Site Notes,
+// greyed). Above: the pills All / Published / Planned / Standalone (published, no connection yet).
+// The text above the pills is in the page itself (editor). Entries without a topic are left out.
+// Light page: a card's list is not in the HTML, only its data (data-items); the script builds the list
+// when the card opens. Same entries as the collection grids (5b): German items and My Pages itself left
+// out. An entry in two topics shows in both. Texts: SETTINGS (ix…). Look: Eric Companion CSS ("Index").
+
+// Planned entries, read from the private page Site Notes ('siteNotes' in SETTINGS): under a heading with
+// a collection's name (My Interests, My Blog, My Pages, My Quotes, My Traits, as in 'overviews'), a list,
+// one entry per item: "Title | Topic". The topic is the name shown on the site (a new name gets a card
+// of its own). Everything else on that page is ignored here. Once an entry with the same title is
+// published, its item is ignored and the to-do list on Site Notes says so (5e). Returns type => [ "Title | Topic", … ]
+function er_index_planned() {
+	static $plan = null;
+	if ( null !== $plan ) {
+		return $plan;
+	}
+	$plan = array();
+	$page = get_posts( array(
+		'name'        => er_companion_links()['siteNotes'],
+		'post_type'   => 'page',
+		'post_status' => array( 'private', 'publish', 'draft' ),
+		'numberposts' => 1,
+	) );
+	if ( ! $page ) {
+		return $plan;
+	}
+	$labels = array(); // "my interests" => my-interests …
+	foreach ( er_companion_links()['overviews'] as $taxonomy => $overview ) {
+		$type = array_search( $taxonomy, er_taxonomy_map(), true );
+		if ( $type ) {
+			$labels[ er_index_key( $overview[1] ) ] = $type;
+		}
+	}
+	$type = null;
+	preg_match_all( '/<h[1-6][^>]*>(.*?)<\/h[1-6]>|<li[^>]*>(.*?)<\/li>/is', $page[0]->post_content, $hits, PREG_SET_ORDER );
+	foreach ( $hits as $hit ) {
+		if ( isset( $hit[1] ) && '' !== $hit[1] ) {
+			$type = $labels[ er_index_key( wp_strip_all_tags( $hit[1] ) ) ] ?? null; // any other heading ends the list
+			continue;
+		}
+		$line = html_entity_decode( wp_strip_all_tags( $hit[2] ?? '' ), ENT_QUOTES, 'UTF-8' );
+		if ( $type && false !== strpos( $line, '|' ) ) {
+			$plan[ $type ][] = $line;
+		}
+	}
+	return $plan;
+}
+// On the page Site Notes itself, the topic of each planned entry links to that topic's page (on display
+// only: the page's text stays "Title | Topic"). A topic that does not exist yet stays plain text.
+add_filter( 'the_content', function ( $content ) {
+	if ( ! is_page( er_companion_links()['siteNotes'] ) ) {
+		return $content;
+	}
+	$labels = array(); // "my interests" => topics …
+	foreach ( er_companion_links()['overviews'] as $taxonomy => $overview ) {
+		$labels[ er_index_key( $overview[1] ) ] = $taxonomy;
+	}
+	$taxonomy = null;
+	$terms    = array(); // taxonomy => [ key of the name => link ]
+	return preg_replace_callback( '/<h[1-6][^>]*>(.*?)<\/h[1-6]>|<li([^>]*)>([^<]*\|[^<]*)<\/li>/is', function ( $m ) use ( $labels, &$taxonomy, &$terms ) {
+		if ( '' !== $m[1] ) {
+			$taxonomy = $labels[ er_index_key( wp_strip_all_tags( $m[1] ) ) ] ?? null; // any other heading ends the list
+			return $m[0];
+		}
+		if ( ! $taxonomy ) {
+			return $m[0];
+		}
+		if ( ! isset( $terms[ $taxonomy ] ) ) {
+			$terms[ $taxonomy ] = array();
+			foreach ( get_terms( array( 'taxonomy' => $taxonomy, 'hide_empty' => false ) ) as $term ) {
+				$terms[ $taxonomy ][ er_index_key( $term->name ) ] = get_term_link( $term );
+			}
+		}
+		$pos   = strrpos( $m[3], '|' );
+		$topic = trim( substr( $m[3], $pos + 1 ) );
+		$link  = $terms[ $taxonomy ][ er_index_key( $topic ) ] ?? null;
+		if ( ! $link || is_wp_error( $link ) ) {
+			return $m[0];
+		}
+		return '<li' . $m[2] . '>' . substr( $m[3], 0, $pos + 1 ) . ' <a href="' . esc_url( $link ) . '">' . $topic . '</a></li>';
+	}, $content );
+}, 20 );
+
+// A title as compared with the planned list: no case, straight quotes, plain dashes, single spaces
+function er_index_key( $title ) {
+	$title = html_entity_decode( (string) $title, ENT_QUOTES, 'UTF-8' );
+	$title = str_replace( array( '’', '‘', '“', '”', '–', '—' ), array( "'", "'", '"', '"', '-', '-' ), $title );
+	$title = trim( preg_replace( '/\s+/u', ' ', $title ) );
+	return function_exists( 'mb_strtolower' ) ? mb_strtolower( $title, 'UTF-8' ) : strtolower( $title ); // mb_: also Ö, É …
+}
+
+add_shortcode( 'er_index', function ( $atts ) {
+	$atts      = shortcode_atts( array( 'post_type' => 'my-interests' ), $atts, 'er_index' );
+	$post_type = sanitize_key( $atts['post_type'] );
+	$map       = er_taxonomy_map();
+	if ( ! isset( $map[ $post_type ] ) ) {
+		return '';
+	}
+	$taxonomy = $map[ $post_type ];
+	$t        = er_companion_texts();
+
+	// All published entries of every type that count, once per page: a connection only counts to one of them
+	static $live = null;
+	if ( null === $live ) {
+		$live = array_flip( get_posts( array(
+			'post_type'      => array_keys( $map ),
+			'post_status'    => 'publish',
+			'posts_per_page' => -1,
+			'fields'         => 'ids',
+			'no_found_rows'  => true,
+			'post__not_in'   => er_uncounted_ids(),
+		) ) );
+	}
+
+	// Published entries of this type, by topic
+	$posts = get_posts( array(
+		'post_type'      => $post_type,
+		'post_status'    => 'publish',
+		'posts_per_page' => -1,
+		'no_found_rows'  => true,
+		'post__not_in'   => 'page' === $post_type ? array_merge( er_uncounted_ids(), array( er_things_hub_id() ) ) : er_uncounted_ids(), // as 5b
+	) );
+	$cards = array(); // topic name => [ [ title, url or '', connections or -1 for planned ], … ]
+	$names = array(); // published titles, to drop planned ones that exist by now
+	foreach ( $posts as $p ) {
+		$title = get_the_title( $p );
+		$names[ er_index_key( $title ) ] = true;
+		$links = count( array_intersect_key( array_flip( array_unique( array_merge( er_links_to( $p->ID ), er_links_from( $p->ID ) ) ) ), $live ) );
+		$terms = get_the_terms( $p, $taxonomy );
+		foreach ( ( $terms && ! is_wp_error( $terms ) ) ? wp_list_pluck( $terms, 'name' ) : array() as $topic ) { // no topic: left out
+			$cards[ html_entity_decode( $topic ) ][] = array( $title, get_permalink( $p ), $links );
+		}
+	}
+	// Planned entries (SETTINGS)
+	foreach ( er_index_planned()[ $post_type ] ?? array() as $line ) {
+		$parts = array_map( 'trim', explode( '|', $line, 2 ) );
+		if ( '' === $parts[0] || isset( $names[ er_index_key( $parts[0] ) ] ) ) {
+			continue; // published by now (the to-do list on Site Notes lists these lines, 5e)
+		}
+		if ( ! empty( $parts[1] ) ) {
+			$cards[ $parts[1] ][] = array( $parts[0], '', -1 );
+		}
+	}
+	if ( ! $cards ) {
+		return '';
+	}
+	uksort( $cards, 'strnatcasecmp' );
+
+	$sum = array( 'pub' => 0, 'plan' => 0, 'solo' => 0 );
+	$html = '';
+	foreach ( $cards as $topic => $items ) {
+		usort( $items, function ( $a, $b ) { return strnatcasecmp( $a[0], $b[0] ); } );
+		$n_pub = $n_plan = $n_solo = 0;
+		$data  = array(); // [ title, address, connections ]; planned: [ title, '', -1 ]
+		foreach ( $items as $it ) {
+			if ( -1 === $it[2] ) {
+				$n_plan++;
+			} else {
+				$n_pub++;
+				$n_solo += $it[2] ? 0 : 1;
+			}
+			$data[] = array( html_entity_decode( $it[0], ENT_QUOTES, 'UTF-8' ), $it[1], (int) $it[2] );
+		}
+		$sum['pub']  += $n_pub;
+		$sum['plan'] += $n_plan;
+		$sum['solo'] += $n_solo;
+		$html .= '<details class="er-ix-card card-highlight" data-pub="' . $n_pub . '" data-plan="' . $n_plan . '" data-solo="' . $n_solo . '" data-items="' . esc_attr( wp_json_encode( $data ) ) . '">'
+			. '<summary><span class="er-ix-topic">' . esc_html( $topic ) . '</span>'
+			. '<span class="er-ix-meta">' . esc_html( sprintf( $t['ixCount'], $n_pub ) . ( $n_plan ? ' · ' . sprintf( $t['ixCountPlan'], $n_plan ) : '' ) ) . '</span></summary></details>';
+	}
+
+	$pill = function ( $show, $label, $n, $on = false ) {
+		return '<button type="button" class="er-filter-tab' . ( $on ? ' er-active' : '' ) . '" data-show="' . $show . '" aria-pressed="' . ( $on ? 'true' : 'false' ) . '">'
+			. esc_html( $label ) . ' <span>(' . (int) $n . ')</span></button>';
+	};
+	$out = '<div class="er-ix" data-show="all" data-tag="' . esc_attr( $t['ixPlanTag'] ) . '" data-links="' . esc_attr( $t['ixLinks'] ) . '" data-col-title="' . esc_attr( $t['ixColTitle'] ) . '" data-col-links="' . esc_attr( $t['ixColLinks'] ) . '">';
+	$out .= '<div class="er-archive-filter er-ix-filter">'
+		. $pill( 'all', $t['ixAll'], $sum['pub'] + $sum['plan'], true )
+		. $pill( 'pub', $t['ixPublished'], $sum['pub'] )
+		. ( $sum['plan'] ? $pill( 'plan', $t['ixPlanned'], $sum['plan'] ) : '' )
+		. ( $sum['solo'] ? $pill( 'solo', $t['ixStandalone'], $sum['solo'] ) : '' )
+		. '</div><div class="er-ix-grid">' . $html . '</div></div>';
+
+	$GLOBALS['er_index_js'] = true; // the script below goes into the footer, once
+	return $out;
+} );
+
+// The index script, in the footer (not in the content: the content filters turn its && into &#038;&#038;).
+// Builds a card's list when it opens; the pills show one kind of entry (cards without any are hidden,
+// the others open; All: all closed again). The pills share the filter-tab look, so 9e saves open
+// accordions on mousedown: cleared here, no page change follows.
+add_action( 'wp_footer', function () {
+	if ( empty( $GLOBALS['er_index_js'] ) ) {
+		return;
+	}
+	?>
+	<script>
+(function () {
+	function build(card) {
+		if (card.querySelector('ul')) return; // built already
+		var ix = card.closest('.er-ix'), ul = document.createElement('ul');
+		JSON.parse(card.getAttribute('data-items')).forEach(function (it) {
+			var li = document.createElement('li'), a, n;
+			if (it[2] < 0) {
+				li.className = 'is-plan';
+				a = document.createElement('span'); a.textContent = it[0];
+				n = document.createElement('em'); n.textContent = ix.getAttribute('data-tag');
+			} else {
+				li.className = it[2] ? 'is-pub' : 'is-pub is-solo';
+				a = document.createElement('a'); a.href = it[1]; a.textContent = it[0];
+				n = document.createElement('i'); n.textContent = it[2]; n.title = ix.getAttribute('data-links').replace('%d', it[2]);
+			}
+			li.append(a, n); ul.append(li);
+		});
+		var head = document.createElement('div'), l = document.createElement('span'), r = document.createElement('span');
+		head.className = 'er-ix-cols';
+		l.textContent = ix.getAttribute('data-col-title'); r.textContent = ix.getAttribute('data-col-links');
+		head.append(l, r);
+		card.append(head, ul);
+	}
+	document.addEventListener('toggle', function (e) {
+		if (e.target.classList && e.target.classList.contains('er-ix-card') && e.target.open) build(e.target);
+	}, true);
+	document.addEventListener('click', function (e) {
+		var b = e.target.closest('.er-ix-filter [data-show]');
+		if (!b) return;
+		try { sessionStorage.removeItem('er_open_details'); } catch (x) {}
+		var ix = b.closest('.er-ix'), s = b.getAttribute('data-show');
+		ix.setAttribute('data-show', s);
+		ix.querySelectorAll('.er-ix-filter [data-show]').forEach(function (x) { var on = x === b; x.classList.toggle('er-active', on); x.setAttribute('aria-pressed', String(on)); });
+		ix.querySelectorAll('.er-ix-card').forEach(function (c) {
+			var any = s === 'all' || +c.getAttribute('data-' + s) > 0;
+			c.hidden = !any;
+			if (any && s !== 'all') build(c);
+			c.open = s !== 'all' && any;
+		});
+	});
+})();
+</script>
+	<?php
+} );
+
+// ---- 5e. Index upkeep: Site Overview fresh after a save; the to-do list on Site Notes ----
+// Saving an entry purges the pages holding [er_index] from the LiteSpeed cache (their counts change).
+add_action( 'save_post', function ( $post_id, $post ) {
+	if ( wp_is_post_revision( $post_id ) || ! isset( er_taxonomy_map()[ $post->post_type ] ) ) {
+		return;
+	}
+	foreach ( get_posts( array( 'post_type' => 'page', 's' => '[er_index', 'fields' => 'ids', 'posts_per_page' => 5, 'no_found_rows' => true ) ) as $id ) {
+		do_action( 'litespeed_purge_post', $id );
+	}
+}, 30, 2 );
+// ---- [er_notes_todo]: what is up to me, on the private page Site Notes ----
+// Only what concerns connections (1g) and The Index; anything else broken is for the Broken Links
+// check (Custom Dashboard). Lists, each entry linked to the editor:
+//   planned lines whose entry is published by now (delete them),
+//   links to an entry's old address (renamed or moved: often still redirected, but not a connection),
+//   cards that show nothing (their entry is not published or deleted),
+//   entries left out of The Index (no category, topic …).
+// Worked out when the page opens, then kept until anything is saved (transient er_notes_todo).
+// Texts: SETTINGS (todo…).
+
+// Old names: WordPress keeps them for posts and the own types, not for pages, so they are kept here
+// for every type (er_old_slug); used to find where an old address leads now.
+add_action( 'post_updated', function ( $post_id, $after, $before ) {
+	if ( 'publish' === $before->post_status && $before->post_name !== $after->post_name && isset( er_taxonomy_map()[ $after->post_type ] ) ) {
+		add_post_meta( $post_id, 'er_old_slug', $before->post_name );
+	}
+}, 10, 3 );
+foreach ( array( 'save_post', 'deleted_post', 'edited_term', 'delete_term' ) as $er_hook ) {
+	add_action( $er_hook, function () { delete_transient( 'er_notes_todo' ); } );
+}
+unset( $er_hook );
+
+// An address of this site that is something other than an entry (start, file, topic page, feed …)
+function er_notes_todo_not_entry( $path ) {
+	$path = '/' . trim( $path, '/' ) . '/';
+	if ( '//' === $path || preg_match( '~^/(wp-content|wp-json|wp-admin)/|/feed/$|\.[a-z0-9]{2,5}/$~i', $path ) ) {
+		return true;
+	}
+	if ( preg_match( '~^/author/~', $path ) ) {
+		return true;
+	}
+	foreach ( get_taxonomies( array( 'public' => true ), 'objects' ) as $tax ) {
+		if ( is_array( $tax->rewrite ) && ! empty( $tax->rewrite['slug'] ) && 0 === strpos( $path, '/' . trim( $tax->rewrite['slug'], '/' ) . '/' ) ) {
+			return true;
+		}
+	}
+	foreach ( get_post_types( array( 'has_archive' => true ), 'names' ) as $type ) {
+		if ( $path === trailingslashit( (string) wp_parse_url( (string) get_post_type_archive_link( $type ), PHP_URL_PATH ) ) ) {
+			return true;
+		}
+	}
+	return false;
+}
+
+// The entry an old address meant, found by its name (the last part of the address): current name or
+// an old one. Returns the entry's id or 0.
+function er_notes_todo_moved( $path ) {
+	$slug = sanitize_title( rawurldecode( basename( untrailingslashit( preg_replace( '~/\d+/?$~', '/', $path ) ) ) ) );
+	if ( '' === $slug ) {
+		return 0;
+	}
+	$base  = array( 'post_type' => array_keys( er_taxonomy_map() ), 'post_status' => 'publish', 'posts_per_page' => 1, 'fields' => 'ids', 'no_found_rows' => true );
+	$found = get_posts( $base + array( 'name' => $slug ) );
+	if ( ! $found ) {
+		$found = get_posts( $base + array( 'meta_query' => array( 'relation' => 'OR', array( 'key' => '_wp_old_slug', 'value' => $slug ), array( 'key' => 'er_old_slug', 'value' => $slug ) ) ) );
+	}
+	return $found ? (int) $found[0] : 0;
+}
+
+// The items of the list, as HTML
+function er_notes_todo_items() {
+	$items = get_transient( 'er_notes_todo' );
+	if ( is_array( $items ) ) {
+		return $items;
+	}
+	$t     = er_companion_texts();
+	$map   = er_taxonomy_map();
+	$items = array();
+	$edit  = function ( $id ) {
+		return '<a href="' . esc_url( get_edit_post_link( $id ) ) . '">' . esc_html( get_the_title( $id ) ) . '</a>';
+	};
+
+	// 1. Planned lines whose entry is published by now
+	$done = array();
+	foreach ( er_index_planned() as $type => $plan ) {
+		$names = array();
+		foreach ( get_posts( array( 'post_type' => $type, 'post_status' => 'publish', 'posts_per_page' => -1, 'no_found_rows' => true ) ) as $p ) {
+			$names[ er_index_key( $p->post_title ) ] = true;
+		}
+		foreach ( $plan as $line ) {
+			$title = trim( explode( '|', $line, 2 )[0] );
+			if ( '' !== $title && isset( $names[ er_index_key( $title ) ] ) ) {
+				$done[] = esc_html( $title );
+			}
+		}
+	}
+	if ( $done ) {
+		$items[] = sprintf( esc_html( $t[ 1 === count( $done ) ? 'todoPlanned' : 'todoPlannedN' ] ), implode( ', ', $done ) );
+	}
+
+	// 2. + 3. Links to an old address, cards that show nothing (read as in er_links_scan, 1g)
+	$host    = wp_parse_url( home_url(), PHP_URL_HOST );
+	$checked = array(); // path => id of the entry it meant, or 0
+	$ids     = get_posts( array( 'post_type' => array_keys( $map ), 'post_status' => 'publish', 'posts_per_page' => -1, 'fields' => 'ids', 'no_found_rows' => true, 'post__not_in' => er_links_skip() ) );
+	foreach ( $ids as $id ) {
+		$content = (string) get_post_field( 'post_content', $id );
+		if ( preg_match_all( '/\[display-posts\b[^\]]*?(?<![\w-])id=["\']?([\d,\s]+)/', $content, $m ) ) {
+			foreach ( $m[1] as $list ) {
+				foreach ( preg_split( '/[\s,]+/', $list, -1, PREG_SPLIT_NO_EMPTY ) as $card ) {
+					$status = get_post_status( (int) $card );
+					if ( 'publish' !== $status ) {
+						$items[] = sprintf( esc_html( $t['todoCard'] ), $edit( $id ), $status ? '“' . esc_html( get_the_title( (int) $card ) ) . '”' : '#' . (int) $card, esc_html( $status ? $t['todoCardDraft'] : $t['todoCardGone'] ) );
+					}
+				}
+			}
+		}
+		if ( ! preg_match_all( '/href=["\']([^"\'#?]+)/i', $content, $m ) ) {
+			continue;
+		}
+		foreach ( array_unique( $m[1] ) as $url ) {
+			if ( '/' === $url[0] && '/' !== ( $url[1] ?? '' ) ) {
+				$url = home_url( $url );
+			}
+			if ( wp_parse_url( $url, PHP_URL_HOST ) !== $host ) {
+				continue;
+			}
+			$path = (string) wp_parse_url( $url, PHP_URL_PATH );
+			if ( ! isset( $checked[ $path ] ) ) {
+				$checked[ $path ] = ( er_url_to_id( $url ) || er_url_to_id( home_url( preg_replace( '~/\d+/?$~', '/', $path ) ) ) || er_notes_todo_not_entry( $path ) ) ? 0 : er_notes_todo_moved( $path );
+			}
+			if ( $checked[ $path ] && $checked[ $path ] !== $id ) {
+				$now     = (string) wp_parse_url( get_permalink( $checked[ $path ] ), PHP_URL_PATH );
+				$items[] = sprintf( esc_html( $t['todoMoved'] ), $edit( $id ), '<code>' . esc_html( $path ) . '</code>', '<code>' . esc_html( $now ) . '</code>' );
+			}
+		}
+	}
+
+	// 4. Entries left out of The Index: no term (as 5d: German items, My Pages and the front page aside)
+	$skip = array_merge( er_uncounted_ids(), array( er_things_hub_id(), (int) get_option( 'page_on_front' ) ) );
+	foreach ( $map as $type => $taxonomy ) {
+		$none = array();
+		foreach ( get_posts( array( 'post_type' => $type, 'post_status' => 'publish', 'posts_per_page' => -1, 'fields' => 'ids', 'no_found_rows' => true, 'post__not_in' => $skip ) ) as $id ) {
+			if ( ! has_term( '', $taxonomy, $id ) ) {
+				$none[] = $edit( $id );
+			}
+		}
+		if ( $none ) {
+			$tax     = get_taxonomy( $taxonomy );
+			$items[] = sprintf( esc_html( $t['todoNoTerm'] ), esc_html( $tax ? strtolower( $tax->labels->singular_name ) : $taxonomy ), implode( ', ', $none ) );
+		}
+	}
+
+	set_transient( 'er_notes_todo', $items, WEEK_IN_SECONDS );
+	return $items;
+}
+
+add_shortcode( 'er_notes_todo', function () {
+	if ( ! current_user_can( 'edit_posts' ) ) {
+		return ''; // the page is private anyway
+	}
+	$items = er_notes_todo_items();
+	return $items
+		? '<ul class="er-notes-todo"><li>' . implode( '</li><li>', $items ) . '</li></ul>'
+		: '<p class="er-notes-todo">' . esc_html( er_companion_texts()['todoNone'] ) . '</p>';
+} );
+
+// ---- 5f. [er_palette] — the site's colours, for the private page Site Notes ----
+// Values read from the theme at the moment of viewing, so they never go out of date: the colour
+// variables of style.css (:root; "Dark" = the value on dark backgrounds where the dark-context block
+// changes it), palette names (var(--wp--preset--color--…)) resolved via theme.json. Notes per colour
+// between the tags, one per line, "variable | note" - they stay in the page:
+// [er_palette]
+// color-1 | Link on light BG, Button, Focus Outline …
+// [/er_palette]
+add_shortcode( 'er_palette', function ( $atts, $content = '' ) {
+	$file = get_stylesheet_directory() . '/style.css';
+	$css  = is_readable( $file ) ? (string) file_get_contents( $file ) : '';
+	$css  = preg_replace( '#/\*.*?\*/#s', '', $css ); // comments may hold { } or example values
+	$root = $dark = array();
+	foreach ( preg_match_all( '/([^{}]+)\{([^{}]*)\}/', $css, $blocks, PREG_SET_ORDER ) ? $blocks : array() as $block ) {
+		preg_match_all( '/--((?:color|er)-[\w-]+)\s*:\s*([^;]+);/', $block[2], $vars, PREG_SET_ORDER );
+		foreach ( $vars as $v ) {
+			if ( false !== strpos( $block[1], ':root' ) ) {
+				$root[ $v[1] ] = trim( $v[2] );
+			} elseif ( isset( $root[ $v[1] ] ) && ! isset( $dark[ $v[1] ] ) ) {
+				$dark[ $v[1] ] = trim( $v[2] ); // first block after :root that changes it: the dark contexts
+			}
+		}
+	}
+	$preset = array();
+	foreach ( (array) wp_get_global_settings( array( 'color', 'palette', 'theme' ) ) as $p ) {
+		$preset[ $p['slug'] ] = $p['color'];
+	}
+	$resolve = function ( $value, $depth = 0 ) use ( &$resolve, $root, $preset ) {
+		if ( $depth < 5 && preg_match( '/^var\(--wp--preset--color--([\w-]+)\)$/', $value, $m ) ) {
+			return $preset[ $m[1] ] ?? $value;
+		}
+		if ( $depth < 5 && preg_match( '/^var\(--((?:color|er)-[\w-]+)\)$/', $value, $m ) && isset( $root[ $m[1] ] ) ) {
+			return $resolve( $root[ $m[1] ], $depth + 1 );
+		}
+		return $value;
+	};
+	$notes = array();
+	foreach ( preg_split( '/\R/', wp_strip_all_tags( str_replace( array( '<br />', '<br>', '</p>' ), "\n", (string) $content ) ) ) as $line ) {
+		$parts = array_map( 'trim', explode( '|', $line, 2 ) );
+		if ( isset( $parts[1] ) ) {
+			$notes[ preg_replace( '/^(var\()?--|\)$/', '', $parts[0] ) ] = $parts[1];
+		}
+	}
+	$rows = '';
+	foreach ( $root as $name => $value ) {
+		$light = $resolve( $value );
+		if ( ! preg_match( '/^(#|rgba?\()/i', $light ) ) {
+			continue; // not a colour (font sizes, spacing …)
+		}
+		$on_dark = isset( $dark[ $name ] ) ? $resolve( $dark[ $name ] ) : '';
+		$chip    = function ( $c ) { return '<span class="er-palette-chip" style="background:' . esc_attr( $c ) . '"></span>' . esc_html( $c ); };
+		$rows   .= '<tr><td><code>var(--' . esc_html( $name ) . ')</code></td><td>' . $chip( $light ) . '</td><td>' . ( $on_dark ? $chip( $on_dark ) : '' ) . '</td><td>' . esc_html( $notes[ $name ] ?? '' ) . '</td></tr>';
+	}
+	return $rows ? '<figure class="wp-block-table er-palette"><table><thead><tr><th>Variable</th><th>Light</th><th>Dark</th><th>Note</th></tr></thead><tbody>' . $rows . '</tbody></table></figure>' : '';
+} );
 
 // ======================================
 // 6. RELATED POSTS
