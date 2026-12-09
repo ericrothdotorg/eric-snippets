@@ -711,7 +711,6 @@ add_action( 'wp_footer', function () {
 		#er-sj-map > .er-enlarge-btn {position: absolute; z-index: 2; left: 10px; top: 10px;}
 		.er-enlarge-layer > .er-sj-mapwrap {width: min(100%, var(--sj-full-w, 100%));}
 		.er-enlarge-layer .er-sj-tabbar {top: 0;}
-		:is(.er-sj-tab, .er-sj-link):focus-visible {outline: var(--a11y-focus-width) solid var(--a11y-focus-color); outline-offset: var(--a11y-focus-offset);}
 		:is(.er-sj-listbox, .er-sj-popular) {columns: 4 180px; column-gap: 24px; font-size: var(--er-fs-sm);}
 		.er-sj-popular {columns: 5 180px; margin: 0; padding-left: 1.1em;} /* ER_SJ_TOP 10: two per column */
 		.er-sj-popular li {break-inside: avoid;}
