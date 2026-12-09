@@ -320,8 +320,7 @@ function er_q_output_styles() {
 		/* ---- [Q3]+[Q4] SLIDERS, shared: card, image column, quote size ---- */
 		.my-quote-slide-dps .display-posts-listing {margin: 0;}
 		.my-quote-slide-dps .display-posts-listing img {display: block; width: 100%; height: auto;}
-		.my-quote-slide-content {padding: 1.5em; box-sizing: border-box; background: var(--color-8); border: 1px solid var(--color-5); border-radius: 25px; display: flex; flex-direction: column; justify-content: center;}
-		body.dark-mode .my-quote-slide-content {background: var(--color-10); border: 1px solid var(--color-4);}
+		.my-quote-slide-content {padding: 1.5em; box-sizing: border-box; background: var(--er-card-bg); border: var(--er-card-border); border-radius: var(--er-card-radius); display: flex; flex-direction: column; justify-content: center;} /* the card look, light + dark: theme tokens (style.css) */
 		.my-quote-slide-content .wp-block-quote {margin: 0 auto !important;}
 		.my-quote-slide-content .wp-block-quote p,
 		.my-quote-slide-content .wp-block-quote ul,
