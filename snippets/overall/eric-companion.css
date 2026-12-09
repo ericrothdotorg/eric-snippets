@@ -79,24 +79,20 @@ body.dark-mode :is(.two-columns-text, .three-columns-text, .four-columns-text):n
 .font-design-purple, .font-design-red {color: var(--er-purple);}
 
 /* ---- Highlighted columns, paragraphs & cards (Advanced → Additional CSS class) ----
-   One look for all three; each only sets its own padding. card-highlight is for small
-   boxes holding a value and a note (Site Journey's achievement cards), as the FAQ cards. */
+   The card look (light + dark) comes from the theme's tokens (style.css, --er-card-*); each only
+   sets its own padding. card-highlight is for small boxes holding a value and a note (Site
+   Journey's achievement cards, the index cards in Site Overview). */
 .column-highlight,
 .paragraph-highlight,
 .card-highlight {
-	background: var(--color-8);
-	border: 1px solid var(--color-5);
-	border-radius: 25px;
-}
-body.dark-mode :is(.column-highlight, .paragraph-highlight, .card-highlight) {
-	background: var(--color-10);
-	border-color: var(--color-4);
+	background: var(--er-card-bg);
+	border: var(--er-card-border);
+	border-radius: var(--er-card-radius);
 }
 .column-highlight {padding: 0.5rem 0.25rem;}
 .paragraph-highlight {padding: var(--wp--preset--spacing--large);}
 .card-highlight {padding: 20px 24px; transition: background 0.2s;}
-.card-highlight:hover {background: var(--color-7);}
-body.dark-mode .card-highlight:hover {background: var(--color-6);}
+.card-highlight:hover {background: var(--er-card-bg-hover);}
 .card-highlight > * {margin-block: 0;}
 .card-highlight > * + * {margin-top: 0.25rem;}
 
@@ -128,6 +124,7 @@ summary:hover {color: var(--er-link-hover);}
 .details-accordion {transition: margin-bottom 0.5s ease-in-out; margin-bottom: 0.5rem;}
 .details-accordion + .details-accordion {margin-top: -0.6rem;}
 .details-accordion[open] {padding-bottom: 0.75rem;}
+.details-accordion[open]:has(.display-posts-faqs) {padding-bottom: 2rem;} /* FAQ cards (Display Posts) end in a card: more room below */
 .details-accordion > summary {
 	display: flex;
 	align-items: center;
@@ -220,8 +217,8 @@ body.dark-mode .wp-image-148107 {content: url("/wp-content/uploads/2025/07/githu
 /* ---- B4. "Imitate DPS - Bill Erickson" cards (.image-bedps) ---- */
 /* Flex-row cards: allow shrink + equal columns (min-width:auto trap). */
 .wp-block-group.is-layout-flex > .image-bedps {min-width: 0; flex: 1;}
-.image-bedps {clear: both; overflow: hidden; background: var(--color-8); border: 1px solid var(--color-5); border-radius: 25px;}
-.image-bedps:hover {background: var(--color-7);}
+.image-bedps {clear: both; overflow: hidden; background: var(--er-card-bg); border: var(--er-card-border); border-radius: var(--er-card-radius);} /* the card look: theme tokens */
+.image-bedps:hover {background: var(--er-card-bg-hover);}
 .image-bedps img {width: 100%; aspect-ratio: 16 / 9; transition: transform 0.3s ease;}
 @supports not (aspect-ratio: 16 / 9) {
 	.image-bedps img {width: 100%; height: auto;}
@@ -231,8 +228,7 @@ body.dark-mode .wp-image-148107 {content: url("/wp-content/uploads/2025/07/githu
 figure.image-bedps figcaption.wp-element-caption {margin-top: 16px; margin-bottom: 16px; font-size: var(--er-fs-md); font-weight: var(--er-fw-bold);}
 .image-bedps-figcaption {margin-top: 16px !important; margin-bottom: 16px !important; font-size: var(--er-fs-md) !important; color: var(--er-link) !important;} /* Custom HTML: Photo Album "The Countries" */
 .image-bedps-figcaption:hover {color: var(--er-link-hover) !important;}
-body.dark-mode .image-bedps {background: var(--color-10); border-color: var(--color-10);}
-body.dark-mode .image-bedps:hover {background: var(--color-6);}
+body.dark-mode .image-bedps {border-color: var(--er-card-bg);} /* image cards: no visible border in dark mode (as Display Posts' small cards) */
 
 /* ---- B5. Embeds & video ---- */
 .embed-responsively {position: relative; padding-bottom: 56.25%; height: 0; overflow: hidden; max-width: 100%;}
