@@ -76,7 +76,7 @@ body.dark-mode :is(.two-columns-text, .three-columns-text, .four-columns-text):n
 .emphasized-design-purple, .emphasized-design-red {color: var(--er-purple);}
 .font-design-green {color: var(--er-green);}
 .font-design-orange {color: var(--er-orange);}
-.font-design-purple, .font-design-red {color: var(--er-purple);}
+.font-design-purple {color: var(--er-purple);}
 
 /* ---- Highlighted columns, paragraphs & cards (Advanced → Additional CSS class) ----
    The card look (light + dark) comes from the theme's tokens (style.css, --er-card-*); each only
