@@ -726,7 +726,6 @@ function er_reach_css() {
 	background: rgba(7,12,18,.6); color: #e1e8ed; font: 600 18px/1 system-ui, sans-serif; cursor: pointer;
 }
 .er-reach .erm-zoom button:hover{background: rgba(7,12,18,.85)}
-.er-reach .erm-zoom button:focus-visible{outline: var(--a11y-focus-width) solid var(--a11y-focus-color); outline-offset: var(--a11y-focus-offset)}
 
 /* Enlarge (shared look and layer: Eric Companion CSS, script: Eric Companion PHP 1f). Here: the button in the
    zoom stack and the map's size in the layer. */
