@@ -39,6 +39,18 @@ function er_custom_widgets() {
 
 // Button rows and feeds: label => address. A row label groups a row ("Hostinger").
 // {site} = the home page address, filled in for the online checkers.
+// Site Notes: the private page with my notes (its slug: 'siteNotes' in Eric Companion PHP SETTINGS).
+// Returns View and Edit links, or nothing if the page doesn't exist.
+function er_custom_site_notes_links() {
+	$slug = function_exists('er_companion_links') ? er_companion_links()['siteNotes'] : 'site-notes';
+	$page = get_posts(['name' => $slug, 'post_type' => 'page', 'post_status' => ['private', 'publish', 'draft'], 'numberposts' => 1]);
+	if (!$page) return [];
+	return [
+		'View' => get_permalink($page[0]),
+		'Edit' => get_edit_post_link($page[0]->ID, 'raw'),
+	];
+}
+
 function er_custom_links() {
 	return [
 		// 🌀 Hosting & Code Repos
@@ -71,6 +83,7 @@ function er_custom_links() {
 				'PayPal'  => 'https://www.paypal.com/paypalme/ericrothdotorg',
 				'BMC'     => 'https://buymeacoffee.com/ericrothdotorg',
 			],
+			'Site Notes' => er_custom_site_notes_links(), // View + Edit of the private page
 		],
 		// 📊 Analysis Toolkit: online checkers of the home page, then tools
 		'checkers' => [
@@ -259,6 +272,7 @@ function er_custom_render_quick_links_widget() {
 	$groups = er_custom_links()['quick']; // SETTINGS
 	$first = true;
 	foreach ($groups as $row_label => $links) {
+		if (!$links) continue; // e.g. Site Notes when the page is missing
 		er_custom_render_button_row($links, $first ? '' : 'margin-top: 6px;', $row_label);
 		$first = false;
 	}
