@@ -37,12 +37,10 @@ function er_voting_styles() {
     $done = true;
     return er_stat_tile_styles() . '<style>
         button.er-stat-line {line-height: 1.3; text-align: left; cursor: pointer; border-color: var(--color-1); transition: transform 0.2s ease, background 0.2s ease, border-color 0.2s ease;}
-        button.er-stat-line:hover:not(:disabled), button.er-stat-line:focus-visible {background: var(--color-7); border-color: var(--color-2);}
+        button.er-stat-line:hover:not(:disabled), button.er-stat-line:focus-visible {background: var(--er-card-bg-hover); border-color: var(--color-2);}
         @media (prefers-reduced-motion: no-preference) {button.er-stat-line:hover:not(:disabled), button.er-stat-line:focus-visible {transform: scale(1.05);}}
         button.er-stat-line:disabled {cursor: default;}
         button.er-stat-line:focus-visible {outline: none;}
-        body.dark-mode button.er-stat-line {border-color: var(--color-1);}
-        body.dark-mode button.er-stat-line:hover:not(:disabled), body.dark-mode button.er-stat-line:focus-visible {background: var(--color-6); border-color: var(--color-2);}
         .visually-hidden {
             position: absolute !important;
             width: 1px;
@@ -188,7 +186,7 @@ function er_stat_tile_styles() {
            one row still match each other). Label and foot take a full line each;
            value and unit share one line, on the text baseline. If the unit does
            not fit next to the value, it wraps below it. */
-        .er-stat-line {flex: 0 1 auto; width: var(--disc-size, 185px); aspect-ratio: auto; display: flex; flex-flow: row wrap; align-content: center; align-items: baseline; column-gap: 0.35em; min-width: 0; box-sizing: border-box; padding: 14px 16px; background: var(--color-8); border: 1px solid var(--color-5); border-radius: 25px; color: var(--color-3); line-height: 1.3;}
+        .er-stat-line {flex: 0 1 auto; width: var(--disc-size, 185px); aspect-ratio: auto; display: flex; flex-flow: row wrap; align-content: center; align-items: baseline; column-gap: 0.35em; min-width: 0; box-sizing: border-box; padding: 14px 16px; background: var(--er-card-bg); border: var(--er-card-border); border-radius: var(--er-card-radius); color: var(--color-3); line-height: 1.3;} /* the card look, light + dark: theme tokens (style.css) */
         /* Phones: The three share the full width side by side, a bit more compact */
         @media (max-width: 600px) {
             p:has(> .er-stat-line) {width: auto; gap: 10px;}
@@ -206,7 +204,7 @@ function er_stat_tile_styles() {
         .er-stat-total {font-weight: var(--er-fw-bold);}
         .er-stat-icon {display: inline-block; width: 1.25em; height: 1.25em; margin-right: 0.35em;}
         body.dark-mode .er-stat-icon {filter: brightness(0) invert(1) brightness(0.95);}
-        body.dark-mode .er-stat-line {background: var(--color-10); border-color: var(--color-4); color: var(--color-5);}
+        body.dark-mode .er-stat-line {color: var(--color-5);}
         body.dark-mode .er-stat-foot {border-color: var(--color-4); color: var(--color-5);}
     </style>';
 }
