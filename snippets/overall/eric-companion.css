@@ -38,7 +38,7 @@
      E. TEMPLATE-PART COMPONENTS    site logo, archive filter tabs, breadcrumbs
      F. SIDEBAR DESIGN              octagon-text mark, widget titles, cards, stats hero, row (dropdown + count),
 									two-column / sidebar-hide
-     G. DARK-MODE TOGGLE BUTTON     the switch UI
+     G. TOGGLE SWITCHES             dark mode + read aloud (footer): one look for both
      H. MOTION & A11Y               reduced-motion umbrella
    ============================================================ */
 
@@ -800,23 +800,26 @@ body.dark-mode .post-stats .ps-num {color: var(--color-7);}
 .post-stats .ps-lbl {display: block; font-size: var(--er-fs-sm);} /* colour = body text, light + dark */
 
 /* ============================================================
-   G. DARK-MODE TOGGLE BUTTON
-   The switch UI. Toggle JS + the anti-FOUC preload live in Eric Companion PHP
+   G. TOGGLE SWITCHES
+   The two switches in the footer, dark mode (#dark-mode-toggle-btn) and read aloud
+   (#tts-toggle-btn): one look for both, set here only. Markup: the theme's parts/footer.html.
+   Dark mode JS + the anti-FOUC preload: Eric Companion PHP; read aloud: snippet Toggle - Mute | Unmute.
    ============================================================ */
 
-#dark-mode-toggle-btn {gap: 10px;} /* flex + centring from .flex-container (style.css §4) */
-#dark-mode-toggle-btn img {opacity: 0.5;}
-#dark-mode-toggle-btn input[type='checkbox'] {
+:is(#dark-mode-toggle-btn, #tts-toggle-btn) {gap: 10px;} /* flex + centring from .flex-container (style.css §4) */
+:is(#dark-mode-toggle-btn, #tts-toggle-btn) img {opacity: 0.5;}
+:is(#dark-mode-toggle-btn, #tts-toggle-btn) input[type='checkbox'] {
 	position: absolute;
 	opacity: 0;
 	width: 0;
 	height: 0;
 }
-#dark-mode-toggle-btn input[type='checkbox']:focus-visible + .toggle-visual {
+/* The checkbox is hidden, so the site's focus ring (theme style.css) is drawn on the switch */
+:is(#dark-mode-toggle-btn, #tts-toggle-btn) input[type='checkbox']:focus-visible + .toggle-visual {
 	outline: var(--a11y-focus-width) solid var(--a11y-focus-color);
 	outline-offset: var(--a11y-focus-offset);
 }
-#dark-mode-toggle-btn .toggle-visual {
+:is(#dark-mode-toggle-btn, #tts-toggle-btn) .toggle-visual {
 	background: var(--color-3);
 	border: 1px solid var(--color-4);
 	border-radius: 50px;
@@ -826,7 +829,7 @@ body.dark-mode .post-stats .ps-num {color: var(--color-7);}
 	width: 50px;
 	height: 25px;
 }
-#dark-mode-toggle-btn .toggle-visual::after {
+:is(#dark-mode-toggle-btn, #tts-toggle-btn) .toggle-visual::after {
 	background: var(--color-4);
 	border-radius: 50%;
 	content: '';
@@ -837,9 +840,10 @@ body.dark-mode .post-stats .ps-num {color: var(--color-7);}
 	width: 21px;
 	height: 21px;
 }
-#change-mode-switch:checked + .toggle-visual {background: var(--color-10); border-color: var(--color-3);}
-#change-mode-switch:checked + .toggle-visual::after {background: var(--color-3); transform: translateX(25px);}
-#dark-mode-status, .dark-mode-toggle-btn-accessibility-label {
+:is(#dark-mode-toggle-btn, #tts-toggle-btn) input[type='checkbox']:checked + .toggle-visual {background: var(--color-10); border-color: var(--color-3);}
+:is(#dark-mode-toggle-btn, #tts-toggle-btn) input[type='checkbox']:checked + .toggle-visual::after {background: var(--color-3); transform: translateX(25px);}
+/* Their status and labels: for screen readers only */
+#dark-mode-status, .dark-mode-toggle-btn-accessibility-label, #tts-status, .tts-toggle-btn-accessibility-label {
 	position: absolute;
 	left: -9999px;
 	width: 1px;
