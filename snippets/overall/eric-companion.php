@@ -11,7 +11,8 @@
 //   1. SHARED HELPERS          taxonomy map, breadcrumbs, reading time,
 //                              German content: counting rule, English version,
 //                              lang / hreflang (er_uncounted_ids, er_is_german …),
-//                              enlarge (full-window view: Site Reach, Site Journey)
+//                              enlarge (full-window view: Site Reach, Site Journey),
+//                              connections: who links to whom (er_links_to, er_links_from)
 //                              (defined first; called by hero, cards, footer)
 //   2. PERFORMANCE             featured-image eager + fetchpriority filter
 //   3. HEAD SCRIPTS            dark-mode FOUC guard,
@@ -19,7 +20,7 @@
 //   4. HERO                    [er_hero] context-aware hero block
 //   5. CPT ARCHIVE + FILTER    [er_cpt_archive] grid, filter pills, render-card,
 //                              infinite-scroll AJAX handler
-//   6. RELATED POSTS           [er_related_posts] slider
+//   6. RELATED POSTS           [er_related_posts] slider: linked entries first (1g), then the topic
 //   7. POST FOOTER             [er_post_footer] share row + prev/next + helpers
 //   8. HEADER / NAV            header-scroll/submenu JS, mobile-overlay inject
 //   9. FOOTER SCRIPTS (JS)     dark-mode toggle, card reveal, infinite scroll,
@@ -58,6 +59,10 @@ function er_companion_texts() {
 		// Cards and collection grids
 		'minRead'      => '%d min read',
 		'noEntries'    => 'No entries found.',
+		// Related: label on a linked card (1g, 6)
+		'linkedTo'     => 'Linked to',			// this entry links to the card's entry
+		'linkedFrom'   => 'Linked from',		// the card's entry links to this entry
+		'linkedBoth'   => 'Linked to / from',	// both
 		// Below an entry: share row and previous / next
 		'shareThis'    => 'Share This',
 		'postNav'      => 'Post navigation',	// screen readers
@@ -90,6 +95,8 @@ function er_companion_links() {
 			'groups'   => array( 'My-Quotes', 'My Quotes', '/about-me/my-quotes/' ),
 			'types'    => array( 'My-Traits', 'My Traits', '/professional/my-background/my-traits/' ),
 		),
+		// Pages whose links are not connections, because they list everything (1g)
+		'notConnections' => array( '/this-site/site-overview/' ),
 		// Share row below an entry, in this order: label => [ address ({url}, {title}), icon ]
 		'share'       => array(
 			'Bluesky'  => array( 'https://bsky.app/intent/compose?text={title}%20{url}', 'bluesky' ),
@@ -634,6 +641,142 @@ add_action( 'wp_head', function () {
 	<?php
 } );
 
+// ---- 1g. Connections — which entries link to which; used by Related (6) ----
+// A connection is a link you put into an entry yourself, as a text link or a card.
+// Synced blocks don't count, and Site Overview doesn't count, because it lists everything.
+// (Synced blocks keep their content in a post of their own, so an entry's raw content never
+// holds it: the repeated "What's More" with its links is left out by itself.)
+// Pages that list everything: 'notConnections' in SETTINGS.
+// Read from the raw content on save, no rendering: the id="…" of each [display-posts] card and
+// the links in the text that point to an entry of this site. Stored per entry (post meta
+// er_links_to: the ids it links to); the other direction comes from one cached lookup.
+//   er_links_to( $id )    ids this entry links to
+//   er_links_from( $id )  ids that link to this entry
+// Status and language are not judged here: callers ask for published entries and leave German
+// items out (1d), so an entry counts as soon as it is published.
+// The first build runs once by itself in the admin (option er_links_built). To build again from
+// scratch, e.g. after an import: delete that option.
+
+// Pages from SETTINGS 'notConnections' as ids
+function er_links_skip() {
+	static $ids = null;
+	if ( null === $ids ) {
+		$ids = array_values( array_filter( array_map( function ( $path ) {
+			return url_to_postid( home_url( $path ) );
+		}, er_companion_links()['notConnections'] ) ) );
+	}
+	return $ids;
+}
+
+// The entries one entry links to, read from its raw content
+function er_links_scan( $post_id ) {
+	static $resolved = array(); // address => id, so each address is looked up once per request
+	$content = (string) get_post_field( 'post_content', $post_id );
+	$to      = array();
+	// Cards: [display-posts … id="123"] (or a list "123,456"); not include_id (topics) or other shortcodes
+	if ( preg_match_all( '/\[display-posts\b[^\]]*?(?<![\w-])id=["\']?([\d,\s]+)/', $content, $m ) ) {
+		foreach ( $m[1] as $list ) {
+			foreach ( preg_split( '/[\s,]+/', $list, -1, PREG_SPLIT_NO_EMPTY ) as $id ) {
+				$to[] = (int) $id;
+			}
+		}
+	}
+	// Text links to an address of this site (full or starting with one /)
+	$host = wp_parse_url( home_url(), PHP_URL_HOST );
+	if ( preg_match_all( '/href=["\']([^"\'#?]+)/i', $content, $m ) ) {
+		foreach ( $m[1] as $url ) {
+			if ( '/' === $url[0] && '/' !== ( $url[1] ?? '' ) ) {
+				$url = home_url( $url );
+			}
+			if ( wp_parse_url( $url, PHP_URL_HOST ) !== $host ) {
+				continue;
+			}
+			if ( ! isset( $resolved[ $url ] ) ) {
+				$resolved[ $url ] = url_to_postid( $url );
+			}
+			if ( $resolved[ $url ] ) {
+				$to[] = $resolved[ $url ];
+			}
+		}
+	}
+	// Entries of the site's types only, never itself
+	$types = array_keys( er_taxonomy_map() );
+	return array_values( array_filter( array_unique( $to ), function ( $id ) use ( $post_id, $types ) {
+		return $id && $id !== (int) $post_id && in_array( get_post_type( $id ), $types, true );
+	} ) );
+}
+
+function er_links_to( $post_id ) {
+	if ( in_array( (int) $post_id, er_links_skip(), true ) ) {
+		return array();
+	}
+	$ids = get_post_meta( $post_id, 'er_links_to', true );
+	return is_array( $ids ) ? array_map( 'intval', $ids ) : array();
+}
+
+function er_links_from( $post_id ) {
+	$from = get_transient( 'er_links_from' );
+	if ( ! is_array( $from ) ) {
+		global $wpdb;
+		$from = array();
+		$skip = er_links_skip();
+		foreach ( $wpdb->get_results( "SELECT post_id, meta_value FROM {$wpdb->postmeta} WHERE meta_key = 'er_links_to'" ) as $row ) {
+			if ( in_array( (int) $row->post_id, $skip, true ) ) {
+				continue;
+			}
+			foreach ( (array) maybe_unserialize( $row->meta_value ) as $to ) {
+				$from[ (int) $to ][] = (int) $row->post_id;
+			}
+		}
+		set_transient( 'er_links_from', $from, DAY_IN_SECONDS );
+	}
+	return $from[ (int) $post_id ] ?? array();
+}
+
+// Read and store one entry's links. Entries whose "linked from" changes are purged from the
+// LiteSpeed cache too, so their Related shows it at once (not on first build: Purge All then).
+function er_links_store( $post_id, $purge = true ) {
+	$old = er_links_to( $post_id );
+	$new = er_links_scan( $post_id );
+	if ( $new ) {
+		update_post_meta( $post_id, 'er_links_to', $new );
+	} else {
+		delete_post_meta( $post_id, 'er_links_to' );
+	}
+	delete_transient( 'er_links_from' );
+	if ( $purge ) {
+		foreach ( array_merge( array_diff( $old, $new ), array_diff( $new, $old ) ) as $id ) {
+			do_action( 'litespeed_purge_post', $id );
+		}
+	}
+}
+add_action( 'save_post', function ( $post_id, $post ) {
+	if ( wp_is_post_revision( $post_id ) || wp_is_post_autosave( $post_id ) || ! isset( er_taxonomy_map()[ $post->post_type ] ) ) {
+		return;
+	}
+	er_links_store( $post_id );
+}, 20, 2 );
+add_action( 'deleted_post', function () { delete_transient( 'er_links_from' ); } );
+
+// First build: every entry once, the first time an admin page opens after this code is saved
+add_action( 'admin_init', function () {
+	// not in admin-ajax (infinite scroll runs there for every visitor), only for an editor in the admin
+	if ( '1' === get_option( 'er_links_built' ) || wp_doing_ajax() || ! current_user_can( 'edit_posts' ) ) {
+		return;
+	}
+	$ids = get_posts( array(
+		'post_type'      => array_keys( er_taxonomy_map() ),
+		'post_status'    => 'any',
+		'posts_per_page' => -1,
+		'fields'         => 'ids',
+		'no_found_rows'  => true,
+	) );
+	foreach ( $ids as $id ) {
+		er_links_store( $id, false );
+	}
+	update_option( 'er_links_built', '1', false );
+} );
+
 // ======================================
 // 2. PERFORMANCE & ASSET LOADING
 // ======================================
@@ -904,7 +1047,8 @@ add_shortcode( 'er_hero', 'er_hero_shortcode' );
 // er_render_card() is shared with the AJAX load-more handler.
 
 // ---- 5a. Shared card renderer (used by the shortcode AND the AJAX handler) ----
-function er_render_card( $post_id, $taxonomy ) {
+// $label: optional text on the image, e.g. "Linked to" in Related (6)
+function er_render_card( $post_id, $taxonomy, $label = '' ) {
 	$url        = get_permalink( $post_id );
 	$title      = get_the_title( $post_id );
 	$thumb      = get_the_post_thumbnail( $post_id, 'medium_large', array(
@@ -920,8 +1064,11 @@ function er_render_card( $post_id, $taxonomy ) {
 
 	if ( $thumb ) {
 		echo '<a class="er-media-container" href="' . esc_url( $url ) . '" aria-label="' . esc_attr( $title ) . '">'
+		   . ( $label ? '<span class="er-rel-linked">' . esc_html( $label ) . '</span>' : '' )
 		   . $thumb
 		   . '</a>';
+	} elseif ( $label ) {
+		echo '<span class="er-rel-linked is-plain">' . esc_html( $label ) . '</span>'; // no image: the label stands alone
 	}
 
 	echo '<ul class="entry-meta" data-type="icons:slash" data-id="eQBHSW">';
@@ -1269,8 +1416,11 @@ function er_load_more_handler() {
 // 6. RELATED POSTS
 // ======================================
 
-// [er_related_posts] — auto-detects post_type, matches by taxonomy (CPTs) or
-// category (posts), excludes current post, renders 12 via Eric Slider
+// [er_related_posts] — below an entry, up to ER_RELATED_MAX cards via Eric Slider:
+// first the entries linked to or from this one (1g), any type but pages, in random order and each
+// labelled "Linked to" / "Linked from" / "Linked to / from" (texts in SETTINGS). More linked ones
+// than fit: a random choice of them. Fewer: the rest are random entries of the same type and topic
+// (taxonomy for CPTs, category for posts), as before. German items are never related (1d).
 
 add_shortcode( 'er_related_posts', function() {
 	global $post;
@@ -1278,64 +1428,81 @@ add_shortcode( 'er_related_posts', function() {
 
 	$post_type    = get_post_type( $post->ID );
 	$taxonomy_map = er_taxonomy_map();
+	$texts        = er_companion_texts();
 
-	// Resolve the relating taxonomy up front so it is ALWAYS defined:
-	// a CPT's custom taxonomy, or 'category' for a standard post.
-	// er_render_card() requires this as its second argument.
+	// The relating taxonomy: a CPT's custom taxonomy, or 'category' for a standard post.
 	$taxonomy = isset( $taxonomy_map[ $post_type ] ) ? $taxonomy_map[ $post_type ] : 'category';
+	$exclude  = array_merge( array( $post->ID ), er_uncounted_ids() );
 
-	$query_args = array(
-		'post_type'      => $post_type,
-		'posts_per_page' => ER_RELATED_MAX,
+	// 1. Linked entries (1g), pages left out
+	$to     = er_links_to( $post->ID );
+	$from   = er_links_from( $post->ID );
+	$linked = array_values( array_diff( array_unique( array_merge( $to, $from ) ), $exclude ) );
+	$ids    = $linked ? get_posts( array(
+		'post_type'      => array_values( array_diff( array_keys( $taxonomy_map ), array( 'page' ) ) ),
+		'post__in'       => $linked,
 		'post_status'    => 'publish',
+		'posts_per_page' => ER_RELATED_MAX,
 		'orderby'        => 'rand',
-		'post__not_in'   => array_merge( array( $post->ID ), er_uncounted_ids() ), // German items are never related (1d)
-	);
-
-	if ( isset( $taxonomy_map[ $post_type ] ) ) {
-		// CPT — match by its custom taxonomy
-		$terms = wp_get_post_terms( $post->ID, $taxonomy, array( 'fields' => 'ids' ) );
-		if ( ! empty( $terms ) && ! is_wp_error( $terms ) ) {
-			$query_args['tax_query'] = array( array(
-				'taxonomy' => $taxonomy,
-				'field'    => 'term_id',
-				'terms'    => $terms,
-			) );
-		}
-	} else {
-		// Standard post — match by category
-		$categories = wp_get_post_categories( $post->ID );
-		if ( ! empty( $categories ) ) {
-			$query_args['category__in'] = $categories;
-		}
+		'fields'         => 'ids',
+		'no_found_rows'  => true,
+	) ) : array();
+	$labels = array();
+	foreach ( $ids as $id ) {
+		$labels[ $id ] = in_array( $id, $to, true ) ? ( in_array( $id, $from, true ) ? $texts['linkedBoth'] : $texts['linkedTo'] ) : $texts['linkedFrom'];
 	}
 
-	$related = new WP_Query( $query_args );
-		if ( ! $related->have_posts() ) return '';
-	
-		// Count what we actually got back so we can pick the layout.
-		$count = $related->post_count;
-		// Fewer than ER_SLIDER_FROM → static grid (no slider, no clones, no duplicates); from there on the slider.
-		$is_slider = ( $count >= ER_SLIDER_FROM );
-		$layout_class = $is_slider
-			? 'slideshow-multiple-items-4 is-layout-slider daneden-slideInUp'
-			: 'is-layout-grid is-count-' . $count . ' daneden-slideInUp';
-	
-		ob_start();
-		echo '<div class="er-related-posts-container">';
-		echo '<h3 class="er-related-title">Related</h3>';
-		echo '<div class="er-related-posts ' . esc_attr( $layout_class ) . '">';
-	
-		while ( $related->have_posts() ) {
-			$related->the_post();
-			er_render_card( get_the_ID(), $taxonomy );
+	// 2. Filled up with the same topic
+	$room = ER_RELATED_MAX - count( $ids );
+	if ( $room > 0 ) {
+		$query_args = array(
+			'post_type'      => $post_type,
+			'posts_per_page' => $room,
+			'post_status'    => 'publish',
+			'orderby'        => 'rand',
+			'post__not_in'   => array_merge( $exclude, $ids ),
+			'fields'         => 'ids',
+			'no_found_rows'  => true,
+		);
+		if ( isset( $taxonomy_map[ $post_type ] ) ) {
+			// CPT — match by its custom taxonomy
+			$terms = wp_get_post_terms( $post->ID, $taxonomy, array( 'fields' => 'ids' ) );
+			if ( ! empty( $terms ) && ! is_wp_error( $terms ) ) {
+				$query_args['tax_query'] = array( array(
+					'taxonomy' => $taxonomy,
+					'field'    => 'term_id',
+					'terms'    => $terms,
+				) );
+			}
+		} else {
+			// Standard post — match by category
+			$categories = wp_get_post_categories( $post->ID );
+			if ( ! empty( $categories ) ) {
+				$query_args['category__in'] = $categories;
+			}
 		}
-		wp_reset_postdata();
-	
-		echo '</div>';
-		echo '</div>';
-	
-		return ob_get_clean();
+		$ids = array_merge( $ids, get_posts( $query_args ) );
+	}
+	if ( ! $ids ) return '';
+
+	// Fewer than ER_SLIDER_FROM → static grid (no slider, no clones, no duplicates); from there on the slider.
+	$count        = count( $ids );
+	$is_slider    = ( $count >= ER_SLIDER_FROM );
+	$layout_class = $is_slider
+		? 'slideshow-multiple-items-4 is-layout-slider daneden-slideInUp'
+		: 'is-layout-grid is-count-' . $count . ' daneden-slideInUp';
+
+	ob_start();
+	echo '<div class="er-related-posts-container">';
+	echo '<h3 class="er-related-title">Related</h3>';
+	echo '<div class="er-related-posts ' . esc_attr( $layout_class ) . '">';
+	foreach ( $ids as $id ) {
+		er_render_card( $id, er_taxonomy_for_post( $id ), $labels[ $id ] ?? '' ); // a linked card may be of another type
+	}
+	echo '</div>';
+	echo '</div>';
+
+	return ob_get_clean();
 } );
 
 // ======================================
