@@ -14,37 +14,10 @@ add_action('wp_head', function () {
 	if (is_front_page()) return;
 	?>
 	<style>
-	/* TTS Toggle Switch */
-	#tts-toggle-btn {gap: 10px;} /* flex + centring from .flex-container (style.css §4) */
-	#tts-toggle-btn img {opacity: 0.5;}
-	#tts-toggle-btn input[type='checkbox'] {position: absolute; opacity: 0; width: 0; height: 0;}
-	#tts-toggle-btn input[type='checkbox']:focus-visible + .toggle-visual {outline: var(--a11y-focus-width) solid var(--color-8); outline-offset: var(--a11y-focus-offset);}
-	#tts-toggle-btn .toggle-visual {
-		background: var(--color-3);
-		border: 1px solid var(--color-4);
-		border-radius: 50px;
-		cursor: pointer;
-		position: relative;
-		transition: all ease-in-out 0.3s;
-		width: 50px;
-		height: 25px;
-	}
-	#tts-toggle-btn .toggle-visual::after {
-		background: var(--color-4);
-		border-radius: 50%;
-		content: '';
-		position: absolute;
-		left: 1px;
-		top: 1px;
-		transition: all ease-in-out 0.3s;
-		width: 21px;
-		height: 21px;
-	}
-	#tts-toggle-btn input[type='checkbox']:checked + .toggle-visual {background: var(--color-10); border-color: var(--color-3);}
-	#tts-toggle-btn input[type='checkbox']:checked + .toggle-visual::after {background: var(--color-3); transform: translateX(25px);}
+	/* The switch's look (shared with the dark-mode switch) and its labels: Eric Companion CSS, section G */
 
-	/* Screen reader only */
-	#tts-status, .tts-toggle-btn-accessibility-label, .tts-cue {
+	/* Cues: for screen readers only */
+	.tts-cue {
 		position: absolute;
 		left: -9999px;
 		width: 1px;
