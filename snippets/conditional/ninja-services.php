@@ -142,11 +142,9 @@ add_action('wp_footer', function() {
                 height: 20px;
                 object-fit: cover;
                 border: none;
-                outline: none;
                 transition: transform 0.2s ease;
             }
-			.lang-flag:hover,
-			.lang-flag:focus-visible {
+			.lang-flag:hover { /* the focus ring on hover too (keyboard focus: the site's ring, theme style.css) */
 				outline: var(--a11y-focus-width) solid var(--a11y-focus-color);
 				outline-offset: var(--a11y-focus-offset);
 			}
