@@ -1136,8 +1136,43 @@ add_action( 'wp_footer', function () {
 				var off = (row === rows - 1) ? (cols - inLast) * cw / 2 : 0;
 				var y = top + ch * row + ch / 2 - 8 + (row >= topRows ? band : 0);
 				var size = Math.max(0.45, c[1].length / most), shape = rng(hash(c[0]));
-				return [off + cw * col + cw / 2 + (r() - 0.5) * 24, y + (r() - 0.5) * 14, Math.min(cw, ch) * 0.38 * size, shape() * Math.PI, 0.45 + shape() * 0.5];
+				return [off + cw * col + cw / 2 + (r() - 0.5) * cw * 0.7, y + (r() - 0.5) * ch * 0.55, Math.min(cw, ch) * 0.38 * size, shape() * Math.PI, 0.45 + shape() * 0.5];
 			});
+			// Scattered like a real sky, not in rank and file: the cells above are only a starting point,
+			// each moved well off its cell. Then each constellation counts as a box (nebula plus its name
+			// below) and boxes push apart until none overlap. All stay inside the map's width, off the hub
+			// stars and off the middle line; if they need more room, the map grows taller.
+			var hubAt = top + topRows * ch + band / 2 - 6, gap = 12;
+			function area(c, i) { // [left, top, right, bottom] of a nebula with its name
+				var m = c[2] * 1.45, half = Math.max(m, (cl.list[i][0].length + 6) * (wide ? 4.2 : 4.8));
+				return [c[0] - half, c[1] - m, c[0] + half, c[1] + m + 34];
+			}
+			for (var pass = 0; pass < 120; pass++) {
+				centers.forEach(function (a, i) {
+					centers.forEach(function (b, j) {
+						if (j <= i) return;
+						var A = area(a, i), B = area(b, j);
+						var ox = Math.min(A[2], B[2]) - Math.max(A[0], B[0]) + gap, oy = Math.min(A[3], B[3]) - Math.max(A[1], B[1]) + gap;
+						if (ox <= 0 || oy <= 0) return;
+						if (ox < oy) { var sx = a[0] < b[0] ? -1 : 1; a[0] += sx * ox / 2; b[0] -= sx * ox / 2; }
+						else { var sy = a[1] < b[1] ? -1 : 1; a[1] += sy * oy / 2; b[1] -= sy * oy / 2; }
+					});
+				});
+				centers.forEach(function (c, i) {
+					var A = area(c, i), half = (A[2] - A[0]) / 2, m = c[1] - A[1];
+					if (hub) { // the hub stars with their names: a box nobody may enter
+						var hw = (cl.hub.length - 1) * (wide ? 75 : 55) + (wide ? 75 : 60), H = [vw / 2 - hw, hubAt - 24, vw / 2 + hw, hubAt + 34];
+						var hx = Math.min(A[2], H[2]) - Math.max(A[0], H[0]) + gap, hy = Math.min(A[3], H[3]) - Math.max(A[1], H[1]) + gap;
+						if (hx > 0 && hy > 0) { if (hx < hy) c[0] += c[0] < vw / 2 ? -hx : hx; else c[1] += c[1] < hubAt ? -hy : hy; }
+					}
+					if (root && hub && c[1] < hubAt && Math.abs(c[0] - vw / 2) < m + 12) c[0] += c[0] < vw / 2 ? -4 : 4;
+					c[0] = Math.min(vw - half, Math.max(half, c[0]));
+					c[1] = Math.max(top + m, c[1]);
+				});
+			}
+			// Taller if the constellations needed the room (the far stars below fill the new height too)
+			vh = Math.max(vh, Math.max.apply(null, centers.map(function (c, i) { return area(c, i)[3]; })) + 26);
+			svg.setAttribute('viewBox', '0 0 ' + vw + ' ' + vh);
 			centers.forEach(function (c, i) {
 				var h = HUES[i % HUES.length], t = c[3], tilt = 'rotate(' + (t * 180 / Math.PI) + ' ' + c[0] + ' ' + c[1] + ')', ry = Math.max(c[4], 0.6);
 				c[5] = c[1]; // the nebula's lowest point: the collection's name goes below it
