@@ -83,8 +83,6 @@ add_action('wp_footer', function() {
             transition: background-color 0.2s ease, color 0.2s ease;
         }
         #search--sbb:hover {background: #C60018 !important; border: 2px solid transparent;}
-        #search--sbb:focus {outline: var(--a11y-focus-width) solid var(--a11y-focus-color); outline-offset: var(--a11y-focus-offset);}
-        #search--sbb:focus:not(:focus-visible) {outline: none;}
     </style>
     <script>
         // Modern Date / Time Initialization
