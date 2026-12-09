@@ -37,26 +37,8 @@ add_action('wp_footer', function () {
 <div id="er-lang-announcer" role="status" aria-live="polite" aria-atomic="true"></div>
 
 <style>
-	#er-lang-toggle {
-		position: fixed;
-		bottom: 25px;
-		right: 75px;
-		z-index: 999;
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		width: 40px;
-		height: 40px;
-		padding: 6px;
-		border: none;
-		border-radius: 50%;
-		background: var(--color-3);
-		box-shadow: 0 0 10px rgba(0, 0, 0, 0.2);
-		cursor: pointer;
-		appearance: none;
-		transition: transform 0.2s ease;
-	}
-	#er-lang-toggle:hover {transform: scale(1.1);}
+	/* The round button's look and place in the row: Eric Companion CSS, B7a. Here: room around its icon. */
+	#er-lang-toggle {padding: 6px; appearance: none;}
 
 	#er-lang-panel {
 		display: none;
@@ -79,7 +61,7 @@ add_action('wp_footer', function () {
 		width: 200px;
 		padding: 8px;
 		border: 1px solid var(--color-5);
-		border-radius: 4px;
+		border-radius: var(--er-radius-sm);
 		background: var(--color-8);
 		color: var(--color-3);
 		font-family: Arial, sans-serif;
@@ -109,7 +91,7 @@ add_action('wp_footer', function () {
 		width: 200px;
 		padding: 8px;
 		border: 1px solid var(--color-5);
-		border-radius: 4px;
+		border-radius: var(--er-radius-sm);
 		font-family: Arial, sans-serif;
 		font-size: var(--er-fs-sm);
 		line-height: 1.2;

@@ -16,14 +16,7 @@ add_action('wp_head', function () {
 	<style>
 	/* The switch's look (shared with the dark-mode switch) and its labels: Eric Companion CSS, section G */
 
-	/* Cues: for screen readers only */
-	.tts-cue {
-		position: absolute;
-		left: -9999px;
-		width: 1px;
-		height: 1px;
-		overflow: hidden;
-	}
+	/* Cues: for screen readers only, with WordPress's screen-reader-text class (set where they are made, below) */
 	/* A cue in front of a container's first block must not cost that block its
 	   "first child, no top margin" status (up to three cues: slideshow, related, video) */
 	.tts-cue:first-child + *, .tts-cue:first-child + .tts-cue + *, .tts-cue:first-child + .tts-cue + .tts-cue + * {margin-block-start: 0;}
@@ -45,7 +38,7 @@ add_action('wp_head', function () {
 	#tts-controls button {
 		padding: 5px 10px;
 		border: none;
-		border-radius: 5px;
+		border-radius: var(--er-radius-sm);
 		background: var(--color-3);
 		color: var(--color-8);
 		font-size: var(--er-fs-sm);
@@ -229,7 +222,7 @@ add_action('wp_footer', function () {
 				if (!anchor.parentNode) return;
 				if (hasCueBefore(anchor, key)) return;
 				var cue = document.createElement('div');
-				cue.className = 'tts-cue';
+				cue.className = 'tts-cue screen-reader-text'; // hidden but read: WordPress's class
 				cue.setAttribute('data-cue-key', key);
 				cue.setAttribute('aria-hidden', 'true'); // for the TTS voice only, screen readers skip it
 				cue.textContent = text;

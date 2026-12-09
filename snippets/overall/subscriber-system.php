@@ -153,7 +153,7 @@ add_action( 'wp_footer', function () {
         .er-subscribe-wrapper button[type="submit"] {
             display: inline-flex; align-items: center; justify-content: center;
             width: auto; padding: 10px 20px;
-            font-size: var(--er-fs-sm); font-weight: var(--er-fw-bold); cursor: pointer; border-radius: 4px;
+            font-size: var(--er-fs-sm); font-weight: var(--er-fw-bold); cursor: pointer; border-radius: var(--er-radius-sm);
             border: 2px solid transparent; background: var(--color-1); color: var(--color-8);
             text-align: center; transition: background-color 0.2s ease, color 0.2s ease, transform 0.2s ease;
         }

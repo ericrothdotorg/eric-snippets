@@ -216,12 +216,12 @@ function er_fp_styles_css() {
 	.er-brand-frontpage-logo img:hover {animation-play-state: paused;}
 	.er-brand-frontpage-title {font-size: clamp(2rem, 6vw, 3.5rem); /* deliberate exception: off the type scale (front-page cover) */ font-weight: var(--er-fw-bold); color: var(--er-fp-title); line-height: 1; letter-spacing: 0.1em; text-shadow: 0.10em 0.10em 0.15em rgba(0, 0, 0, 0.25);}
 	.er-brand-frontpage-teaser {display: block; width: 100%; max-width: 850px; box-sizing: border-box; margin: 0 auto; border-radius: 25px; font-size: var(--er-fs-xxl);}
-	@media (max-width: 600px) {.er-brand-frontpage-teaser {font-size: var(--er-fs-xl);}}
+	@media (max-width: 599px) {.er-brand-frontpage-teaser {font-size: var(--er-fs-xl);}}
 
 	/* Stat tiles over the cover (Views & Like | Dislike Voting): front-page colours.
 	   Size, squares, centring and phone layout come from the Voting snippet. */
 	.home p:has(> .er-stat-line) {gap: 35px;}
-	@media (max-width: 600px) {.home p:has(> .er-stat-line) {gap: 10px;}}
+	@media (max-width: 599px) {.home p:has(> .er-stat-line) {gap: 10px;}}
 	.home .er-stat-line {background: var(--er-fp-tile-bg) !important; border: 1px solid var(--er-fp-tile-border) !important; color: var(--er-fp-tile-text) !important;}
 	.home .er-stat-foot {border-top-color: var(--er-fp-tile-line) !important; color: var(--er-fp-tile-text) !important;}
 	.home .er-stat-line .er-stat-value {color: var(--er-fp-tile-number);}	/* .er-stat-line outranks the Voting snippet's dark-mode rule */
@@ -234,7 +234,7 @@ function er_fp_styles_css() {
 	.er-fp-values .er-num-final {visibility: hidden;}
 	.er-fp-values .counter-value {font-size: inherit; vertical-align: baseline; color: var(--er-link); transition: color 0.2s ease;}
 	.er-fp-values a:is(:hover, :focus-visible) .counter-value {color: var(--er-link-hover);}
-	@media (max-width: 600px) {.er-fp-values .er-num {font-size: var(--er-fs-xl);}}
+	@media (max-width: 599px) {.er-fp-values .er-num {font-size: var(--er-fs-xl);}}
 
 	/* Each value is a link: the number carries the link colours (--er-link, hover
 	   --er-link-hover, rule above); the word keeps the row's text colour (color:inherit on the
@@ -243,7 +243,7 @@ function er_fp_styles_css() {
 	.er-fp-values a {display: inline-block; padding: 0.65em 0.5em 0.70em 0.5em; line-height: 1.1; text-box: trim-end cap alphabetic;}	/* padding: optical nudge, set by eye */
 
 	/* Space above and below the content once it is taller than the screen, so it clears the fixed header */
-	@media (max-width: 1200px) {.wp-block-group.er-cover-host > .wp-block-group {padding-top: var(--wp--preset--spacing--x-large); padding-bottom: var(--wp--preset--spacing--x-large);}}
+	@media (max-width: 1279px) {.wp-block-group.er-cover-host > .wp-block-group {padding-top: var(--wp--preset--spacing--x-large); padding-bottom: var(--wp--preset--spacing--x-large);}}
 CSS;
 }
 
@@ -271,8 +271,8 @@ function er_fp_portals_styles() {
 function er_fp_portals_css() {
 	return <<<'CSS'
 	.wp-block-group.er-portals {grid-template-columns: repeat(4, minmax(0, 1fr));}
-	@media (max-width: 1200px) {.wp-block-group.er-portals {grid-template-columns: repeat(2, minmax(0, 1fr));}}
-	@media (max-width: 600px) {.wp-block-group.er-portals {gap: 12px;}}
+	@media (max-width: 1279px) {.wp-block-group.er-portals {grid-template-columns: repeat(2, minmax(0, 1fr));}}
+	@media (max-width: 599px) {.wp-block-group.er-portals {gap: 12px;}}
 	.er-portal {transition: transform 0.2s ease, background 0.2s ease, border-color 0.2s ease;}
 	.er-portal:hover, .er-portal:focus-within {transform: scale(1.05); background: var(--er-fp-bg) !important; border-color: var(--er-link-hover) !important;}
 CSS;

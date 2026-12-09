@@ -25,18 +25,17 @@ add_action('wp_head', function() use ($counter_pages) {
 		:root {--disc-size: 185px;}
         .counter-grid {display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; justify-content: center;}
         .counter-grid .counter-card {margin: 10px auto; border-radius: 50%; display: flex; align-items: center; justify-content: center; width: var(--disc-size); max-width: 100%; aspect-ratio: 1 / 1; transition: transform 0.2s ease, background 0.2s ease;}
-        .counter-card:hover {transform: scale(1.05); background: var(--color-7);}
+        .counter-card:hover {transform: scale(1.05); background: var(--er-card-bg-hover);} /* card colours, light + dark: theme tokens */
         .counter-card .counter-body {text-align: center; color: var(--color-3); transform: translateY(-5px);}
         .counter-body img {margin-bottom: 0.25em;}
         .counter-value {color: var(--er-purple); font-size: var(--er-fs-xl); font-weight: var(--er-fw-bold);}
         .counter-value, .counter-label {vertical-align: middle;}
         .counter-label {padding-left: 10px; font-size: var(--er-fs-md); font-weight: var(--er-fw-normal);}
 
-        @media (max-width: 1200px) {.counter-grid {grid-template-columns: repeat(auto-fit, minmax(var(--disc-size), 1fr));}}
-        @media (max-width: 600px) {:root {--disc-size: 160px;} .counter-grid {grid-template-columns: repeat(2, 1fr);} .counter-value {font-size: var(--er-fs-xl);} .counter-label {font-size: var(--er-fs-body);}}
+        @media (max-width: 1279px) {.counter-grid {grid-template-columns: repeat(auto-fit, minmax(var(--disc-size), 1fr));}}
+        @media (max-width: 599px) {:root {--disc-size: 160px;} .counter-grid {grid-template-columns: repeat(2, 1fr);} .counter-value {font-size: var(--er-fs-xl);} .counter-label {font-size: var(--er-fs-body);}}
 
-        body.dark-mode .counter-card {border: 1px solid var(--color-4); background: var(--color-10);}
-        body.dark-mode .counter-card:hover {background: var(--color-6);}
+        body.dark-mode .counter-card {border: var(--er-card-border); background: var(--er-card-bg);} /* dark mode: the disc gets the card look */
         body.dark-mode .counter-body {color: var(--color-5);}
 
         /* White Icons: Dark Mode */

@@ -437,16 +437,16 @@ add_action( 'wp_head', function () {
 		.display-posts-listing.grid {display: grid; grid-template-columns: repeat(2, 1fr); grid-gap: 1.75rem 1.5rem;}
 		.display-posts-listing.grid img {display: block;}
 		.display-posts-listing.grid .title {padding: 12px 1rem;}
-		@media (max-width: 600px) {.display-posts-listing.grid .excerpt {padding: 0 8px; font-size: var(--er-fs-sm);}}
+		@media (max-width: 599px) {.display-posts-listing.grid .excerpt {padding: 0 8px; font-size: var(--er-fs-sm);}}
 		@media (min-width: 600px) {.display-posts-listing.grid .excerpt {padding: 0 16px;}}
 		
 		/* Grid Layout (4 columns) */
-		@media (min-width: 992px) {.display-posts-listing.grid#four-columns {grid-template-columns: repeat(4, 1fr);}}
+		@media (min-width: 960px) {.display-posts-listing.grid#four-columns {grid-template-columns: repeat(4, 1fr);}}
 		
 		/* Grid Layout (6 columns) */
 		.display-posts-listing.grid#six-columns .title {min-height: 0; padding: 8px 0.5rem; font-size: var(--er-fs-sm);}
-		@media (min-width: 600px) and (max-width: 992px) {.display-posts-listing.grid#six-columns {grid-template-columns: repeat(3, 1fr);}}
-		@media (min-width: 992px) {.display-posts-listing.grid#six-columns {grid-template-columns: repeat(6, 1fr);}}
+		@media (min-width: 600px) and (max-width: 959px) {.display-posts-listing.grid#six-columns {grid-template-columns: repeat(3, 1fr);}}
+		@media (min-width: 960px) {.display-posts-listing.grid#six-columns {grid-template-columns: repeat(6, 1fr);}}
 		
 		/* Layout Variations */
 		.display-posts-listing#small-version {overflow: hidden;}
@@ -468,8 +468,8 @@ add_action( 'wp_head', function () {
 		.display-posts-listing.display-posts-trending .image {flex: 0 0 80px; width: 80px; height: 80px; margin: 0 15px 0 0; overflow: hidden; border-radius: 50%; display: flex; justify-content: center; align-items: center;}
 		.display-posts-listing.display-posts-trending .image img {aspect-ratio: 1 / 1; border-radius: 50%;}
 		.display-posts-listing.display-posts-trending .title {flex-direction: column; align-items: flex-start; min-height: 0; padding: 0; text-align: left; font-size: var(--er-fs-sm); flex: 1; overflow: visible; overflow-wrap: anywhere;}
-		@media (min-width: 768px) and (max-width: 1200px) {.display-posts-listing.display-posts-trending .listing-item {flex: 1 1 calc(33.33% - 20px);}}
-		@media (max-width: 768px) {.display-posts-listing.display-posts-trending .listing-item {flex: 1 1 calc(50% - 20px);}}
+		@media (min-width: 782px) and (max-width: 1279px) {.display-posts-listing.display-posts-trending .listing-item {flex: 1 1 calc(33.33% - 20px);}}
+		@media (max-width: 781px) {.display-posts-listing.display-posts-trending .listing-item {flex: 1 1 calc(50% - 20px);}}
 
 		/* Select Dropdown */
 		.display-posts-listing[data-live-id] {flex-grow: 1; flex-basis: 0; min-width: 0;}

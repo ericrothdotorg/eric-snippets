@@ -328,11 +328,11 @@ function er_q_output_styles() {
 
 		/* ---- [Q3] SLIDER HORIZONTAL: image left (33%), quote right (66%); stacked below 769px ---- */
 		.my-quote-slide-inner.layout-horizontal {display: flex; flex-direction: row; align-items: stretch; gap: 1.5em;}
-		@media (min-width: 769px) {
+		@media (min-width: 782px) {
 			.my-quote-slide-inner.layout-horizontal .my-quote-slide-dps {flex: 0 0 33.33%; max-width: 33.33%;}
 			.my-quote-slide-inner.layout-horizontal .my-quote-slide-content {flex: 0 0 calc(66.66% - 1.5em); max-width: calc(66.66% - 1.5em);}
 		}
-		@media (max-width: 768px) {
+		@media (max-width: 781px) {
 			.my-quote-slide-inner.layout-horizontal {flex-direction: column;}
 			.my-quote-slide-inner.layout-horizontal .my-quote-slide-dps,
 			.my-quote-slide-inner.layout-horizontal .my-quote-slide-content {flex: 0 0 100%; max-width: 100%;}
@@ -349,7 +349,7 @@ function er_q_output_styles() {
 		.my-quote-slide-inner.layout-vertical .my-quote-slide-content .wp-block-quote cite {position: absolute; top: calc(100% - 0.5em); bottom: auto; right: 30px;}
 
 		/* ---- [Q2] ERIC'S QUOTE, INLINE: "See all of Eric's Quotes" link in the cite (text size = style.css §8) ---- */
-		.my-quote-text-content .wp-block-quote cite .q-see-all-link {display: inline-block; margin-left: 0.4rem; font-size: var(--er-fs-sm); font-style: italic; font-weight: normal; white-space: nowrap; vertical-align: middle;}
+		.my-quote-text-content .wp-block-quote cite .q-see-all-link {display: inline-block; margin-left: 0.4rem; font-size: var(--er-fs-sm); font-style: italic; font-weight: var(--er-fw-normal); white-space: nowrap; vertical-align: middle;}
 
 		/* ---- [Q5] SINGLE QUOTE PAGE: pullquote text flush left ---- */
 		.my-quote-single-content .wp-block-pullquote blockquote p {margin-left: 0 !important;}
@@ -371,7 +371,7 @@ function er_q_output_scripts() {
 		'use strict';
 
 		// ---- [Q3] SLIDER HORIZONTAL: shrink long quotes to fit the card ----
-		var DESKTOP_MIN = 769; // Below this, horizontal cards stack and CSS handles sizing
+		var DESKTOP_MIN = 782; // Below this, horizontal cards stack and CSS handles sizing
 		var FLOOR_PX    = 14;   // Smallest quote font before shrinking stops (~0.75rem)
 		var STEP_PX     = 0.5;
 		// Horizontal slider cards have a fixed height (driven by the image column). Shrink a long quote's font until it fits, leaving room for the cite.

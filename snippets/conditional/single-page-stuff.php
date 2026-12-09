@@ -57,8 +57,8 @@ add_action('wp_footer', function() {
     if (is_page(123)) {
     ?>
     <style>
-        @media screen and (max-width: 768px) {#sbb_uhr_container {width: 5rem !important; height: 5rem !important;}}
-        @media screen and (min-width: 768px) and (max-width: 1200px) {#sbb_uhr_container {width: 7.5rem !important; height: 7.5rem !important;}}
+        @media screen and (max-width: 781px) {#sbb_uhr_container {width: 5rem !important; height: 5rem !important;}}
+        @media screen and (min-width: 782px) and (max-width: 1279px) {#sbb_uhr_container {width: 7.5rem !important; height: 7.5rem !important;}}
 		body.dark-mode .er-sbb-logo img {content: url("/wp-content/uploads/2024/07/SBB_NEG_2F_RGB_100.svg");}
 
         /* "Search For Connection" submit (#search--sbb): the site-wide button base
@@ -73,7 +73,7 @@ add_action('wp_footer', function() {
             justify-content: center;
             padding: 10px 20px;
             border: 2px solid transparent;
-            border-radius: 4px;
+            border-radius: var(--er-radius-sm);
             background: #EB0000 !important;
             color: var(--color-8);
             font-weight: var(--er-fw-bold);

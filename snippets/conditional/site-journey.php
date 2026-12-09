@@ -666,7 +666,7 @@ add_action( 'wp_footer', function () {
 		.er-sj-svg {display: block; width: 100%; height: auto;}
 		.er-sj-label {fill: var(--color-5); letter-spacing: 0.4px; font-family: inherit;}
 		.er-sj-label.is-done {fill: var(--color-8); font-weight: var(--er-fw-bold);} /* a completed collection */
-		.er-sj-labellink .er-sj-label {fill: var(--er-link); font-weight: bold;} /* the site's link style (SVG text: fill) */
+		.er-sj-labellink .er-sj-label {fill: var(--er-link); font-weight: var(--er-fw-bold);} /* the site's link style (SVG text: fill) */
 		.er-sj-labellink:hover .er-sj-label {fill: var(--er-link-hover);}
 		.er-sj-next {fill: none; stroke: #ffd700; stroke-width: 1.5; transform-box: fill-box; transform-origin: center; animation: er-sj-pulse 1.8s ease-out infinite;}
 		@keyframes er-sj-pulse {from {transform: scale(1); opacity: 0.9;} to {transform: scale(2.2); opacity: 0;}}

@@ -1006,7 +1006,7 @@ function er_hero_shortcode() {
 		// Phones get 'large' (matches the preload). Term Image Meta overrides this
 		// on filter pages via the more specific [data-type] selector.
 		$css = ( $mobile && $mobile !== $full )
-			? '<style>@media (max-width:768px){.er-hero-section .er-hero-bg{background-image:url(' . esc_url( $mobile ) . ') !important;}}</style>'
+			? '<style>@media (max-width:781px){.er-hero-section .er-hero-bg{background-image:url(' . esc_url( $mobile ) . ') !important;}}</style>'
 			: '';
 		return $css . '<span'
 			. ' aria-hidden="true"'
@@ -2371,7 +2371,7 @@ add_action( 'wp_footer', function() {
 		// Card Reveal Animation - Helpers defined outside DOMContentLoaded so revealCards() is accessible from the Infinite Scroll Handler below
 		const getColumns = function() {
 			if ( window.innerWidth < 600 )  return 2;
-			if ( window.innerWidth < 1024 ) return 3;
+			if ( window.innerWidth < 960 )  return 3; // as .er-cpt-grid (Eric Companion CSS): 4 columns from 960px
 			return 4;
 		};
 

@@ -183,8 +183,8 @@ add_action('wp_head', function() {
     foreach ($preload_images as $img) {
         if ($img['type'] === 'responsive') {
             // Preload 'large' for Mobile, 'full' for Desktop
-            echo '<link rel="preload" as="image" href="' . esc_url(er_webp_url($img['mobile'])) . '" media="(max-width: 768px)" fetchpriority="high">' . "\n";
-            echo '<link rel="preload" as="image" href="' . esc_url(er_webp_url($img['desktop'])) . '" media="(min-width: 769px)" fetchpriority="high">' . "\n";
+            echo '<link rel="preload" as="image" href="' . esc_url(er_webp_url($img['mobile'])) . '" media="(max-width: 781px)" fetchpriority="high">' . "\n";
+            echo '<link rel="preload" as="image" href="' . esc_url(er_webp_url($img['desktop'])) . '" media="(min-width: 782px)" fetchpriority="high">' . "\n";
         } else {
             // For priority-high Images, use single URL (already in content)
             echo '<link rel="preload" as="image" href="' . esc_url(er_webp_url($img['url'])) . '" fetchpriority="high">' . "\n";
@@ -670,7 +670,7 @@ add_action('wp_footer', function () {
 		#cookie-notice button:not(#cookie-close) {position: relative; font-weight: var(--er-fw-normal); color: var(--color-8); background: var(--color-4); border-radius: 5px; padding: 8px; margin-top: 15px; width: 48%; cursor: pointer; border: none; margin-left: 2%; display: inline-block; overflow: hidden;}
 		#cookie-notice button:not(#cookie-close):first-child {margin-left: 0;}
 		#cookie-accept:hover, #cookie-reject:hover {background: var(--color-3) !important;}
-		@media (max-width: 480px) {#cookie-notice {max-width: 100%; bottom: 0; left: 0; border-radius: 0;} #cookie-notice button:not(#cookie-close) {font-size: var(--er-fs-sm); padding: 8px 5px;}}
+		@media (max-width: 479px) {#cookie-notice {max-width: 100%; bottom: 0; left: 0; border-radius: 0;} #cookie-notice button:not(#cookie-close) {font-size: var(--er-fs-sm); padding: 8px 5px;}}
 	</style>
 
 	<script>
@@ -705,9 +705,9 @@ add_action('wp_footer', function () {
 
 	<style>
 		/* SITE ESSENTIALS STYLES (3/3): back-to-top button */
-		.er-back-to-top {position: fixed; bottom: 25px; right: 25px; z-index: 999; width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; background: var(--color-3); border-radius: 50%; box-shadow: 0 0 10px rgba(0,0,0,.2); color: var(--color-8); opacity: 0; visibility: hidden; transition: opacity 0.3s ease, visibility 0.3s ease, transform 0.2s ease;}
+		/* The round button's look and place in the row: Eric Companion CSS, B7a. Here: hidden until scrolled. */
+		.er-back-to-top {color: var(--color-8); opacity: 0; visibility: hidden; transition: opacity 0.3s ease, visibility 0.3s ease, transform 0.2s ease;}
 		.er-back-to-top.er-show {opacity: 1; visibility: visible;}
-		.er-back-to-top:hover {transform: scale(1.1);}
 		.er-back-to-top svg {display: block; fill: var(--color-8);} /* fill pinned directly: the button is an <a>, so currentColor would inherit the theme's link/hover colors */
 	</style>
 

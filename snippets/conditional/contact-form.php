@@ -66,7 +66,7 @@ add_action( 'wp_footer', function () {
             color: var(--color-8);
             padding: 10px 20px;
             border: none;
-            border-radius: 5px;
+            border-radius: var(--er-radius-sm);
             font-size: var(--er-fs-md);
             cursor: pointer;
             width: 125px;

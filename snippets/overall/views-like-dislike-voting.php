@@ -36,21 +36,11 @@ function er_voting_styles() {
     if ($done) return '';
     $done = true;
     return er_stat_tile_styles() . '<style>
-        button.er-stat-line {line-height: 1.3; text-align: left; cursor: pointer; border-color: var(--color-1); transition: transform 0.2s ease, background 0.2s ease, border-color 0.2s ease;}
+        button.er-stat-line {line-height: var(--er-lh-tight); text-align: left; cursor: pointer; border-color: var(--color-1); transition: transform 0.2s ease, background 0.2s ease, border-color 0.2s ease;}
         button.er-stat-line:hover:not(:disabled), button.er-stat-line:focus-visible {background: var(--er-card-bg-hover); border-color: var(--color-2);}
         @media (prefers-reduced-motion: no-preference) {button.er-stat-line:hover:not(:disabled), button.er-stat-line:focus-visible {transform: scale(1.05);}}
         button.er-stat-line:disabled {cursor: default;}
         button.er-stat-line:focus-visible {outline: none;}
-        .visually-hidden {
-            position: absolute !important;
-            width: 1px;
-            height: 1px;
-            padding: 0;
-            overflow: hidden;
-            clip: rect(0 0 0 0);
-            white-space: nowrap;
-            border: 0;
-        }
     </style>';
 }
 
@@ -106,7 +96,7 @@ function er_custom_like_dislike_shortcode() {
     return er_voting_styles()
          . $tile('like', 'Like')
          . $tile('dislike', 'Dislike')
-         . '<span id="vote-feedback-' . $post_id . '" class="visually-hidden" aria-live="assertive"></span>';
+         . '<span id="vote-feedback-' . $post_id . '" class="screen-reader-text" aria-live="assertive"></span>';
 }
 add_shortcode('like_dislike_buttons', 'er_custom_like_dislike_shortcode');
 
@@ -186,9 +176,9 @@ function er_stat_tile_styles() {
            one row still match each other). Label and foot take a full line each;
            value and unit share one line, on the text baseline. If the unit does
            not fit next to the value, it wraps below it. */
-        .er-stat-line {flex: 0 1 auto; width: var(--disc-size, 185px); aspect-ratio: auto; display: flex; flex-flow: row wrap; align-content: center; align-items: baseline; column-gap: 0.35em; min-width: 0; box-sizing: border-box; padding: 14px 16px; background: var(--er-card-bg); border: var(--er-card-border); border-radius: var(--er-card-radius); color: var(--color-3); line-height: 1.3;} /* the card look, light + dark: theme tokens (style.css) */
+        .er-stat-line {flex: 0 1 auto; width: var(--disc-size, 185px); aspect-ratio: auto; display: flex; flex-flow: row wrap; align-content: center; align-items: baseline; column-gap: 0.35em; min-width: 0; box-sizing: border-box; padding: 14px 16px; background: var(--er-card-bg); border: var(--er-card-border); border-radius: var(--er-card-radius); color: var(--color-3); line-height: var(--er-lh-tight);} /* the card look, light + dark: theme tokens (style.css) */
         /* Phones: The three share the full width side by side, a bit more compact */
-        @media (max-width: 600px) {
+        @media (max-width: 599px) {
             p:has(> .er-stat-line) {width: auto; gap: 10px;}
             .er-stat-line {flex: 1 1 0; width: auto; padding: 10px; align-content: flex-start;}
             .er-stat-line .er-stat-label {font-size: var(--er-fs-sm);}
