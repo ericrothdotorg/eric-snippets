@@ -422,9 +422,9 @@ add_action( 'wp_head', function () {
     <style>
 		/* Base Styles (.screen-reader-text comes from WordPress core) */
 		.display-posts-listing {cursor: pointer;}
-		.display-posts-listing .listing-item, .display-posts-faqs .listing-item {clear: both; overflow: hidden; background: var(--color-8); border: 1px solid var(--color-5); border-radius: 25px;}
+		.display-posts-listing .listing-item, .display-posts-faqs .listing-item {clear: both; overflow: hidden; background: var(--er-card-bg); border: var(--er-card-border); border-radius: var(--er-card-radius);} /* the card look, light + dark: theme tokens (style.css) */
 		.display-posts-listing:not(.grid) .listing-item {display: flex; flex-direction: column;}
-		.display-posts-listing .listing-item:hover, .display-posts-faqs .listing-item:hover {background: var(--color-7);}
+		.display-posts-listing .listing-item:hover, .display-posts-faqs .listing-item:hover {background: var(--er-card-bg-hover);}
 		.display-posts-listing img {aspect-ratio: 16/9; transition: transform 0.3s ease;}
 		.display-posts-listing:not(.grid) img {display: block; width: 100%; object-fit: cover;}
 		.display-posts-listing img:hover {transform: scale(1.05);}
@@ -460,7 +460,6 @@ add_action( 'wp_head', function () {
 		.display-posts-faqs .image img {display: block; width: 100%; height: auto; border-radius: 13px;}
 		.display-posts-faqs .title, .display-posts-faqs .excerpt {text-align: left;}
 		@container (width < 450px) {.display-posts-faqs .listing-item {grid-template-columns: minmax(0, 1fr); padding: 0;} .display-posts-faqs .image {grid-row: auto;} .display-posts-faqs .image img {border-radius: 0;} .display-posts-faqs .title, .display-posts-faqs .excerpt {padding: 0 12px;} .display-posts-faqs .title {padding-top: 10px;} .display-posts-faqs .excerpt {padding-bottom: 12px;}}
-		.details-accordion[open]:has(.display-posts-faqs) {padding-bottom: 2rem;}
 		
 		/* Trending Layout */
 		.display-posts-trending {display: flex; flex-wrap: wrap; gap: 20px;}
@@ -490,10 +489,7 @@ add_action( 'wp_head', function () {
 		.display-taxonomies .term-count {font-style: italic;} /* weight + colour inherited (light/dark) */
 		
 		/* Dark Mode */
-		body.dark-mode .display-posts-listing .listing-item, body.dark-mode .display-posts-faqs .listing-item {background: var(--color-10); border-color: var(--color-4);}
-    	body.dark-mode .display-posts-listing .listing-item:hover, body.dark-mode .display-posts-faqs .listing-item:hover {background: var(--color-6);}
-		body.dark-mode .display-posts-listing.grid#small-version .listing-item {background: var(--color-10); border: 1px solid var(--color-10);}
-    	body.dark-mode .display-posts-listing.grid#small-version .listing-item:hover {background: var(--color-6);}
+		body.dark-mode .display-posts-listing.grid#small-version .listing-item {border-color: var(--er-card-bg);} /* small cards: no visible border in dark mode */
 		body.dark-mode .display-posts-trending .listing-item {background: none; border: none;}
     </style>
     <?php
