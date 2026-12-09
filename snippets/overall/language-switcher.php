@@ -57,7 +57,6 @@ add_action('wp_footer', function () {
 		transition: transform 0.2s ease;
 	}
 	#er-lang-toggle:hover {transform: scale(1.1);}
-	#er-lang-toggle:focus-visible {outline: var(--a11y-focus-width) solid var(--a11y-focus-color); outline-offset: var(--a11y-focus-offset);}
 
 	#er-lang-panel {
 		display: none;
