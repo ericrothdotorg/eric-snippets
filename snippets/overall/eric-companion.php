@@ -64,14 +64,13 @@ function er_companion_texts() {
 		'linkedTo'     => 'Linked to',			// this entry links to the card's entry
 		'linkedFrom'   => 'Linked from',		// the card's entry links to this entry
 		'linkedBoth'   => 'Linked to / from',	// both
-		// Index in Site Overview [er_index] (5d): filter pills, card line, label, tooltip
+		// Index in Site Overview [er_index] (5d): filter pills, card line (by pill), tooltip
 		'ixAll'        => 'All',
-		'ixPublished'  => 'Published',
-		'ixPlanned'    => 'Planned',
+		'ixLinked'     => 'Linked',			// published, at least one connection (1g)
 		'ixStandalone' => 'Standalone',		// published, no connection (1g) yet
 		'ixCount'      => '%d published',
-		'ixCountPlan'  => '%d planned',
-		'ixPlanTag'    => 'planned',
+		'ixCountLinked'=> '%d linked',
+		'ixCountSolo'  => '%d standalone',
 		'ixLinks'      => '%d entries linked to or from this one',	// tooltip on the number
 		'ixColTitle'   => 'Entry',			// column titles in an open card
 		'ixColLinks'   => 'Linked',		// column title above the numbers (linked to or from, see ixLinks)
@@ -118,7 +117,7 @@ function er_companion_links() {
 		),
 		// Pages whose links are not connections, because they list everything (1g)
 		'notConnections' => array( '/this-site/site-overview/' ),
-		// The private page with my notes: planned entries for the index (5d), colours (5f) - its slug
+		// The private page with my notes: planned entries (to-do list, 5e), colours (5f) - its slug
 		'siteNotes'      => 'site-notes',
 		// Share row below an entry, in this order: label => [ address ({url}, {title}), icon ]
 		'share'       => array(
@@ -1495,8 +1494,9 @@ function er_load_more_handler() {
 // ---- 5d. [er_index] — the index in Site Overview: every entry of one type by topic ----
 // [er_index post_type="my-interests"] (post, page, my-interests, my-quotes, my-traits): one card per
 // topic, closed until tapped, listing its published entries (links, with their number of connections
-// from 1g, under the column titles 'ixColTitle' / 'ixColLinks') and its planned ones (from Site Notes,
-// greyed). Above: the pills All / Published / Planned / Standalone (published, no connection yet).
+// from 1g, under the column titles 'ixColTitle' / 'ixColLinks'). Planned entries are not shown.
+// Above: the pills All / Linked / Standalone (published, no connection yet). Cards stay closed under
+// every pill; a pill hides the cards without such entries and sets each card's line to its count.
 // The text above the pills is in the page itself (editor). Entries without a topic are left out.
 // Light page: a card's list is not in the HTML, only its data (data-items); the script builds the list
 // when the card opens. Same entries as the collection grids (5b): German items and My Pages itself left
@@ -1504,9 +1504,9 @@ function er_load_more_handler() {
 
 // Planned entries, read from the private page Site Notes ('siteNotes' in SETTINGS): under a heading with
 // a collection's name (My Interests, My Blog, My Pages, My Quotes, My Traits, as in 'overviews'), a list,
-// one entry per item: "Title | Topic". The topic is the name shown on the site (a new name gets a card
-// of its own). Everything else on that page is ignored here. Once an entry with the same title is
-// published, its item is ignored and the to-do list on Site Notes says so (5e). Returns type => [ "Title | Topic", … ]
+// one entry per item: "Title | Topic". Used on Site Notes only: topic links (below) and the to-do list,
+// which says when an entry with the same title is published (5e). Everything else on that page is
+// ignored here. Returns type => [ "Title | Topic", … ]
 function er_index_planned() {
 	static $plan = null;
 	if ( null !== $plan ) {
@@ -1579,7 +1579,7 @@ add_filter( 'the_content', function ( $content ) {
 	}, $content );
 }, 20 );
 
-// A title as compared with the planned list: no case, straight quotes, plain dashes, single spaces
+// A title as compared with the planned list (5e) and the topic names: no case, straight quotes, plain dashes, single spaces
 function er_index_key( $title ) {
 	$title = html_entity_decode( (string) $title, ENT_QUOTES, 'UTF-8' );
 	$title = str_replace( array( '’', '‘', '“', '”', '–', '—' ), array( "'", "'", '"', '"', '-', '-' ), $title );
@@ -1618,25 +1618,13 @@ add_shortcode( 'er_index', function ( $atts ) {
 		'no_found_rows'  => true,
 		'post__not_in'   => 'page' === $post_type ? array_merge( er_uncounted_ids(), array( er_things_hub_id() ) ) : er_uncounted_ids(), // as 5b
 	) );
-	$cards = array(); // topic name => [ [ title, url or '', connections or -1 for planned ], … ]
-	$names = array(); // published titles, to drop planned ones that exist by now
+	$cards = array(); // topic name => [ [ title, url, connections ], … ]
 	foreach ( $posts as $p ) {
 		$title = get_the_title( $p );
-		$names[ er_index_key( $title ) ] = true;
 		$links = count( array_intersect_key( array_flip( array_unique( array_merge( er_links_to( $p->ID ), er_links_from( $p->ID ) ) ) ), $live ) );
 		$terms = get_the_terms( $p, $taxonomy );
 		foreach ( ( $terms && ! is_wp_error( $terms ) ) ? wp_list_pluck( $terms, 'name' ) : array() as $topic ) { // no topic: left out
 			$cards[ html_entity_decode( $topic ) ][] = array( $title, get_permalink( $p ), $links );
-		}
-	}
-	// Planned entries (SETTINGS)
-	foreach ( er_index_planned()[ $post_type ] ?? array() as $line ) {
-		$parts = array_map( 'trim', explode( '|', $line, 2 ) );
-		if ( '' === $parts[0] || isset( $names[ er_index_key( $parts[0] ) ] ) ) {
-			continue; // published by now (the to-do list on Site Notes lists these lines, 5e)
-		}
-		if ( ! empty( $parts[1] ) ) {
-			$cards[ $parts[1] ][] = array( $parts[0], '', -1 );
 		}
 	}
 	if ( ! $cards ) {
@@ -1644,38 +1632,31 @@ add_shortcode( 'er_index', function ( $atts ) {
 	}
 	uksort( $cards, 'strnatcasecmp' );
 
-	$sum = array( 'pub' => 0, 'plan' => 0, 'solo' => 0 );
+	$sum = array( 'pub' => 0, 'solo' => 0 ); // linked = pub - solo
 	$html = '';
 	foreach ( $cards as $topic => $items ) {
 		usort( $items, function ( $a, $b ) { return strnatcasecmp( $a[0], $b[0] ); } );
-		$n_pub = $n_plan = $n_solo = 0;
-		$data  = array(); // [ title, address, connections ]; planned: [ title, '', -1 ]
+		$n_solo = 0;
+		$data   = array(); // [ title, address, connections ]
 		foreach ( $items as $it ) {
-			if ( -1 === $it[2] ) {
-				$n_plan++;
-			} else {
-				$n_pub++;
-				$n_solo += $it[2] ? 0 : 1;
-			}
-			$data[] = array( html_entity_decode( $it[0], ENT_QUOTES, 'UTF-8' ), $it[1], (int) $it[2] );
+			$n_solo += $it[2] ? 0 : 1;
+			$data[]  = array( html_entity_decode( $it[0], ENT_QUOTES, 'UTF-8' ), $it[1], (int) $it[2] );
 		}
-		$sum['pub']  += $n_pub;
-		$sum['plan'] += $n_plan;
+		$sum['pub']  += count( $items );
 		$sum['solo'] += $n_solo;
-		$html .= '<details class="er-ix-card card-highlight" data-pub="' . $n_pub . '" data-plan="' . $n_plan . '" data-solo="' . $n_solo . '" data-items="' . esc_attr( wp_json_encode( $data ) ) . '">'
+		$html .= '<details class="er-ix-card card-highlight" data-all="' . count( $items ) . '" data-linked="' . ( count( $items ) - $n_solo ) . '" data-solo="' . $n_solo . '" data-items="' . esc_attr( wp_json_encode( $data ) ) . '">'
 			. '<summary><span class="er-ix-topic">' . esc_html( $topic ) . '</span>'
-			. '<span class="er-ix-meta">' . esc_html( sprintf( $t['ixCount'], $n_pub ) . ( $n_plan ? ' · ' . sprintf( $t['ixCountPlan'], $n_plan ) : '' ) ) . '</span></summary></details>';
+			. '<span class="er-ix-meta">' . esc_html( sprintf( $t['ixCount'], count( $items ) ) ) . '</span></summary></details>';
 	}
 
 	$pill = function ( $show, $label, $n, $on = false ) {
 		return '<button type="button" class="er-filter-tab' . ( $on ? ' er-active' : '' ) . '" data-show="' . $show . '" aria-pressed="' . ( $on ? 'true' : 'false' ) . '">'
 			. esc_html( $label ) . ' <span>(' . (int) $n . ')</span></button>';
 	};
-	$out = '<div class="er-ix" data-show="all" data-tag="' . esc_attr( $t['ixPlanTag'] ) . '" data-links="' . esc_attr( $t['ixLinks'] ) . '" data-col-title="' . esc_attr( $t['ixColTitle'] ) . '" data-col-links="' . esc_attr( $t['ixColLinks'] ) . '">';
+	$out = '<div class="er-ix" data-show="all" data-count="' . esc_attr( wp_json_encode( array( 'all' => $t['ixCount'], 'linked' => $t['ixCountLinked'], 'solo' => $t['ixCountSolo'] ) ) ) . '" data-links="' . esc_attr( $t['ixLinks'] ) . '" data-col-title="' . esc_attr( $t['ixColTitle'] ) . '" data-col-links="' . esc_attr( $t['ixColLinks'] ) . '">';
 	$out .= '<div class="er-archive-filter er-ix-filter">'
-		. $pill( 'all', $t['ixAll'], $sum['pub'] + $sum['plan'], true )
-		. $pill( 'pub', $t['ixPublished'], $sum['pub'] )
-		. ( $sum['plan'] ? $pill( 'plan', $t['ixPlanned'], $sum['plan'] ) : '' )
+		. $pill( 'all', $t['ixAll'], $sum['pub'], true )
+		. ( $sum['pub'] - $sum['solo'] ? $pill( 'linked', $t['ixLinked'], $sum['pub'] - $sum['solo'] ) : '' )
 		. ( $sum['solo'] ? $pill( 'solo', $t['ixStandalone'], $sum['solo'] ) : '' )
 		. '</div><div class="er-ix-grid">' . $html . '</div></div>';
 
@@ -1685,7 +1666,7 @@ add_shortcode( 'er_index', function ( $atts ) {
 
 // The index script, in the footer (not in the content: the content filters turn its && into &#038;&#038;).
 // Builds a card's list when it opens; the pills show one kind of entry (cards without any are hidden,
-// the others open; All: all closed again). The pills share the filter-tab look, so 9e saves open
+// all cards closed, each card's line shows its count for the pill). The pills share the filter-tab look, so 9e saves open
 // accordions on mousedown: cleared here, no page change follows.
 add_action( 'wp_footer', function () {
 	if ( empty( $GLOBALS['er_index_js'] ) ) {
@@ -1698,16 +1679,10 @@ add_action( 'wp_footer', function () {
 		if (card.querySelector('ul')) return; // built already
 		var ix = card.closest('.er-ix'), ul = document.createElement('ul');
 		JSON.parse(card.getAttribute('data-items')).forEach(function (it) {
-			var li = document.createElement('li'), a, n;
-			if (it[2] < 0) {
-				li.className = 'is-plan';
-				a = document.createElement('span'); a.textContent = it[0];
-				n = document.createElement('em'); n.textContent = ix.getAttribute('data-tag');
-			} else {
-				li.className = it[2] ? 'is-pub' : 'is-pub is-solo';
-				a = document.createElement('a'); a.href = it[1]; a.textContent = it[0];
-				n = document.createElement('i'); n.textContent = it[2]; n.title = ix.getAttribute('data-links').replace('%d', it[2]);
-			}
+			var li = document.createElement('li'), a = document.createElement('a'), n = document.createElement('i');
+			if (!it[2]) li.className = 'is-solo';
+			a.href = it[1]; a.textContent = it[0];
+			n.textContent = it[2]; n.title = ix.getAttribute('data-links').replace('%d', it[2]);
 			li.append(a, n); ul.append(li);
 		});
 		var head = document.createElement('div'), l = document.createElement('span'), r = document.createElement('span');
@@ -1726,11 +1701,12 @@ add_action( 'wp_footer', function () {
 		var ix = b.closest('.er-ix'), s = b.getAttribute('data-show');
 		ix.setAttribute('data-show', s);
 		ix.querySelectorAll('.er-ix-filter [data-show]').forEach(function (x) { var on = x === b; x.classList.toggle('er-active', on); x.setAttribute('aria-pressed', String(on)); });
+		var count = JSON.parse(ix.getAttribute('data-count'));
 		ix.querySelectorAll('.er-ix-card').forEach(function (c) {
-			var any = s === 'all' || +c.getAttribute('data-' + s) > 0;
-			c.hidden = !any;
-			if (any && s !== 'all') build(c);
-			c.open = s !== 'all' && any;
+			var n = +c.getAttribute('data-' + s);
+			c.hidden = !n;
+			c.open = false;
+			c.querySelector('.er-ix-meta').textContent = count[s].replace('%d', n);
 		});
 	});
 })();
@@ -1907,14 +1883,22 @@ add_shortcode( 'er_notes_todo', function () {
 // ---- 5f. [er_palette] — the site's colours, for the private page Site Notes ----
 // Values read from the theme at the moment of viewing, so they never go out of date: the colour
 // variables of style.css (:root; "Dark" = the value on dark backgrounds where the dark-context block
-// changes it), palette names (var(--wp--preset--color--…)) resolved via theme.json. Notes per colour
-// between the tags, one per line, "variable | note" - they stay in the page:
+// changes it), palette names (var(--wp--preset--color--…)) resolved via theme.json. Contrast (WCAG),
+// worked out for every colour: "On light" = the light value on --color-7 (light page background),
+// "On dark" = the dark value (or the light one, if unchanged) on --color-10 (dark card background);
+// AAA 7:1, AA 4.5:1 (text), AA large 3:1 (large text, icons, borders). Note = the variable's comment
+// on its line in style.css (a leading hex value left out): style.css is the one place to write them.
 // [er_palette]
-// color-1 | Link on light BG, Button, Focus Outline …
-// [/er_palette]
-add_shortcode( 'er_palette', function ( $atts, $content = '' ) {
+add_shortcode( 'er_palette', function () {
 	$file = get_stylesheet_directory() . '/style.css';
 	$css  = is_readable( $file ) ? (string) file_get_contents( $file ) : '';
+	$notes = array(); // variable => its comment on the same line (the first one: :root)
+	preg_match_all( '#--((?:color|er)-[\w-]+)\s*:[^;{}]*;[ \t]*/\*(.*?)\*/#', $css, $found, PREG_SET_ORDER );
+	foreach ( $found as $f ) {
+		if ( ! isset( $notes[ $f[1] ] ) ) {
+			$notes[ $f[1] ] = trim( preg_replace( '/^#[0-9a-f]{3,8}\s*/i', '', trim( $f[2] ) ) );
+		}
+	}
 	$css  = preg_replace( '#/\*.*?\*/#s', '', $css ); // comments may hold { } or example values
 	$root = $dark = array();
 	foreach ( preg_match_all( '/([^{}]+)\{([^{}]*)\}/', $css, $blocks, PREG_SET_ORDER ) ? $blocks : array() as $block ) {
@@ -1940,13 +1924,48 @@ add_shortcode( 'er_palette', function ( $atts, $content = '' ) {
 		}
 		return $value;
 	};
-	$notes = array();
-	foreach ( preg_split( '/\R/', wp_strip_all_tags( str_replace( array( '<br />', '<br>', '</p>' ), "\n", (string) $content ) ) ) as $line ) {
-		$parts = array_map( 'trim', explode( '|', $line, 2 ) );
-		if ( isset( $parts[1] ) ) {
-			$notes[ preg_replace( '/^(var\()?--|\)$/', '', $parts[0] ) ] = $parts[1];
+	// A colour as [ r, g, b, alpha ] (0–255, alpha 0–1), or null
+	$rgb = function ( $c ) {
+		$c = strtolower( trim( $c ) );
+		if ( preg_match( '/^#([0-9a-f]{3,8})$/', $c, $m ) ) {
+			$h = $m[1];
+			if ( strlen( $h ) <= 4 ) {
+				$h = preg_replace( '/(.)/', '$1$1', $h );
+			}
+			return array( hexdec( substr( $h, 0, 2 ) ), hexdec( substr( $h, 2, 2 ) ), hexdec( substr( $h, 4, 2 ) ), 8 === strlen( $h ) ? hexdec( substr( $h, 6, 2 ) ) / 255 : 1 );
 		}
-	}
+		if ( preg_match( '/^rgba?\(\s*([\d.]+)[\s,]+([\d.]+)[\s,]+([\d.]+)(?:[\s,\/]+([\d.]+)(%?))?/', $c, $m ) ) {
+			$a = isset( $m[4] ) && '' !== $m[4] ? (float) $m[4] / ( empty( $m[5] ) ? 1 : 100 ) : 1;
+			return array( (float) $m[1], (float) $m[2], (float) $m[3], $a );
+		}
+		return null;
+	};
+	// Contrast of a colour on a background (a see-through colour is first laid over the background)
+	$contrast = function ( $fg, $bg ) use ( $rgb ) {
+		$f = $rgb( $fg );
+		$b = $rgb( $bg );
+		if ( ! $f || ! $b ) {
+			return '';
+		}
+		$lum = function ( $c ) {
+			$l = array();
+			for ( $i = 0; $i < 3; $i++ ) {
+				$v     = $c[ $i ] / 255;
+				$l[]   = $v <= 0.04045 ? $v / 12.92 : pow( ( $v + 0.055 ) / 1.055, 2.4 );
+			}
+			return 0.2126 * $l[0] + 0.7152 * $l[1] + 0.0722 * $l[2];
+		};
+		for ( $i = 0; $i < 3; $i++ ) {
+			$f[ $i ] = $f[ $i ] * $f[3] + $b[ $i ] * ( 1 - $f[3] );
+		}
+		$l1 = $lum( $f );
+		$l2 = $lum( $b );
+		$r  = ( max( $l1, $l2 ) + 0.05 ) / ( min( $l1, $l2 ) + 0.05 );
+		$r  = floor( $r * 10 ) / 10; // rounded down: 4.49 never shows as 4.5
+		return sprintf( '%.1f:1', $r ) . ( $r >= 7 ? ' AAA' : ( $r >= 4.5 ? ' AA' : ( $r >= 3 ? ' AA large' : '' ) ) );
+	};
+	$bg_light = isset( $root['color-7'] ) ? $resolve( $root['color-7'] ) : '';
+	$bg_dark  = isset( $root['color-10'] ) ? $resolve( $root['color-10'] ) : '';
 	$rows = '';
 	foreach ( $root as $name => $value ) {
 		$light = $resolve( $value );
@@ -1955,9 +1974,11 @@ add_shortcode( 'er_palette', function ( $atts, $content = '' ) {
 		}
 		$on_dark = isset( $dark[ $name ] ) ? $resolve( $dark[ $name ] ) : '';
 		$chip    = function ( $c ) { return '<span class="er-palette-chip" style="background:' . esc_attr( $c ) . '"></span>' . esc_html( $c ); };
-		$rows   .= '<tr><td><code>var(--' . esc_html( $name ) . ')</code></td><td>' . $chip( $light ) . '</td><td>' . ( $on_dark ? $chip( $on_dark ) : '' ) . '</td><td>' . esc_html( $notes[ $name ] ?? '' ) . '</td></tr>';
+		$rows   .= '<tr><td><code>var(--' . esc_html( $name ) . ')</code></td><td>' . $chip( $light ) . '</td><td>' . ( $on_dark ? $chip( $on_dark ) : '' ) . '</td>'
+			. '<td>' . esc_html( $contrast( $light, $bg_light ) ) . '</td><td>' . esc_html( $contrast( $on_dark ? $on_dark : $light, $bg_dark ) ) . '</td>'
+			. '<td>' . esc_html( $notes[ $name ] ?? '' ) . '</td></tr>';
 	}
-	return $rows ? '<figure class="wp-block-table er-palette"><table><thead><tr><th>Variable</th><th>Light</th><th>Dark</th><th>Note</th></tr></thead><tbody>' . $rows . '</tbody></table></figure>' : '';
+	return $rows ? '<figure class="wp-block-table er-palette"><table><thead><tr><th>Variable</th><th>Light</th><th>Dark</th><th>On light</th><th>On dark</th><th>Note</th></tr></thead><tbody>' . $rows . '</tbody></table></figure>' : '';
 } );
 
 // ======================================

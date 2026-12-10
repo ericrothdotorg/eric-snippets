@@ -480,12 +480,12 @@ body.dark-mode .er-ix-cols {border-color: var(--color-4);}
 .er-ix-card li > :first-child {flex: 1; min-width: 0;}
 .er-ix-card li i {font-style: normal; min-width: 2ch; text-align: right;} /* the number of links, a plain figure under "Linked" */
 .er-ix-card li.is-solo i {color: var(--color-9);}
-.er-ix-card li.is-plan span {color: var(--color-9); font-style: italic;}
-.er-ix-card li.is-plan em {font-style: normal; font-size: var(--er-fs-xs); color: #8a5a00; background: #fff3c4; padding: 0 8px; border-radius: 100px;} /* No var Color: the yellow of the Excel's planned rows */
-.er-ix[data-show="pub"] li.is-plan, .er-ix[data-show="plan"] li.is-pub, .er-ix[data-show="solo"] li:not(.is-solo) {display: none;}
+.er-ix[data-show="linked"] li.is-solo, .er-ix[data-show="solo"] li:not(.is-solo) {display: none;}
 
 /* ---- Colours on the private page Site Notes [er_palette] (Eric Companion PHP 5f): a chip before each value ---- */
 .er-palette td {vertical-align: middle;}
+.er-palette td:not(:last-child) {white-space: nowrap;} /* chip + value and the ratios on one line; the note wraps */
+.er-palette td:last-child {width: 100%;}
 .er-palette-chip {display: inline-block; width: 1.4em; height: 1.4em; margin-right: 0.6em; vertical-align: middle; border: 1px solid var(--color-5); border-radius: var(--er-radius-sm);}
 
 /* ---- Post footer: share row + prev/next (emitted by [er_post_footer], single only).
