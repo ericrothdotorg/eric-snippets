@@ -76,8 +76,11 @@ function er_companion_texts() {
 		'ixColLinks'   => 'Linked',		// column title above the numbers (linked to or from, see ixLinks)
 		// To-do list on the private page Site Notes [er_notes_todo] (5e)
 		'todoNone'     => 'Nothing to do.',
-		'todoPlanned'  => 'Published, delete its line below: %s',		// one title
-		'todoPlannedN' => 'Published, delete their lines below: %s',	// more than one
+		'todoPlanned'  => 'Published, delete its row below: %s',		// one title
+		'todoPlannedN' => 'Published, delete their rows below: %s',	// more than one
+		// Planned entries block on Site Notes (er/planned, 5d)
+		'planNone'     => 'Nothing planned yet.',
+		'planNoTopic'  => 'no topic',				// a row whose topic is not picked or was deleted
 		'todoMoved'    => 'In %1$s, the link to %2$s should be %3$s (the old address does not count as a connection).',
 		'todoCard'     => 'In %1$s, the card of %2$s shows nothing (%3$s).',
 		'todoCardDraft'=> 'not published',
@@ -1502,11 +1505,12 @@ function er_load_more_handler() {
 // when the card opens. Same entries as the collection grids (5b): German items and My Pages itself left
 // out. An entry in two topics shows in both. Texts: SETTINGS (ix…). Look: Eric Companion CSS ("Index").
 
-// Planned entries, read from the private page Site Notes ('siteNotes' in SETTINGS): under a heading with
-// a collection's name (My Interests, My Blog, My Pages, My Quotes, My Traits, as in 'overviews'), a list,
-// one entry per item: "Title | Topic". Used on Site Notes only: topic links (below) and the to-do list,
-// which says when an entry with the same title is published (5e). Everything else on that page is
-// ignored here. Returns type => [ "Title | Topic", … ]
+// Planned entries: the block "Planned entries" (er/planned) on the private page Site Notes ('siteNotes'
+// in SETTINGS), one per collection (its taxonomy: the block's setting). Each row: a name and a topic,
+// picked from the existing topics and kept by its id, so a renamed or moved topic follows by itself.
+// Editor and site show the same list: "Name | Topic", sorted by topic, then name, the topic linked.
+// A new topic is added in the dashboard first, then picked. Used for the to-do list (5e), which says
+// when an entry with the same name is published. Returns type => [ "Name | Topic", … ]
 function er_index_planned() {
 	static $plan = null;
 	if ( null !== $plan ) {
@@ -1522,64 +1526,161 @@ function er_index_planned() {
 	if ( ! $page ) {
 		return $plan;
 	}
-	$labels = array(); // "my interests" => my-interests …
-	foreach ( er_companion_links()['overviews'] as $taxonomy => $overview ) {
-		$type = array_search( $taxonomy, er_taxonomy_map(), true );
-		if ( $type ) {
-			$labels[ er_index_key( $overview[1] ) ] = $type;
-		}
-	}
-	$type = null;
-	preg_match_all( '/<h[1-6][^>]*>(.*?)<\/h[1-6]>|<li[^>]*>(.*?)<\/li>/is', $page[0]->post_content, $hits, PREG_SET_ORDER );
-	foreach ( $hits as $hit ) {
-		if ( isset( $hit[1] ) && '' !== $hit[1] ) {
-			$type = $labels[ er_index_key( wp_strip_all_tags( $hit[1] ) ) ] ?? null; // any other heading ends the list
-			continue;
-		}
-		$line = html_entity_decode( wp_strip_all_tags( $hit[2] ?? '' ), ENT_QUOTES, 'UTF-8' );
-		if ( $type && false !== strpos( $line, '|' ) ) {
-			$plan[ $type ][] = $line;
-		}
-	}
-	return $plan;
-}
-// On the page Site Notes itself, the topic of each planned entry links to that topic's page (on display
-// only: the page's text stays "Title | Topic"). A topic that does not exist yet stays plain text.
-add_filter( 'the_content', function ( $content ) {
-	if ( ! is_page( er_companion_links()['siteNotes'] ) ) {
-		return $content;
-	}
-	$labels = array(); // "my interests" => topics …
-	foreach ( er_companion_links()['overviews'] as $taxonomy => $overview ) {
-		$labels[ er_index_key( $overview[1] ) ] = $taxonomy;
-	}
-	$taxonomy = null;
-	$terms    = array(); // taxonomy => [ key of the name => link ]
-	return preg_replace_callback( '/<h[1-6][^>]*>(.*?)<\/h[1-6]>|<li([^>]*)>([^<]*\|[^<]*)<\/li>/is', function ( $m ) use ( $labels, &$taxonomy, &$terms ) {
-		if ( '' !== $m[1] ) {
-			$taxonomy = $labels[ er_index_key( wp_strip_all_tags( $m[1] ) ) ] ?? null; // any other heading ends the list
-			return $m[0];
-		}
-		if ( ! $taxonomy ) {
-			return $m[0];
-		}
-		if ( ! isset( $terms[ $taxonomy ] ) ) {
-			$terms[ $taxonomy ] = array();
-			foreach ( get_terms( array( 'taxonomy' => $taxonomy, 'hide_empty' => false ) ) as $term ) {
-				$terms[ $taxonomy ][ er_index_key( $term->name ) ] = get_term_link( $term );
+	$types = array_flip( er_taxonomy_map() ); // category => post …
+	$walk  = function ( $blocks ) use ( &$walk, &$plan, $types ) {
+		foreach ( $blocks as $block ) {
+			if ( 'er/planned' === $block['blockName'] ) {
+				$type = $types[ $block['attrs']['taxonomy'] ?? '' ] ?? null;
+				foreach ( $type ? er_planned_rows( $block['attrs'] ) : array() as $row ) {
+					$plan[ $type ][] = $row['title'] . ' | ' . $row['topic'];
+				}
+			}
+			if ( ! empty( $block['innerBlocks'] ) ) {
+				$walk( $block['innerBlocks'] );
 			}
 		}
-		$pos   = strrpos( $m[3], '|' );
-		$topic = trim( substr( $m[3], $pos + 1 ) );
-		$link  = $terms[ $taxonomy ][ er_index_key( $topic ) ] ?? null;
-		if ( ! $link || is_wp_error( $link ) ) {
-			return $m[0];
-		}
-		return '<li' . $m[2] . '>' . substr( $m[3], 0, $pos + 1 ) . ' <a href="' . esc_url( $link ) . '">' . $topic . '</a></li>';
-	}, $content );
-}, 20 );
+	};
+	$walk( parse_blocks( $page[0]->post_content ) );
+	return $plan;
+}
 
-// A title as compared with the planned list (5e) and the topic names: no case, straight quotes, plain dashes, single spaces
+// The rows of one block, sorted by topic, then name: [ title, topic name ('' if none), topic link ]
+function er_planned_rows( $attrs ) {
+	$taxonomy = sanitize_key( $attrs['taxonomy'] ?? '' );
+	$rows     = array();
+	foreach ( (array) ( $attrs['items'] ?? array() ) as $item ) {
+		$title = trim( (string) ( $item['title'] ?? '' ) );
+		if ( '' === $title ) {
+			continue;
+		}
+		$term = ( $taxonomy && ! empty( $item['term'] ) ) ? get_term( (int) $item['term'], $taxonomy ) : null;
+		$link = ( $term && ! is_wp_error( $term ) ) ? get_term_link( $term ) : '';
+		$rows[] = array(
+			'title' => $title,
+			'topic' => ( $term && ! is_wp_error( $term ) ) ? html_entity_decode( $term->name, ENT_QUOTES, 'UTF-8' ) : '',
+			'link'  => is_wp_error( $link ) ? '' : $link,
+		);
+	}
+	usort( $rows, function ( $a, $b ) {
+		return ( '' === $a['topic'] ) - ( '' === $b['topic'] ) ?: strnatcasecmp( $a['topic'], $b['topic'] ) ?: strnatcasecmp( $a['title'], $b['title'] ); // no topic: last
+	} );
+	return $rows;
+}
+
+// The block: rendered by PHP on the site (and nowhere else); the editor script below shows the same list
+// and, while the block is selected, the rows to edit. Look on the site: Eric Companion CSS ("Planned").
+add_action( 'init', function () {
+	register_block_type( 'er/planned', array(
+		'api_version'     => 3,
+		'attributes'      => array(
+			'taxonomy' => array( 'type' => 'string', 'default' => '' ),
+			'items'    => array( 'type' => 'array', 'default' => array() ),
+		),
+		'supports'        => array( 'html' => false ),
+		'render_callback' => function ( $attrs ) {
+			$t    = er_companion_texts();
+			$rows = er_planned_rows( $attrs );
+			if ( ! $rows ) {
+				return '<p ' . get_block_wrapper_attributes() . '><em>' . esc_html( $t['planNone'] ) . '</em></p>';
+			}
+			$html = '';
+			foreach ( $rows as $row ) {
+				$html .= '<li>' . esc_html( $row['title'] ) . ' | '
+					. ( $row['link'] ? '<a href="' . esc_url( $row['link'] ) . '">' . esc_html( $row['topic'] ) . '</a>' : '<em class="er-planned-none">' . esc_html( $t['planNoTopic'] ) . '</em>' )
+					. '</li>';
+			}
+			return '<ul ' . get_block_wrapper_attributes( array( 'class' => 'wp-block-list two-columns-text' ) ) . '>' . $html . '</ul>';
+		},
+	) );
+} );
+
+// Editor script (no build step: plain wp.element). Collections and texts from SETTINGS.
+add_action( 'enqueue_block_editor_assets', function () {
+	$collections = array();
+	foreach ( er_companion_links()['overviews'] as $taxonomy => $overview ) {
+		$collections[] = array( 'value' => $taxonomy, 'label' => $overview[1] );
+	}
+	$t = er_companion_texts();
+	wp_register_script( 'er-planned-editor', false, array( 'wp-blocks', 'wp-element', 'wp-components', 'wp-block-editor', 'wp-data', 'wp-core-data', 'wp-html-entities' ), null, true );
+	wp_enqueue_script( 'er-planned-editor' );
+	wp_add_inline_script( 'er-planned-editor', 'window.erPlanned = ' . wp_json_encode( array(
+		'collections' => $collections,
+		'none'        => $t['planNone'],
+		'noTopic'     => $t['planNoTopic'],
+	) ) . ';' . <<<'JS'
+( function ( wp ) {
+	var el = wp.element.createElement, C = wp.components, BE = wp.blockEditor, cfg = window.erPlanned;
+	var decode = wp.htmlEntities.decodeEntities;
+	var cmp = function ( a, b ) { return a.localeCompare( b, undefined, { numeric: true, sensitivity: 'base' } ); };
+
+	wp.blocks.registerBlockType( 'er/planned', {
+		apiVersion: 3,
+		title: 'Planned entries',
+		description: 'Planned entries of one collection: a name and a topic per row.',
+		icon: 'list-view',
+		category: 'widgets',
+		attributes: { taxonomy: { type: 'string', default: '' }, items: { type: 'array', default: [] } },
+		supports: { html: false },
+		edit: function ( props ) {
+			var a = props.attributes, items = a.items || [];
+			var blockProps = BE.useBlockProps();
+			var terms = wp.data.useSelect( function ( select ) {
+				return a.taxonomy ? select( 'core' ).getEntityRecords( 'taxonomy', a.taxonomy, { per_page: -1, _fields: 'id,name,link' } ) : null;
+			}, [ a.taxonomy ] );
+			var byId = {};
+			( terms || [] ).forEach( function ( t ) { byId[ t.id ] = t; } );
+			var setItem = function ( i, key, value ) {
+				var next = items.map( function ( it, j ) { if ( j !== i ) return it; var c = Object.assign( {}, it ); c[ key ] = value; return c; } );
+				props.setAttributes( { items: next } );
+			};
+			var collection = el( C.SelectControl, {
+				label: 'Collection', value: a.taxonomy, __nextHasNoMarginBottom: true,
+				options: [ { value: '', label: '— Choose —' } ].concat( cfg.collections ),
+				onChange: function ( v ) { props.setAttributes( { taxonomy: v } ); }
+			} );
+			var sidebar = el( BE.InspectorControls, null, el( C.PanelBody, { title: 'Planned entries' }, collection ) );
+
+			if ( ! a.taxonomy ) {
+				return el( 'div', blockProps, sidebar, el( C.Placeholder, { icon: 'list-view', label: 'Planned entries' }, collection ) );
+			}
+
+			// Selected: the rows to edit, in the order entered
+			if ( props.isSelected ) {
+				var options = [ { value: 0, label: '— Topic —' } ].concat( ( terms || [] ).map( function ( t ) { return { value: t.id, label: decode( t.name ) }; } ).sort( function ( x, y ) { return cmp( x.label, y.label ); } ) );
+				return el( 'div', blockProps, sidebar,
+					items.map( function ( it, i ) {
+						return el( 'div', { key: i, style: { display: 'flex', gap: '8px', alignItems: 'center', marginBottom: '6px' } }, // editor only: styles inline
+							el( 'div', { style: { flex: 2 } }, el( C.TextControl, { value: it.title || '', placeholder: 'Name', __nextHasNoMarginBottom: true, __next40pxDefaultSize: true, onChange: function ( v ) { setItem( i, 'title', v ); } } ) ),
+							el( 'div', { style: { flex: 1 } }, el( C.SelectControl, { value: it.term || 0, options: options, __nextHasNoMarginBottom: true, __next40pxDefaultSize: true, onChange: function ( v ) { setItem( i, 'term', parseInt( v, 10 ) || 0 ); } } ) ),
+							el( C.Button, { icon: 'no-alt', label: 'Remove', onClick: function () { props.setAttributes( { items: items.filter( function ( x, j ) { return j !== i; } ) } ); } } )
+						);
+					} ),
+					el( C.Button, { variant: 'secondary', icon: 'plus', onClick: function () { props.setAttributes( { items: items.concat( [ { title: '', term: 0 } ] ) } ); } }, 'Add entry' )
+				);
+			}
+
+			// Not selected: the list as on the site
+			var rows = items.filter( function ( it ) { return ( it.title || '' ).trim(); } ).map( function ( it ) {
+				var t = byId[ it.term ];
+				return { title: it.title.trim(), topic: t ? decode( t.name ) : '', link: t ? t.link : '' };
+			} ).sort( function ( x, y ) { return ( !x.topic - !y.topic ) || cmp( x.topic, y.topic ) || cmp( x.title, y.title ); } );
+			if ( ! rows.length ) {
+				return el( 'p', blockProps, sidebar, el( 'em', null, cfg.none ) );
+			}
+			return el( 'ul', Object.assign( {}, blockProps, { className: blockProps.className + ' wp-block-list two-columns-text' } ), sidebar,
+				rows.map( function ( r, i ) {
+					return el( 'li', { key: i }, r.title + ' | ', r.link ? el( 'a', { href: r.link, onClick: function ( e ) { e.preventDefault(); } }, r.topic ) : el( 'em', { style: { color: '#c53030' } }, cfg.noTopic ) );
+				} )
+			);
+		},
+		save: function () { return null; }
+	} );
+} )( window.wp );
+JS
+	);
+} );
+
+// A title as compared with the published ones (to-do list, 5e): no case, straight quotes, plain dashes, single spaces
 function er_index_key( $title ) {
 	$title = html_entity_decode( (string) $title, ENT_QUOTES, 'UTF-8' );
 	$title = str_replace( array( '’', '‘', '“', '”', '–', '—' ), array( "'", "'", '"', '"', '-', '-' ), $title );
@@ -1727,7 +1828,7 @@ add_action( 'save_post', function ( $post_id, $post ) {
 // ---- [er_notes_todo]: what is up to me, on the private page Site Notes ----
 // Only what concerns connections (1g) and The Index; anything else broken is for the Broken Links
 // check (Custom Dashboard). Lists, each entry linked to the editor:
-//   planned lines whose entry is published by now (delete them),
+//   planned rows whose entry is published by now (delete them),
 //   links to an entry's old address (renamed or moved: often still redirected, but not a connection),
 //   cards that show nothing (their entry is not published or deleted),
 //   entries left out of The Index (no category, topic …).
@@ -1796,7 +1897,7 @@ function er_notes_todo_items() {
 		return '<a href="' . esc_url( get_edit_post_link( $id ) ) . '">' . esc_html( get_the_title( $id ) ) . '</a>';
 	};
 
-	// 1. Planned lines whose entry is published by now
+	// 1. Planned rows whose entry is published by now
 	$done = array();
 	foreach ( er_index_planned() as $type => $plan ) {
 		$names = array();
