@@ -2442,7 +2442,7 @@ add_action( 'enqueue_block_editor_assets', function () {
 							el( C.Button, { icon: 'no-alt', label: 'Remove', onClick: function () { props.setAttributes( { items: items.filter( function ( x, j ) { return j !== i; } ) } ); } } )
 						);
 					} ),
-					el( C.Button, { variant: 'secondary', icon: 'plus', onClick: function () { props.setAttributes( { items: items.concat( [ { title: '', term: 0 } ] ) } ); } }, 'Add entry' )
+					el( C.Button, { variant: 'secondary', icon: 'plus', onClick: function () { props.setAttributes( { items: items.concat( [ { title: '', term: 0 } ] ) } ); } }, 'Add Entry' )
 				);
 			}
 
