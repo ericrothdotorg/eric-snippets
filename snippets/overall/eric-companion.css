@@ -457,7 +457,7 @@ body.dark-mode article > .er-related-posts {border-top: 1px solid var(--color-3)
 .er-rel-linked {position: absolute; z-index: 2; left: 12px; top: 12px; padding: 2px 10px; border-radius: 100px; background: rgba(7, 12, 18, 0.75); color: #fafbfc; font-size: var(--er-fs-xs); letter-spacing: 0.04em; pointer-events: none;} /* No var Color: the dark chip of the star map and the enlarge buttons */
 .er-rel-linked.is-plain {position: static; display: inline-block; margin: 0 0 0.75rem;}
 
-/* ---- Index in Site Overview [er_index] (Eric Companion PHP 5d): per type the pills
+/* ---- Index in Site Overview [er_index] (Eric Companion PHP 12a): per type the pills
    (look shared with the filter tabs, B2 / E), then one card per topic, closed until tapped.
    In a card (built by the script when it opens): published entries as links with their number of
    connections, planned ones greyed. ---- */
@@ -485,7 +485,7 @@ body.dark-mode .er-ix-cols {border-color: var(--color-4);}
 /* Planned (block er/planned on Site Notes): a row without topic (the editor sets its own look) */
 .er-planned-none {color: var(--color-2);}
 
-/* ---- Colours on the private page Site Notes [er_palette] (Eric Companion PHP 5f): a chip before each value ---- */
+/* ---- Colours on the private page Site Notes [er_palette] (Eric Companion PHP 12d): a chip before each value ---- */
 .er-palette td {vertical-align: middle;}
 .er-palette td:not(:last-child) {white-space: nowrap;} /* chip + value and the ratios on one line; the note wraps */
 .er-palette td:last-child {width: 100%;}
