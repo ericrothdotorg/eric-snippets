@@ -62,8 +62,8 @@ body.dark-mode :is(.two-columns-text, .three-columns-text, .four-columns-text):n
 
 /* ---- (Emphasized) design blocks ----
    Colours come from --er-orange / --er-green / --er-purple (style.css): they switch on dark
-   backgrounds by themselves. -red is the old name of -purple, kept because content still uses it. */
-.emphasized-design-green, .emphasized-design-purple, .emphasized-design-red, .emphasized-design-orange {
+   backgrounds by themselves. */
+.emphasized-design-green, .emphasized-design-purple, .emphasized-design-orange {
 	font-style: italic;
 	border-left: 1px solid var(--color-9);
 	margin-left: 2em;
@@ -71,7 +71,7 @@ body.dark-mode :is(.two-columns-text, .three-columns-text, .four-columns-text):n
 }
 .emphasized-design-green {color: var(--er-green);}
 .emphasized-design-orange {color: var(--er-orange);}
-.emphasized-design-purple, .emphasized-design-red {color: var(--er-purple);}
+.emphasized-design-purple {color: var(--er-purple);}
 .font-design-green {color: var(--er-green);}
 .font-design-orange {color: var(--er-orange);}
 .font-design-purple {color: var(--er-purple);}
