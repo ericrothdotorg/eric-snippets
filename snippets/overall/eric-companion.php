@@ -1323,6 +1323,9 @@ add_shortcode( 'er_cpt_archive', function( $atts ) {
 
 	$initial_count = $loop->post_count;
 
+	// Tells section 9 to print the grid scripts (9b–9d): pages without a grid don't get them.
+	$GLOBALS['er_has_cpt_grid'] = true;
+
 	echo '<div class="er-cpt-grid" data-prefix="blog" data-archive="default"'
 		. ' data-post-type="' . esc_attr( $post_type ) . '"'
 		. ' data-taxonomy="' . esc_attr( $taxonomy ) . '"'
@@ -2309,6 +2312,8 @@ add_shortcode( 'er_socials_support', function ( $atts ) {
 
 // Deferred front-end JS: dark-mode toggle, card-reveal animation, infinite
 // scroll, and <details>-open persistence across filter clicks.
+// 9b–9d (card reveal + infinite scroll) are printed only on pages where
+// [er_cpt_archive] output a grid (flag er_has_cpt_grid, set in 5b).
 // All CSS lives in style.css / the CSS snippet — none here.
 
 add_action( 'wp_footer', function() {
@@ -2361,6 +2366,7 @@ add_action( 'wp_footer', function() {
 			}
 		});
 
+<?php if ( ! empty( $GLOBALS['er_has_cpt_grid'] ) ) : ?>
 		// ---- 9b. Infinite scroll: ajax config + card-reveal helpers ----
 		// Infinite Scroll - erLoadMore Object injected here for use by Observer below.
 		// No nonce: pages are cached for days and a baked-in nonce expires after 12–24 h (see doc 2.3).
@@ -2497,6 +2503,7 @@ add_action( 'wp_footer', function() {
 			}
 		} );
 
+<?php endif; ?>
 		// ---- 9e. <details> persistence across filter-tab navigation ----
 		document.addEventListener('DOMContentLoaded', function() {
 
