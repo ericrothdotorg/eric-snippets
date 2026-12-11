@@ -2059,9 +2059,26 @@ add_action( 'wp_footer', function() {
 				}
 			});
 			sessionStorage.removeItem('er_open_details');
+			// Scroll only once the page has its final layout: at DOMContentLoaded the sliders still
+			// stack all their slides, so the page is several times taller and the pixel target lands
+			// far below the accordion; when the sliders shrink, the smooth scroll ends at the footer.
+			// Skipped if the visitor has already scrolled or used the keyboard by then.
 			if (firstRestored) {
-				var top = firstRestored.getBoundingClientRect().top + window.scrollY - 120;
-				window.scrollTo({ top: top, behavior: 'smooth' });
+				var visitorMoved = false;
+				var markMoved = function() { visitorMoved = true; };
+				['wheel', 'touchstart', 'keydown'].forEach(function(type) {
+					window.addEventListener(type, markMoved, { once: true, passive: true });
+				});
+				var scrollToRestored = function() {
+					requestAnimationFrame(function() {
+						if (visitorMoved) { return; }
+						var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+						var top = firstRestored.getBoundingClientRect().top + window.scrollY - 120;
+						window.scrollTo({ top: Math.max(0, top), behavior: reduce ? 'auto' : 'smooth' });
+					});
+				};
+				if (document.readyState === 'complete') { scrollToRestored(); }
+				else { window.addEventListener('load', scrollToRestored, { once: true }); }
 			}
 
 			// On filter-tab mousedown: Save Index of each Ancestor <details> in the page-wide Details List
