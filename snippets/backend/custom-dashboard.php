@@ -102,17 +102,17 @@ function er_custom_links() {
 	];
 }
 
-// 🧹 Health status of the database rows: [orange from, red from] per profile.
+// 🧹 Health status of the database rows.
+// Meta rows (postmeta, termmeta, usermeta), by size: [orange from, red from].
 // At or below orange = green. Above orange = orange. Above red = red.
-//   'meta'      → postmeta, usermeta, termmeta, er_post_stats.
-//   'map_views' → er_map_views. Sits at ~11,500 rows normally (~128 visits/day
-//                 over 90 days), so its cutoffs are set above that.
 function er_custom_health_cutoffs() {
 	return [
-		'meta'      => [10000, 50000],
-		'map_views' => [15000, 30000],
+		'meta' => [10000, 50000],
 	];
 }
+// Post Stats and Map View rows: cleaned daily by their owners (Stats Engine, Visitor Tracking), so
+// their size only follows the traffic. Judged instead by the rows that cleanup should have removed:
+// none = green, any = red (the cleanup did not run). One day's grace, as the cleanup runs once a day.
 
 // Video IDs that always fail the oEmbed check but are fine in the page.
 function er_custom_yt_excluded_ids() {
@@ -1358,15 +1358,31 @@ function er_custom_render_database_stats() {
 		['Content Meta Rows', (int) $wpdb->get_var("SELECT COUNT(*) FROM {$wpdb->postmeta}"), 'meta'],
 		['Term Meta Rows',    (int) $wpdb->get_var("SELECT COUNT(*) FROM {$wpdb->termmeta}"), 'meta'],
 		['User Meta Rows',    (int) $wpdb->get_var("SELECT COUNT(*) FROM {$wpdb->usermeta}"), 'meta'],
-		['Post Stats Rows',   (int) $wpdb->get_var("SELECT COUNT(*) FROM {$wpdb->prefix}er_post_stats"), 'meta'],
+		['Post Stats Rows',   (int) $wpdb->get_var("SELECT COUNT(*) FROM {$wpdb->prefix}er_post_stats"), 'post_stats'],
 		['Map View Rows',     (int) $wpdb->get_var("SELECT COUNT(*) FROM {$wpdb->prefix}er_map_views"), 'map_views'],
+	];
+	// Rows the owners' daily cleanup should have removed (dates in site time, as stored)
+	$days  = defined('ER_TRK_DAYS') ? ER_TRK_DAYS : 90; // Visitor Tracking keeps this many days
+	$stale = [
+		'post_stats' => (int) $wpdb->get_var($wpdb->prepare(
+			"SELECT COUNT(*) FROM {$wpdb->prefix}er_post_stats WHERE row_type = 'event' AND created_at < %s",
+			wp_date('Y-m-d 00:00:00', time() - DAY_IN_SECONDS) // only today's events are kept
+		)),
+		'map_views'  => (int) $wpdb->get_var($wpdb->prepare(
+			"SELECT COUNT(*) FROM {$wpdb->prefix}er_map_views WHERE viewed_at < %s",
+			wp_date('Y-m-d H:i:s', time() - ($days + 1) * DAY_IN_SECONDS)
+		)),
 	];
 	$total = 0;
 
 	echo '<div class="cd-gap">';
 	foreach ($rows as [$label, $count, $profile]) {
 		$total += $count;
-		$status = er_custom_get_health_status($count, $profile);
+		$status = isset($stale[$profile])
+			? ($stale[$profile]
+				? ['cd-alert', sprintf('%s rows the daily cleanup should have removed: check that it runs.', number_format_i18n($stale[$profile]))]
+				: ['cd-success', 'Healthy state.'])
+			: er_custom_get_health_status($count, $profile);
 		echo '<p style="margin: 5px 0;">' . esc_html($label) . ': <strong>' . number_format_i18n($count) . '</strong> ';
 		echo '<span class="' . esc_attr($status[0]) . '">— ' . esc_html($status[1]) . '</span></p>';
 	}
