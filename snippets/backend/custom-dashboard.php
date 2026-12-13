@@ -83,7 +83,6 @@ function er_custom_links() {
 				'PayPal'  => 'https://www.paypal.com/paypalme/ericrothdotorg',
 				'BMC'     => 'https://buymeacoffee.com/ericrothdotorg',
 			],
-			'Site Notes' => er_custom_site_notes_links(), // View + Edit of the private page
 		],
 		// 📊 Analysis Toolkit: online checkers of the home page, then tools
 		'checkers' => [
@@ -168,6 +167,15 @@ function er_custom_filter_dashboard_glance_items($items) {
 				esc_attr($icon)
 			);
 		}
+	}
+	// Site Notes: one full-width line, the last one before "WordPress … running …" (View + Edit of the private page)
+	$notes = er_custom_site_notes_links();
+	if ($notes) {
+		$items[] = sprintf(
+			'<span class="cd-glance cd-notes">Site Notes: <a href="%1$s" target="_blank">View</a> · <a href="%2$s" target="_blank">Edit</a></span>',
+			esc_url($notes['View']),
+			esc_url($notes['Edit'])
+		);
 	}
 	return $items;
 }
@@ -272,7 +280,7 @@ function er_custom_render_quick_links_widget() {
 	$groups = er_custom_links()['quick']; // SETTINGS
 	$first = true;
 	foreach ($groups as $row_label => $links) {
-		if (!$links) continue; // e.g. Site Notes when the page is missing
+		if (!$links) continue; // a row without links
 		er_custom_render_button_row($links, $first ? '' : 'margin-top: 6px;', $row_label);
 		$first = false;
 	}
@@ -1553,8 +1561,10 @@ function er_custom_dashboard_inline_assets() {
 		.cd-flex          { display: flex; gap: 6px; flex-wrap: wrap; }
 		.cd-form          { margin: 0; }
 		/* === At a Glance === */
-		#dashboard_right_now li a.cd-glance:before { content: none; }
+		#dashboard_right_now li .cd-glance:before, #dashboard_right_now .cd-notes a:before { content: none; }
 		#dashboard_right_now .cd-glance .dashicons { color: #646970; margin-right: 5px; }
+		#dashboard_right_now li:has(.cd-notes) { width: 100%; margin-top: 10px; }
+		#dashboard_right_now .cd-notes a { font-weight: 600; }
 		/* === Widget Header === */
 		#dashboard-widgets .postbox-header .hndle {
 			display: flex;
