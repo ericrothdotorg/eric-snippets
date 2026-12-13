@@ -485,7 +485,7 @@ body.dark-mode .er-ix-cols {border-color: var(--color-4);}
 /* Planned (block er/planned on Site Notes): a row without topic (the editor sets its own look) */
 .er-planned-none {color: var(--color-2);}
 
-/* ---- Colours on the private page Site Notes [er_palette] (Eric Companion PHP 12d): a chip before each value ---- */
+/* ---- Colours on the private page Site Notes [er_palette] (Eric Companion PHP 13c): a chip before each value ---- */
 .er-palette td {vertical-align: middle;}
 .er-palette td:not(:last-child) {white-space: nowrap;} /* chip + value and the ratios on one line; the note wraps */
 .er-palette td:last-child {width: 100%;}

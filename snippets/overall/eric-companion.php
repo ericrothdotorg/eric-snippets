@@ -21,8 +21,9 @@
 //                              open accordions remembered, whole card clickable
 //  10. TEMPLATES               quotes and traits shown without sidebar
 //  11. WORDPRESS CORE          /random/ switched off (/surprise/ is the site's own)
-//  12. SITE OVERVIEW &         The Index [er_index]; on the private page Site Notes:
-//      SITE NOTES              planned entries block, To Do [er_notes_todo], colour table [er_palette]
+//  12. SITE OVERVIEW           The Index [er_index]
+//  13. SITE NOTES              on the private page Site Notes (admin only): planned entries block,
+//                              To Do [er_notes_todo], colour table [er_palette]
 //
 // HOW TO READ IT
 //
@@ -68,11 +69,11 @@ function er_companion_texts() {
 		'ixLinks'      => '%d entries linked to or from this one',	// tooltip on the number
 		'ixColTitle'   => 'Entry',			// column titles in an open card
 		'ixColLinks'   => 'Linked',		// column title above the numbers (linked to or from, see ixLinks)
-		// To-do list on the private page Site Notes [er_notes_todo] (12c)
+		// To-do list on the private page Site Notes [er_notes_todo] (13b)
 		'todoNone'     => 'Nothing to do.',
 		'todoPlanned'  => 'Published, delete its row below: %s',		// one title
 		'todoPlannedN' => 'Published, delete their rows below: %s',	// more than one
-		// Planned entries block on Site Notes (er/planned, 12b)
+		// Planned entries block on Site Notes (er/planned, 13a)
 		'planNone'     => 'Nothing planned yet.',
 		'planNoTopic'  => 'no topic',				// a row whose topic is not picked or was deleted
 		'todoMoved'    => 'In %1$s, the link to %2$s should be %3$s (the old address does not count as a connection).',
@@ -114,7 +115,7 @@ function er_companion_links() {
 		),
 		// Pages whose links are not connections, because they list everything (1g)
 		'notConnections' => array( '/this-site/site-overview/' ),
-		// The private page with my notes: planned entries (12b), to-do list (12c), colours (12d) - its slug
+		// The private page with my notes: planned entries (13a), to-do list (13b), colours (13c) - its slug
 		'siteNotes'      => 'site-notes',
 		// Share row below an entry, in this order: label => [ address ({url}, {title}), icon ]
 		'share'       => array(
@@ -2165,10 +2166,9 @@ add_filter( 'single_template_hierarchy', 'er_route_no_sidebar' );
 add_filter( 'wp_enable_random_content_redirect', '__return_false' );
 
 // ======================================
-// 12. SITE OVERVIEW & SITE NOTES
+// 12. SITE OVERVIEW
 // ======================================
-// On the site: The Index on Site Overview; on the private page Site Notes the planned entries,
-// the To Do list and the colour table. Built on the connections (1g).
+// On the site: The Index on Site Overview. Built on the connections (1g).
 
 // ---- 12a. [er_index] — The Index in Site Overview: every entry of one type by topic ----
 // [er_index post_type="my-interests"] (post, page, my-interests, my-quotes, my-traits): one card per
@@ -2308,14 +2308,31 @@ add_action( 'wp_footer', function () {
 	<?php
 } );
 
-// ---- 12b. Planned entries block (er/planned) on the private page Site Notes ----
+// ---- 12b. Site Overview fresh after a save ----
+// Saving an entry purges the pages holding [er_index] from the LiteSpeed cache (their counts change).
+add_action( 'save_post', function ( $post_id, $post ) {
+	if ( wp_is_post_revision( $post_id ) || ! isset( er_taxonomy_map()[ $post->post_type ] ) ) {
+		return;
+	}
+	foreach ( get_posts( array( 'post_type' => 'page', 's' => '[er_index', 'fields' => 'ids', 'posts_per_page' => 5, 'no_found_rows' => true ) ) as $id ) {
+		do_action( 'litespeed_purge_post', $id );
+	}
+}, 30, 2 );
+
+// ======================================
+// 13. SITE NOTES
+// ======================================
+// On the private page Site Notes (admin only): the planned entries, the To Do list and the colour table.
+// Nothing here shows on visitors' pages.
+
+// ---- 13a. Planned entries block (er/planned) on the private page Site Notes ----
 // Planned entries: the block "Planned entries" (er/planned) on the private page Site Notes ('siteNotes'
 // in SETTINGS), one per collection (its taxonomy: the block's setting). Each row: a name and a topic,
 // picked from the existing topics and kept by its id, so a renamed or moved topic follows by itself.
 // Editor and site show the same list: "Name | Topic", sorted by topic, then name, the topic linked.
-// A new topic is added in the dashboard first, then picked. Used for the to-do list (12c), which says
+// A new topic is added in the dashboard first, then picked. Used for the to-do list (13b), which says
 // when an entry with the same name is published. Returns type => [ "Name | Topic", … ]
-function er_index_planned() {
+function er_notes_planned() {
 	static $plan = null;
 	if ( null !== $plan ) {
 		return $plan;
@@ -2484,17 +2501,7 @@ JS
 	);
 } );
 
-// ---- 12c. Index upkeep: Site Overview fresh after a save; the to-do list on Site Notes ----
-// Saving an entry purges the pages holding [er_index] from the LiteSpeed cache (their counts change).
-add_action( 'save_post', function ( $post_id, $post ) {
-	if ( wp_is_post_revision( $post_id ) || ! isset( er_taxonomy_map()[ $post->post_type ] ) ) {
-		return;
-	}
-	foreach ( get_posts( array( 'post_type' => 'page', 's' => '[er_index', 'fields' => 'ids', 'posts_per_page' => 5, 'no_found_rows' => true ) ) as $id ) {
-		do_action( 'litespeed_purge_post', $id );
-	}
-}, 30, 2 );
-// ---- [er_notes_todo]: what is up to me, on the private page Site Notes ----
+// ---- 13b. [er_notes_todo]: what is up to me, on the private page Site Notes ----
 // Only what concerns connections (1g) and The Index; anything else broken is for the Broken Links
 // check (Custom Dashboard). Lists, each entry linked to the editor:
 //   planned rows whose entry is published by now (delete them),
@@ -2568,14 +2575,14 @@ function er_notes_todo_items() {
 
 	// 1. Planned rows whose entry is published by now
 	$done = array();
-	foreach ( er_index_planned() as $type => $plan ) {
+	foreach ( er_notes_planned() as $type => $plan ) {
 		$names = array();
 		foreach ( get_posts( array( 'post_type' => $type, 'post_status' => 'publish', 'posts_per_page' => -1, 'no_found_rows' => true ) ) as $p ) {
-			$names[ er_index_key( $p->post_title ) ] = true;
+			$names[ er_notes_key( $p->post_title ) ] = true;
 		}
 		foreach ( $plan as $line ) {
 			$title = trim( explode( '|', $line, 2 )[0] );
-			if ( '' !== $title && isset( $names[ er_index_key( $title ) ] ) ) {
+			if ( '' !== $title && isset( $names[ er_notes_key( $title ) ] ) ) {
 				$done[] = esc_html( $title );
 			}
 		}
@@ -2650,15 +2657,15 @@ add_shortcode( 'er_notes_todo', function () {
 		: '<p class="er-notes-todo">' . esc_html( er_companion_texts()['todoNone'] ) . '</p>';
 } );
 
-// A title as compared with the published ones (to-do list, 12c): no case, straight quotes, plain dashes, single spaces
-function er_index_key( $title ) {
+// A title as compared with the published ones (to-do list, 13b): no case, straight quotes, plain dashes, single spaces
+function er_notes_key( $title ) {
 	$title = html_entity_decode( (string) $title, ENT_QUOTES, 'UTF-8' );
 	$title = str_replace( array( '’', '‘', '“', '”', '–', '—' ), array( "'", "'", '"', '"', '-', '-' ), $title );
 	$title = trim( preg_replace( '/\s+/u', ' ', $title ) );
 	return function_exists( 'mb_strtolower' ) ? mb_strtolower( $title, 'UTF-8' ) : strtolower( $title ); // mb_: also Ö, É …
 }
 
-// ---- 12d. [er_palette] — the site's colours, for the private page Site Notes ----
+// ---- 13c. [er_palette] — the site's colours, for the private page Site Notes ----
 // Values read from the theme at the moment of viewing, so they never go out of date: the colour
 // variables of style.css (:root; "Dark" = the value on dark backgrounds where the dark-context block
 // changes it), palette names (var(--wp--preset--color--…)) resolved via theme.json. Contrast (WCAG),
