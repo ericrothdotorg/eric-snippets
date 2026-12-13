@@ -459,8 +459,9 @@ body.dark-mode article > .er-related-posts {border-top: 1px solid var(--color-3)
 
 /* ---- Index in Site Overview [er_index] (Eric Companion PHP 12a): per type the pills
    (look shared with the filter tabs, B2 / E), then one card per topic, closed until tapped.
-   In a card (built by the script when it opens): published entries as links with their number of
-   connections, planned ones greyed. ---- */
+   In a card (built by the script when it opens): the directions Linked From | Linked To (the current one
+   marked), the published entries as links, each with its number for that direction; tapping a number
+   lists the linked entries below the row. ---- */
 .er-ix {padding-bottom: 35px;} /* room before the next accordion */
 .er-ix .er-archive-filter {margin-bottom: 25px;} /* pills → cards; the pills themselves: section E */
 .er-ix-grid {display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 20px; align-items: start;}
@@ -471,15 +472,30 @@ body.dark-mode article > .er-related-posts {border-top: 1px solid var(--color-3)
 .er-ix-card > summary::after {content: "+"; position: absolute; right: 0; top: 0; color: var(--er-link); font-weight: var(--er-fw-bold);}
 .er-ix-card[open] > summary::after {content: "\2212";}
 .er-ix-topic {font-size: var(--er-fs-md); font-weight: var(--er-fw-bold);}
-.er-ix-meta {font-size: var(--er-fs-xs); font-weight: var(--er-fw-normal); text-transform: uppercase; letter-spacing: var(--er-ls-label); color: var(--color-9); margin-top: 2px;}
-.er-ix-cols {display: flex; justify-content: space-between; gap: 8px; white-space: nowrap; margin-top: 12px; padding-bottom: 4px; border-bottom: 1px solid var(--color-5); font-size: var(--er-fs-xs); text-transform: uppercase; letter-spacing: var(--er-ls-label); color: var(--color-9);} /* "Entry" / "Linked" */
+.er-ix-meta {font-size: var(--er-fs-xs); font-weight: var(--er-fw-normal); text-transform: uppercase; letter-spacing: var(--er-ls-label); color: var(--color-9); margin-top: 5px;}
+.er-ix-cols {display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 8px; white-space: nowrap; margin-top: 12px; padding-bottom: 4px; border-bottom: 1px solid var(--color-5); font-size: var(--er-fs-xs); text-transform: uppercase; letter-spacing: var(--er-ls-label); color: var(--color-9);} /* "Entry" / the directions (on a line of their own if a translation is too long) */
+.er-ix-dirs {display: flex; gap: 6px; margin-left: auto; text-transform: none; letter-spacing: normal; font-weight: var(--er-fw-bold);} /* as written: Linked From, Linked To */
+.er-ix-card {container-type: inline-size;}
+@container (max-width: 199px) {.er-ix-cols > :first-child {display: none;}} /* a narrow card (4 per row): "Entry" goes, so the directions stay on one line */
+.er-ix-dir[aria-pressed="true"] {color: var(--er-link-hover); cursor: default;} /* the current direction, as an active pill */
 body.dark-mode .er-ix-cols {border-color: var(--color-4);}
 /* !important on the list: the theme's rule for lists in post content (style.css, indent + gap) is more specific; this list is part of the card, not text */
 .er-ix-card ul {list-style: none; margin: 6px 0 0 !important; padding: 0 !important;}
-.er-ix-card li {display: flex; align-items: baseline; gap: 8px; margin: 0 !important; padding: 2px 0; font-size: var(--er-fs-sm);}
-.er-ix-card li > :first-child {flex: 1; min-width: 0;}
-.er-ix-card li i {font-style: normal; min-width: 2ch; text-align: right;} /* the number of links, a plain figure under "Linked" */
-.er-ix-card li.is-solo i {color: var(--color-9);}
+.er-ix-card li {display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; column-gap: 8px; margin: 0 !important; padding: 2px 0; font-size: var(--er-fs-sm);} /* entry | number; its list below, across both */
+.er-ix-card li > :first-child {justify-self: start;} /* the entry's link only as wide as its title: the rest of the row opens the list */
+.er-ix-card li:has(> button.er-ix-n) {cursor: pointer;}
+.er-ix-card li:has(> button.er-ix-n):hover:not(:has(> a:hover, .er-ix-links:hover)) > .er-ix-n {color: var(--er-link-hover);} /* the row's empty part shows what it opens */
+.er-ix-dir, .er-ix-n, .er-ix-more {background: none; border: 0; padding: 0; font: inherit; letter-spacing: inherit; text-transform: inherit; color: var(--er-link); cursor: pointer;} /* directions, numbers, "Show … more": plain buttons in the link colour */
+.er-ix-dir:hover, .er-ix-n:hover, .er-ix-more:hover {color: var(--er-link-hover);}
+.er-ix-n {min-width: 2ch; text-align: right; white-space: nowrap; font-weight: var(--er-fw-bold);}
+.er-ix-n.is-zero {color: var(--color-9); cursor: default;} /* 0: nothing to list */
+.er-ix-n::after {content: " \25BE";} /* ▾ */
+.er-ix-n.is-zero::after {visibility: hidden;} /* keeps a 0 in line with the other numbers */
+.er-ix-n[aria-expanded="true"]::after {content: " \25B4";} /* ▴: its list is open */
+.er-ix-more::before {content: "\25B8 ";} /* ▸ before "Show … more" */
+.er-ix-links {grid-column: 1 / -1; margin: 2px 0 6px; padding: 2px 0 2px 10px; border-left: 2px solid var(--color-5);} /* the linked entries, below the row */
+.er-ix-links a {font-weight: var(--er-fw-normal);} /* lighter than the row's own entry */
+body.dark-mode .er-ix-links {border-color: var(--color-4);}
 .er-ix[data-show="linked"] li.is-solo, .er-ix[data-show="solo"] li:not(.is-solo) {display: none;}
 
 /* Planned (block er/planned on Site Notes): a row without topic (the editor sets its own look) */
