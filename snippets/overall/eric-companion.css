@@ -517,6 +517,8 @@ body.dark-mode .er-ix-links {border-color: var(--color-4);}
 .er-palette td:not(:last-child) {white-space: nowrap;} /* chip + value and the ratios on one line; the note wraps */
 .er-palette td:last-child {width: 100%;}
 .er-palette-chip {display: inline-block; width: 1.4em; height: 1.4em; margin-right: 0.6em; vertical-align: middle; border: 1px solid var(--color-5); border-radius: var(--er-radius-sm);}
+/* ---- Variables on the private page Site Notes [er_tokens] (Eric Companion PHP 13d): a variable's name on one line ---- */
+.er-tokens td:first-child {white-space: nowrap;}
 
 /* ---- Post footer: share row + prev/next (emitted by [er_post_footer], single only).
    Isolated to this component; lives here for parity with related (PHP in Eric Companion PHP, CSS here).

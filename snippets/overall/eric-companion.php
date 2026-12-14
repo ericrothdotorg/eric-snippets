@@ -23,7 +23,7 @@
 //  11. WORDPRESS CORE          /random/ switched off (/surprise/ is the site's own)
 //  12. SITE OVERVIEW           The Index [er_index]
 //  13. SITE NOTES              on the private page Site Notes (admin only): planned entries block,
-//                              To Do [er_notes_todo], colour table [er_palette]
+//                              To Do [er_notes_todo], colour table [er_palette], variables [er_tokens]
 //
 // HOW TO READ IT
 //
@@ -119,7 +119,7 @@ function er_companion_links() {
 		),
 		// Pages whose links are not connections, because they list everything (1g)
 		'notConnections' => array( '/this-site/site-overview/' ),
-		// The private page with my notes: planned entries (13a), to-do list (13b), colours (13c) - its slug
+		// The private page with my notes: planned entries (13a), to-do list (13b), colours (13c), variables (13d) - its slug
 		'siteNotes'      => 'site-notes',
 		// Share row below an entry, in this order: label => [ address ({url}, {title}), icon ]
 		'share'       => array(
@@ -2425,7 +2425,7 @@ add_action( 'save_post', function ( $post_id, $post ) {
 // ======================================
 // 13. SITE NOTES
 // ======================================
-// On the private page Site Notes (admin only): the planned entries, the To Do list and the colour table.
+// On the private page Site Notes (admin only): the planned entries, the To Do list, the colours and the other variables.
 // Nothing here shows on visitors' pages.
 
 // ---- 13a. Planned entries block (er/planned) on the private page Site Notes ----
@@ -2776,42 +2776,71 @@ function er_notes_key( $title ) {
 // "On dark" = the dark value (or the light one, if unchanged) on --color-10 (dark card background);
 // AAA 7:1, AA 4.5:1 (text), AA large 3:1 (large text, icons, borders). Note = the variable's comment
 // on its line in style.css (a leading hex value left out): style.css is the one place to write them.
-// [er_palette]
-add_shortcode( 'er_palette', function () {
+
+// The variables of style.css, read once per page view (13c, 13d): root = the first value in a :root block
+// (later :root blocks are media queries); dark = the first value of a :root variable in another block
+// (the dark-context block); notes = the comment on the declaration's line, the first one (:root).
+// Comments go before the blocks are read: they may hold { }.
+function er_notes_css_vars() {
+	static $vars = null;
+	if ( null !== $vars ) {
+		return $vars;
+	}
+	$vars = array( 'root' => array(), 'dark' => array(), 'notes' => array() );
 	$file = get_stylesheet_directory() . '/style.css';
 	$css  = is_readable( $file ) ? (string) file_get_contents( $file ) : '';
-	$notes = array(); // variable => its comment on the same line (the first one: :root)
-	preg_match_all( '#--((?:color|er)-[\w-]+)\s*:[^;{}]*;[ \t]*/\*(.*?)\*/#', $css, $found, PREG_SET_ORDER );
+	preg_match_all( '#--([\w-]+)\s*:[^;{}]*;[ \t]*/\*(.*?)\*/#', $css, $found, PREG_SET_ORDER );
 	foreach ( $found as $f ) {
-		if ( ! isset( $notes[ $f[1] ] ) ) {
-			$notes[ $f[1] ] = trim( preg_replace( '/^#[0-9a-f]{3,8}\s*/i', '', trim( $f[2] ) ) );
+		if ( ! isset( $vars['notes'][ $f[1] ] ) ) {
+			$vars['notes'][ $f[1] ] = trim( preg_replace( '/^#[0-9a-f]{3,8}\s*/i', '', trim( $f[2] ) ) );
 		}
 	}
-	$css  = preg_replace( '#/\*.*?\*/#s', '', $css ); // comments may hold { } or example values
-	$root = $dark = array();
-	foreach ( preg_match_all( '/([^{}]+)\{([^{}]*)\}/', $css, $blocks, PREG_SET_ORDER ) ? $blocks : array() as $block ) {
-		preg_match_all( '/--((?:color|er)-[\w-]+)\s*:\s*([^;]+);/', $block[2], $vars, PREG_SET_ORDER );
-		foreach ( $vars as $v ) {
+	$css = preg_replace( '#/\*.*?\*/#s', '', $css );
+	preg_match_all( '/([^{}]+)\{([^{}]*)\}/', $css, $blocks, PREG_SET_ORDER );
+	foreach ( $blocks as $block ) {
+		preg_match_all( '/--([\w-]+)\s*:\s*([^;]+);/', $block[2], $decls, PREG_SET_ORDER );
+		foreach ( $decls as $d ) {
 			if ( false !== strpos( $block[1], ':root' ) ) {
-				$root[ $v[1] ] = trim( $v[2] );
-			} elseif ( isset( $root[ $v[1] ] ) && ! isset( $dark[ $v[1] ] ) ) {
-				$dark[ $v[1] ] = trim( $v[2] ); // first block after :root that changes it: the dark contexts
+				$vars['root'] += array( $d[1] => trim( $d[2] ) ); // the first :root value; later ones are media queries
+			} elseif ( isset( $vars['root'][ $d[1] ] ) && ! isset( $vars['dark'][ $d[1] ] ) ) {
+				$vars['dark'][ $d[1] ] = trim( $d[2] );
 			}
 		}
 	}
-	$preset = array();
-	foreach ( (array) wp_get_global_settings( array( 'color', 'palette', 'theme' ) ) as $p ) {
-		$preset[ $p['slug'] ] = $p['color'];
+	return $vars;
+}
+
+// A value of style.css followed to what it stands for (13c, 13d): a theme.json palette name to its
+// colour, a :root variable to its value (5 steps at most). Anything else comes back unchanged.
+function er_notes_resolve( $value, $depth = 0 ) {
+	static $palette = null;
+	if ( null === $palette ) {
+		$palette = array();
+		foreach ( (array) wp_get_global_settings( array( 'color', 'palette', 'theme' ) ) as $p ) {
+			$palette[ $p['slug'] ] = $p['color'];
+		}
 	}
-	$resolve = function ( $value, $depth = 0 ) use ( &$resolve, $root, $preset ) {
-		if ( $depth < 5 && preg_match( '/^var\(--wp--preset--color--([\w-]+)\)$/', $value, $m ) ) {
-			return $preset[ $m[1] ] ?? $value;
-		}
-		if ( $depth < 5 && preg_match( '/^var\(--((?:color|er)-[\w-]+)\)$/', $value, $m ) && isset( $root[ $m[1] ] ) ) {
-			return $resolve( $root[ $m[1] ], $depth + 1 );
-		}
-		return $value;
-	};
+	$root = er_notes_css_vars()['root'];
+	if ( $depth < 5 && preg_match( '/^var\(--wp--preset--color--([\w-]+)\)$/', $value, $m ) ) {
+		return $palette[ $m[1] ] ?? $value;
+	}
+	if ( $depth < 5 && preg_match( '/^var\(--([\w-]+)\)$/', $value, $m ) && isset( $root[ $m[1] ] ) ) {
+		return er_notes_resolve( $root[ $m[1] ], $depth + 1 );
+	}
+	return $value;
+}
+
+// Whether a value of style.css is a colour (13c lists it, 13d leaves it out)
+function er_notes_is_colour( $value ) {
+	return (bool) preg_match( '/^(#|rgba?\()/i', er_notes_resolve( $value ) );
+}
+
+// [er_palette]
+add_shortcode( 'er_palette', function () {
+	$vars  = er_notes_css_vars();
+	$root  = $vars['root'];
+	$dark  = $vars['dark'];
+	$notes = $vars['notes'];
 	// A colour as [ r, g, b, alpha ] (0–255, alpha 0–1), or null
 	$rgb = function ( $c ) {
 		$c = strtolower( trim( $c ) );
@@ -2852,19 +2881,100 @@ add_shortcode( 'er_palette', function () {
 		$r  = floor( $r * 10 ) / 10; // rounded down: 4.49 never shows as 4.5
 		return sprintf( '%.1f:1', $r ) . ( $r >= 7 ? ' AAA' : ( $r >= 4.5 ? ' AA' : ( $r >= 3 ? ' AA large' : '' ) ) );
 	};
-	$bg_light = isset( $root['color-7'] ) ? $resolve( $root['color-7'] ) : '';
-	$bg_dark  = isset( $root['color-10'] ) ? $resolve( $root['color-10'] ) : '';
+	$bg_light = isset( $root['color-7'] ) ? er_notes_resolve( $root['color-7'] ) : '';
+	$bg_dark  = isset( $root['color-10'] ) ? er_notes_resolve( $root['color-10'] ) : '';
 	$rows = '';
 	foreach ( $root as $name => $value ) {
-		$light = $resolve( $value );
-		if ( ! preg_match( '/^(#|rgba?\()/i', $light ) ) {
+		if ( ! er_notes_is_colour( $value ) ) {
 			continue; // not a colour (font sizes, spacing …)
 		}
-		$on_dark = isset( $dark[ $name ] ) ? $resolve( $dark[ $name ] ) : '';
+		$light   = er_notes_resolve( $value );
+		$on_dark = isset( $dark[ $name ] ) ? er_notes_resolve( $dark[ $name ] ) : '';
 		$chip    = function ( $c ) { return '<span class="er-palette-chip" style="background:' . esc_attr( $c ) . '"></span>' . esc_html( $c ); };
 		$rows   .= '<tr><td><code>var(--' . esc_html( $name ) . ')</code></td><td>' . $chip( $light ) . '</td><td>' . ( $on_dark ? $chip( $on_dark ) : '' ) . '</td>'
 			. '<td>' . esc_html( $contrast( $light, $bg_light ) ) . '</td><td>' . esc_html( $contrast( $on_dark ? $on_dark : $light, $bg_dark ) ) . '</td>'
 			. '<td>' . esc_html( $notes[ $name ] ?? '' ) . '</td></tr>';
 	}
 	return $rows ? '<figure class="wp-block-table er-palette"><table><thead><tr><th>Variable</th><th>Light</th><th>Dark</th><th>On light</th><th>On dark</th><th>Note</th></tr></thead><tbody>' . $rows . '</tbody></table></figure>' : '';
+} );
+
+// ---- 13d. [er_tokens] — the site's other variables, for the private page Site Notes ----
+// Read like the colours (13c), at the moment of viewing, from both files, grouped by what they do:
+// style.css = every :root variable that is not a colour (the colours: 13c), its value as written and the
+// comment on its line; theme.json = what WordPress makes of it for CSS (font sizes: smallest – largest when
+// fluid, font families, spacing, shadows, custom values, layout widths), the preset's name as note.
+// A variable no group takes shows under "other", so a new one never goes missing. No group: all of them.
+// [er_tokens group="font-size"]  font-size, font, spacing, shape, layout, other
+function er_notes_token_groups() {
+	return array( // group => pattern for the variable's name (without --)
+		'font-size' => '/^(er-fs-|wp--preset--font-size--)/',
+		'font'      => '/^(er-(ff|fw|lh|ls)-|wp--preset--font-family--|wp--custom--(font-weight|line-height)--)/',
+		'spacing'   => '/^(er-(para|list|table-pad)-|wp--preset--spacing--)/',
+		'shape'     => '/^(er-radius-|er-card-|wp--custom--radius--|wp--preset--shadow--)/',
+		'layout'    => '/^(er-header-h|er-wide-row|hero-|wp--style--global--)/',
+	);
+}
+
+// Every variable of 13d: name (without --) => [ value, note ], style.css first, then theme.json
+function er_notes_tokens() {
+	static $rows = null;
+	if ( null !== $rows ) {
+		return $rows;
+	}
+	$rows = array();
+	$vars = er_notes_css_vars();
+	foreach ( $vars['root'] as $name => $value ) {
+		if ( ! er_notes_is_colour( $value ) ) {
+			$rows[ $name ] = array( $value, $vars['notes'][ $name ] ?? '' );
+		}
+	}
+	$presets = array( // CSS name => [ path in theme.json, key of the value ]
+		'font-size'   => array( array( 'typography', 'fontSizes', 'theme' ), 'size' ),
+		'font-family' => array( array( 'typography', 'fontFamilies', 'theme' ), 'fontFamily' ),
+		'spacing'     => array( array( 'spacing', 'spacingSizes', 'theme' ), 'size' ),
+		'shadow'      => array( array( 'shadow', 'presets', 'theme' ), 'shadow' ),
+	);
+	foreach ( $presets as $type => list( $path, $key ) ) {
+		foreach ( (array) wp_get_global_settings( $path ) as $p ) {
+			$value = empty( $p['fluid']['min'] ) || empty( $p['fluid']['max'] ) ? $p[ $key ] : $p['fluid']['min'] . ' – ' . $p['fluid']['max'];
+			$rows[ 'wp--preset--' . $type . '--' . $p['slug'] ] = array( $value, $p['name'] );
+		}
+	}
+	// settings.custom, as WordPress names it: each level joined with --, camelCase written with dashes
+	$custom = function ( $tree, $prefix ) use ( &$custom, &$rows ) {
+		foreach ( $tree as $key => $value ) {
+			$name = $prefix . '--' . strtolower( preg_replace( '/(?<=[a-z0-9])([A-Z])/', '-$1', $key ) );
+			if ( is_array( $value ) ) {
+				$custom( $value, $name );
+			} else {
+				$rows[ $name ] = array( (string) $value, '' );
+			}
+		}
+	};
+	$custom( (array) wp_get_global_settings( array( 'custom' ) ), 'wp--custom' );
+	$layout = (array) wp_get_global_settings( array( 'layout' ) );
+	foreach ( array( 'contentSize' => 'content-size', 'wideSize' => 'wide-size' ) as $key => $name ) {
+		if ( isset( $layout[ $key ] ) ) {
+			$rows[ 'wp--style--global--' . $name ] = array( $layout[ $key ], $key );
+		}
+	}
+	return $rows;
+}
+
+add_shortcode( 'er_tokens', function ( $atts ) {
+	$group  = shortcode_atts( array( 'group' => '' ), $atts, 'er_tokens' )['group'];
+	$groups = er_notes_token_groups();
+	$html   = '';
+	foreach ( er_notes_tokens() as $name => list( $value, $note ) ) {
+		$in = array();
+		foreach ( $groups as $g => $pattern ) {
+			if ( preg_match( $pattern, $name ) ) {
+				$in[] = $g;
+			}
+		}
+		if ( '' === $group || in_array( $group, $in, true ) || ( 'other' === $group && ! $in ) ) {
+			$html .= '<tr><td><code>var(--' . esc_html( $name ) . ')</code></td><td><code>' . esc_html( $value ) . '</code></td><td>' . esc_html( $note ) . '</td></tr>';
+		}
+	}
+	return $html ? '<figure class="wp-block-table er-tokens"><table><thead><tr><th>Variable</th><th>Value</th><th>Note</th></tr></thead><tbody>' . $html . '</tbody></table></figure>' : '';
 } );
