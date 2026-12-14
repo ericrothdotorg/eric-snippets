@@ -351,6 +351,9 @@ function er_q_output_styles() {
 		/* ---- [Q2] ERIC'S QUOTE, INLINE: "See all of Eric's Quotes" link in the cite (text size = style.css §8) ---- */
 		.my-quote-text-content .wp-block-quote cite .q-see-all-link {display: inline-block; margin-left: 0.4rem; font-size: var(--er-fs-sm); font-style: italic; font-weight: var(--er-fw-normal); white-space: nowrap; vertical-align: middle;}
 
+		/* ---- [Q2] As the last block of a column / group: 25px below, as a plain quote there (style.css §8), not the base 70px ---- */
+		:root :where(.is-layout-flow) > .my-quote-text-content:last-child > .wp-block-quote {margin-block-end: 25px;}
+
 		/* ---- [Q5] SINGLE QUOTE PAGE: pullquote text flush left ---- */
 		.my-quote-single-content .wp-block-pullquote blockquote p {margin-left: 0 !important;}
 	</style>
