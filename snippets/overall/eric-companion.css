@@ -302,7 +302,7 @@ body.dark-mode .er-timeline {--er-tl-end: var(--color-4);}
 @keyframes er-tl-pulse {0% {box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-1) 45%, transparent);} 70%, 100% {box-shadow: 0 0 0 9px transparent;}}
 @keyframes er-tl-in {from {opacity: 0; translate: -12px 0;} to {opacity: 1; translate: 0 0;}}
 
-/* ---- Enlarge: a block over the whole window (Site Reach, Site Journey). Markup + script: Eric Companion
+/* ---- B10. Enlarge: a block over the whole window (Site Reach, Site Journey). Markup + script: Eric Companion
    PHP 1f. Each block places its enlarge button and sizes itself in the layer; the × sits top right of the
    nearest positioned ancestor (the block). A block taller than the window scrolls inside the layer. ---- */
 :is(.er-enlarge-btn, .er-enlarge-close) {padding: 0; border: 0; border-radius: 8px; background: rgba(7, 12, 18, 0.6); color: #e1e8ed; cursor: pointer;} /* No var Color: the dark chips of Site Reach's map and the star map */
