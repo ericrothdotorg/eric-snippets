@@ -282,14 +282,25 @@ body.dark-mode .box-shadow {background: var(--er-card-bg); border: var(--er-card
 
 /* ---- B9. Timeline: List block with Additional CSS class "er-timeline". A line on the left, a dot per item,
    a filled dot on the first (current) item. In each item: <em> = period (own line, uppercase label), <strong> = role.
+   The line fades from --color-1 (now) to --color-5 (past); the current dot pulses; hover / focus fills a dot;
+   items fade in while scrolling where the browser supports scroll-driven animations (no JS; off for reduced motion and print).
    margin-inline-start: the dots stay inside the content edge. !important on the indent: the theme's list indent (style.css §5) is more specific. ---- */
-.er-timeline {list-style: none; padding-inline-start: 1.75rem !important; border-left: 2px solid var(--color-5); margin-inline-start: 5px;}
+.er-timeline {--er-tl-end: var(--color-5); list-style: none; padding-inline-start: calc(1.75rem + 2px) !important; margin-inline-start: 5px; background: linear-gradient(var(--color-1), var(--er-tl-end)) 0 0 / 2px 100% no-repeat;}
 .er-timeline > li {position: relative; padding-bottom: 1.25rem;}
 .er-timeline > li:last-child {padding-bottom: 0;}
-.er-timeline > li::before {content: ""; position: absolute; left: calc(-1.75rem - 7px); top: 0.3em; width: 12px; height: 12px; box-sizing: border-box; border: 3px solid var(--color-1); border-radius: 50%; background: var(--er-card-bg);}
-.er-timeline > li:first-child::before {background: var(--color-1);}
-.er-timeline em {display: block; font-style: normal; font-size: var(--er-fs-sm); font-weight: var(--er-fw-bold); letter-spacing: var(--er-ls-label); text-transform: uppercase; color: var(--er-orange);}
-body.dark-mode .er-timeline {border-left-color: var(--color-4);}
+.er-timeline > li::before {content: ""; position: absolute; left: calc(-1.75rem - 7px); top: 0.3em; width: 12px; height: 12px; box-sizing: border-box; border: 3px solid var(--color-1); border-radius: 50%; background: var(--er-card-bg); transition: transform .2s ease, background-color .2s ease;}
+.er-timeline > li:first-child::before, .er-timeline > li:hover::before, .er-timeline > li:focus-within::before {background: var(--color-1);}
+.er-timeline > li:hover::before, .er-timeline > li:focus-within::before {transform: scale(1.3);}
+.er-timeline em {display: block; font-style: normal; font-size: var(--er-fs-sm); font-weight: var(--er-fw-bold); letter-spacing: var(--er-ls-label); text-transform: uppercase; font-variant-numeric: tabular-nums; color: var(--er-orange);}
+body.dark-mode .er-timeline {--er-tl-end: var(--color-4);}
+@media screen and (prefers-reduced-motion: no-preference) {
+	.er-timeline > li:first-child::before {animation: er-tl-pulse 2.4s ease-out infinite;}
+	@supports (animation-timeline: view()) {
+		.er-timeline > li {animation: er-tl-in linear both; animation-timeline: view(); animation-range: entry 0% entry 70%;}
+	}
+}
+@keyframes er-tl-pulse {0% {box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-1) 45%, transparent);} 70%, 100% {box-shadow: 0 0 0 9px transparent;}}
+@keyframes er-tl-in {from {opacity: 0; translate: -12px 0;} to {opacity: 1; translate: 0 0;}}
 
 /* ---- Enlarge: a block over the whole window (Site Reach, Site Journey). Markup + script: Eric Companion
    PHP 1f. Each block places its enlarge button and sizes itself in the layer; the × sits top right of the
