@@ -14,12 +14,16 @@ $counter_pages = [
     '26874'  => 'Site Updates'
 ];
 
+$counter_posts = [
+    '163531' => 'Ten Laps Around The Sun'
+];
+
 // ===========================================
 // STYLES → Head (critical, prevents CLS)
 // ===========================================
 
-add_action('wp_head', function() use ($counter_pages) {
-    if (!is_page($counter_pages)) return;
+add_action('wp_head', function() use ($counter_pages, $counter_posts) {
+    if (!is_page($counter_pages) && !is_single(array_keys($counter_posts))) return;
     ?>
     <style>
 		:root {--disc-size: 185px;}
@@ -48,8 +52,8 @@ add_action('wp_head', function() use ($counter_pages) {
 // SCRIPT → Footer (fine here, no CLS impact)
 // ===========================================
 						
-add_action('wp_footer', function() use ($counter_pages) {
-    if (!is_page($counter_pages)) return;
+add_action('wp_footer', function() use ($counter_pages, $counter_posts) {
+    if (!is_page($counter_pages) && !is_single(array_keys($counter_posts))) return;
     ?>
 	<script>
 	(function () { // own scope: no global init()
