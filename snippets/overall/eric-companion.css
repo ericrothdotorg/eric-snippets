@@ -644,7 +644,6 @@ footer.wp-block-template-part {
 .dropdown-separator {color: var(--color-9); padding-left: 10px; padding-right: 5px;} /* the | between the menu items and before 10 Years */
 .copyright-text > .dropdown-separator {padding-inline: calc(var(--er-footer-inline) / 2);} /* even on both sides: with the bar, as far apart as items side by side */
 .logo-copyright-wrapper {display: flex; align-items: center; gap: var(--er-footer-media);}
-.logo-copyright-wrapper .site-logo {display: block;} /* no inline line box under the logo: logo and text centre on each other */
 .copyright-text {margin: 0; text-align: left;}
 /* Below 480px "| 10 Years" no longer fits after the year: the pair takes a line of its own, without the |. */
 @media (max-width: 479px) {.copyright-text > .dropdown-separator {display: none;} .copyright-text > .er-footer-icon-link {display: flex; width: fit-content;}}
@@ -690,14 +689,51 @@ footer.wp-block-template-part {
    (Authored to the live reference; their original theme CSS is gone.)
    ============================================================ */
 
-/* ---- Site logo: used in both the header (header.html) and footer (footer.html),
-   both with the .site-logo class, so this one rule animates both. Spins continuously,
-   pausing on hover. ---- */
-.site-logo {animation: rotate3d 5s linear infinite;} /* size: 50px from the logo's width/height in header.html + footer.html */
-.site-logo:hover {animation-play-state: paused;}
+/* ---- Site logo with Saturn ring (.er-ring): header (parts/header.html), footer (parts/footer.html) and
+   front page (its page content; size in Frontpage Stuff). Markup: .er-ring > a or span > img.
+   The image spins; around it a still, tilted ring with a small sun circling it, in front of the logo on
+   the near half of its path and behind it on the far half. Layers, back to front: ring (::before),
+   sun behind (inner ::before), image, near half of the ring (::after), sun in front (inner ::after,
+   shown on the near half only). Sized from --er-ring-size, the logo's width, set on the logo or an
+   ancestor (default 50px: header.html, footer.html). Only transform and opacity animate, so it runs
+   off the main thread. Hover pauses it; reduced motion keeps it still. ---- */
+.er-ring {
+	--er-ring-s: var(--er-ring-size, 50px);
+	--er-ring-line: color-mix(in srgb, var(--color-5) 60%, transparent);
+	position: relative;
+	isolation: isolate;
+}
+.er-ring > *,
+.er-ring img {display: block;} /* no inline line box under the logo */
+.er-ring img {position: relative; z-index: 2; animation: rotate3d 5s linear infinite;}
+.er-ring::before,
+.er-ring::after,
+.er-ring > *::before,
+.er-ring > *::after {content: ""; position: absolute; left: 50%; top: 50%; translate: -50% -50%; pointer-events: none;}
+.er-ring::before,
+.er-ring::after {width: calc(var(--er-ring-s) * 1.68); height: calc(var(--er-ring-s) * 0.52); box-sizing: border-box; border: 1px solid transparent; border-radius: 50%; rotate: -18deg;}
+.er-ring::before {z-index: 0; border-color: var(--er-ring-line);}
+.er-ring::after {z-index: 3; border-bottom-color: var(--er-ring-line);} /* the near half only */
+.er-ring > *::before,
+.er-ring > *::after {width: calc(var(--er-ring-s) * 0.12); aspect-ratio: 1; border-radius: 50%; background: #ffd700; animation: er-orbit 8s linear infinite;} /* gold as in Frontpage Stuff and Site Journey */
+.er-ring > *::before {z-index: 1;}
+.er-ring > *::after {z-index: 4; animation: er-orbit 8s linear infinite, er-orbit-near 8s linear infinite;}
+.er-ring:hover img,
+.er-ring:hover > *::before,
+.er-ring:hover > *::after {animation-play-state: paused;}
 @keyframes rotate3d {
 	from {transform: rotate3d(0, 0, 0, 0deg);}
 	to {transform: rotate3d(1, 1, 1, 360deg);}
+}
+@keyframes er-orbit { /* a circle squashed to the ring (0.52 / 1.68) and tilted -18deg; the outer steps undo the squash, so the sun stays round */
+	from {transform: rotate(-18deg) scaleY(0.3095) rotate(0deg) translateX(calc(var(--er-ring-s) * 0.84)) rotate(0deg) scaleY(3.2308) rotate(18deg);}
+	to {transform: rotate(-18deg) scaleY(0.3095) rotate(360deg) translateX(calc(var(--er-ring-s) * 0.84)) rotate(-360deg) scaleY(3.2308) rotate(18deg);}
+}
+@keyframes er-orbit-near {0%, 49.9% {opacity: 1;} 50%, 100% {opacity: 0;}} /* first half of er-orbit = the near (lower) half */
+@media (prefers-reduced-motion: reduce) { /* all still: the logo upright, the sun at its starting point in front */
+	.er-ring img,
+	.er-ring > *::before,
+	.er-ring > *::after {animation-play-state: paused;}
 }
 
 /* ---- Filter tabs (pill row; .er-active = current). The pill's look: section B2. Here the row: centred,
@@ -905,11 +941,11 @@ body.dark-mode .post-stats .ps-num {color: var(--color-7);}
    H. MOTION & A11Y  (reduced-motion umbrella)
    Kills decorative animation/transition/transform under reduced-motion;
    restores the one hover micro-interaction otherwise. Covers animations
-   defined throughout this file (logo, blob, footer word, social icons).
+   defined throughout this file (blob, footer word, social icons; the logo
+   has its own, section E).
    ============================================================ */
 
 @media (prefers-reduced-motion: reduce) {
-	.site-logo,
 	.octagon-text-outside,
 	.blob-animation img,
 	.animate__animated,

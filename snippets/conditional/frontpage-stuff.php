@@ -211,9 +211,8 @@ function er_fp_styles() {
 function er_fp_styles_css() {
 	return <<<'CSS'
 	/* Brand header */
-	.er-brand-frontpage {display: flex; flex-direction: row; align-items: center; justify-content: center; gap: 1.75rem;}
-	.er-brand-frontpage-logo img {width: clamp(45px, 9vw, 85px); aspect-ratio: 1 / 1; height: auto; animation: rotate3d 5s linear infinite; position: relative; top: 0.05em;}	/* top: optical nudge, set by eye */
-	.er-brand-frontpage-logo img:hover {animation-play-state: paused;}
+	.er-brand-frontpage {--er-ring-size: clamp(45px, 9vw, 85px); display: flex; flex-direction: row; align-items: center; justify-content: center; gap: calc(1.75rem + 0.3 * var(--er-ring-size));}	/* --er-ring-size: the logo's width, also sizes its Saturn ring (.er-ring, Eric Companion CSS E); gap: plus the ring's overhang */
+	.er-brand-frontpage-logo img {width: var(--er-ring-size); aspect-ratio: 1 / 1; height: auto; top: 0.05em;}	/* top: optical nudge, set by eye; spin and position from .er-ring */
 	.er-brand-frontpage-title {font-size: clamp(2rem, 6vw, 3.5rem); /* deliberate exception: off the type scale (front-page cover) */ font-weight: var(--er-fw-bold); color: var(--er-fp-title); line-height: 1; letter-spacing: 0.1em; text-shadow: 0.10em 0.10em 0.15em rgba(0, 0, 0, 0.25);}
 	.er-brand-frontpage-teaser {display: block; width: 100%; max-width: 850px; box-sizing: border-box; margin: 0 auto; border-radius: 25px; font-size: var(--er-fs-xxl);}
 	@media (max-width: 599px) {.er-brand-frontpage-teaser {font-size: var(--er-fs-xl);}}
