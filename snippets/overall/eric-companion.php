@@ -16,7 +16,7 @@
 //                              [er_cpt_archive]
 //   6. RELATED                 the cards below an entry [er_related_posts]
 //   7. POST FOOTER             share buttons, previous / next [er_post_footer]
-//   8. HEADER                  header on scroll, mobile menu extras, socials + support icons
+//   8. HEADER                  header on scroll, icon links in the mobile menu
 //   9. FOOTER SCRIPTS          dark-mode switch, cards fading in, more cards on scroll,
 //                              open accordions remembered, whole card clickable
 //  10. TEMPLATES               quotes and traits shown without sidebar
@@ -89,9 +89,6 @@ function er_companion_texts() {
 		// Below an entry: share row and previous / next
 		'shareThis'    => 'Share This',
 		'postNav'      => 'Post navigation',	// screen readers
-		// Header, mobile menu
-		'socials'      => 'Socials',
-		'support'      => 'Support',
 		// Dark mode switch (screen readers)
 		'darkOn'       => 'Dark mode enabled',
 		'darkOff'      => 'Light mode enabled',
@@ -105,11 +102,6 @@ function er_companion_texts() {
 // Links and icons
 function er_companion_links() {
 	return array(
-		// Socials / Support: header and mobile menu
-		'socialsUrl'  => '/about-me/contact/',
-		'socialsIcon' => '/wp-content/uploads/2025/12/users-solid-white.svg',
-		'supportUrl'  => '/this-site/',
-		'supportIcon' => '/wp-content/uploads/2025/12/hand-holding-dollar-solid-full-white.svg',
 		// The row of other collections below a collection's grid: heading anchor, heading, overview page
 		'overviews'   => array(
 			'category' => array( 'My-Blog', 'My Blog', '/personal/my-blog/' ),
@@ -1761,10 +1753,9 @@ function er_post_footer_js() {
 // ======================================
 // 8. HEADER (nav)
 // ======================================
-// On the site: the header getting smaller on scroll, the extras in the mobile menu, the socials
-// and support icons.
+// On the site: the header getting smaller on scroll and the icon links in the mobile menu.
 
-// Header-scroll JS and the mobile-overlay Socials/Support injection.
+// Header-scroll JS and the mobile-overlay icon links.
 // Bar and submenu CSS (incl. the submenu position) are in style.css §10.
 
 // ---- 8a. Header scroll (own wp_footer closure) ----
@@ -1789,19 +1780,24 @@ add_action( 'wp_footer', function() {
 	<?php
 }, 15 );
 
-// ---- 8b. Mobile-overlay Socials/Support pair + Overview/Reach/Journey row (injected into the nav overlay) ----
+// ---- 8b. Mobile-overlay icon links: two rows injected into the nav overlay ----
 // Injected inside the nav's responsive-container-content, after the menu <ul> closes.
-// Socials/Support markup comes from [er_socials_support context="overlay"] — single source (see 8c).
-// Overview/Reach/Journey: second row in the same overlay skin; same links and icons as the footer (parts/footer.html).
+// Row 1: Socials / Support / 10 Years, the same links, icons and labels as the header bar (parts/header.html).
+// Row 2: Overview / Reach / Journey / Updates, the same as the footer (parts/footer.html).
 add_filter( 'render_block', function ( $block_content, $block ) {
 	if ( ( $block['blockName'] ?? '' ) !== 'core/navigation' ) {
 		return $block_content;
 	}
-	$pair = do_shortcode( '[er_socials_support context="overlay"]' )
+	$pair = '<div class="er-nav-overlay-extra">'
+	      . '<a href="/about-me/contact/"><img src="/wp-content/uploads/2025/12/users-solid-white.svg" alt="" width="20" height="20"><span>Socials</span></a>'
+	      . '<a href="/this-site/"><img src="/wp-content/uploads/2025/12/hand-holding-dollar-solid-full-white.svg" alt="" width="20" height="20"><span>Support</span></a>'
+	      . '<a href="/spotlight/site-anniversary/"><img src="/wp-content/uploads/2026/12/champagne-glasses-solid-white.svg" alt="" width="20" height="20"><span>10 Years</span></a>'
+	      . '</div>'
 	      . '<div class="er-nav-overlay-extra">'
 	      . '<a href="/this-site/site-overview/"><img src="/wp-content/uploads/2026/11/site-map-white.svg" alt="" width="20" height="20"><span>Overview</span></a>'
 	      . '<a href="/this-site/site-reach/"><img src="/wp-content/uploads/2026/11/map-location-dot-solid-white.svg" alt="" width="20" height="20"><span>Reach</span></a>'
 	      . '<a href="/this-site/site-journey/"><img src="/wp-content/uploads/2026/11/route-solid-white.svg" alt="" width="20" height="20"><span>Journey</span></a>'
+	      . '<a href="/this-site/site-updates/"><img src="/wp-content/uploads/2026/11/tower-broadcast-solid-white.svg" alt="" width="20" height="20"><span>Updates</span></a>'
 	      . '</div>';
 	// The responsive-container-content holds the menu <ul>. Inject right after
 	// that <ul> closes, before the container's own closing </div>.
@@ -1820,36 +1816,6 @@ add_filter( 'render_block', function ( $block_content, $block ) {
 	$insert_at = $ul_close + strlen( '</ul>' );
 	return substr_replace( $block_content, $pair, $insert_at, 0 );
 }, 10, 2 );
-
-// ---- 8c. Socials + Support icons — [er_socials_support]; single source for header, mobile overlay ----
-// URLs, icon files and labels: SETTINGS at the top; two skins differ only in wrapper/classes/icon size:
-//   context="bar"     (default) → desktop header           (.er-socials-support / .er-header-icon, 22px)
-//   context="overlay"           → mobile hamburger overlay (.er-nav-overlay-extra, 20px)
-add_shortcode( 'er_socials_support', function ( $atts ) {
-	$atts = shortcode_atts( array( 'context' => 'bar' ), $atts, 'er_socials_support' );
-
-	// Links, icons and labels: SETTINGS (er_companion_links, er_companion_texts)
-	$l = er_companion_links();
-	$t = er_companion_texts();
-	$socials_url  = $l['socialsUrl'];
-	$socials_icon = $l['socialsIcon'];
-	$support_url  = $l['supportUrl'];
-	$support_icon = $l['supportIcon'];
-
-	if ( $atts['context'] === 'overlay' ) {
-		// Mobile overlay skin: .er-nav-overlay-extra, plain anchors, 20px icons.
-		return '<div class="er-nav-overlay-extra">'
-		     . '<a href="' . esc_url( $socials_url ) . '"><img src="' . esc_url( $socials_icon ) . '" alt="" width="20" height="20"><span>' . esc_html( $t['socials'] ) . '</span></a>'
-		     . '<a href="' . esc_url( $support_url ) . '"><img src="' . esc_url( $support_icon ) . '" alt="" width="20" height="20"><span>' . esc_html( $t['support'] ) . '</span></a>'
-		     . '</div>';
-	}
-
-	// Default bar skin: .er-socials-support, .er-header-icon anchors, 22px icons.
-	return '<span class="er-socials-support">'
-	     . '<a class="er-header-icon" href="' . esc_url( $socials_url ) . '"><img src="' . esc_url( $socials_icon ) . '" alt="" width="22" height="22"><span class="er-header-label">' . esc_html( $t['socials'] ) . '</span></a>'
-	     . '<a class="er-header-icon" href="' . esc_url( $support_url ) . '"><img src="' . esc_url( $support_icon ) . '" alt="" width="22" height="22"><span class="er-header-label">' . esc_html( $t['support'] ) . '</span></a>'
-	     . '</span>';
-} );
 
 // ======================================
 // 9. FOOTER SCRIPTS (JS)
