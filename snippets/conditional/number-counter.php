@@ -32,12 +32,28 @@ add_action('wp_head', function() use ($counter_pages, $counter_posts) {
         .counter-card:hover {transform: scale(1.05); background: var(--er-card-bg-hover);} /* card colours, light + dark: theme tokens */
         .counter-card .counter-body {text-align: center; color: var(--color-3); transform: translateY(-5px);}
         .counter-body img {margin-bottom: 0.25em;}
+        .counter-card a small {color: var(--er-link);} /* a linked title line: link colours (light + dark: theme tokens); unlinked counters (My Competencies) keep their grey */
+        .counter-card a:hover small, .counter-card a:focus-visible small {color: var(--er-link-hover);}
         .counter-value {color: var(--er-purple); font-size: var(--er-fs-xl); font-weight: var(--er-fw-bold);}
         .counter-value, .counter-label {vertical-align: middle;}
         .counter-label {padding-left: 10px; font-size: var(--er-fs-md); font-weight: var(--er-fw-normal);}
 
         @media (max-width: 1279px) {.counter-grid {grid-template-columns: repeat(auto-fit, minmax(var(--disc-size), 1fr));}}
         @media (max-width: 599px) {:root {--disc-size: 160px;} .counter-grid {grid-template-columns: repeat(2, 1fr);} .counter-value {font-size: var(--er-fs-xl);} .counter-label {font-size: var(--er-fs-body);}}
+        /* Posts with sidebar (single.html: post content inside a column): rectangular tiles instead of discs, at every width.
+           Pages keep the discs above. Card look: Eric Companion CSS tokens (light + dark). <br> hidden: the tile is a grid. */
+        .wp-block-column > .wp-block-post-content .counter-grid {grid-template-columns: repeat(3, 1fr); gap: 15px;}
+        .wp-block-column > .wp-block-post-content .counter-card {margin: 0; width: auto; aspect-ratio: auto; border-radius: var(--er-card-radius); justify-content: flex-start; padding: 15px 20px;}
+        .wp-block-column > .wp-block-post-content .counter-card:hover {transform: translateY(-3px);}
+        .wp-block-column > .wp-block-post-content .counter-card > a {display: block; width: 100%;}
+        .wp-block-column > .wp-block-post-content .counter-body {display: grid; grid-template-columns: 55px auto 1fr; column-gap: 0; align-items: center; text-align: left; transform: none;}
+        .wp-block-column > .wp-block-post-content .counter-body br {display: none;}
+        .wp-block-column > .wp-block-post-content .counter-body img {grid-row: 1 / 3; width: 40px; height: 40px; margin: 0;}
+        .wp-block-column > .wp-block-post-content .counter-value {font-size: var(--er-fs-xl); line-height: 1.1;}
+        .wp-block-column > .wp-block-post-content .counter-label {padding-left: 14px; font-size: var(--er-fs-body);}
+        .wp-block-column > .wp-block-post-content .counter-body small {grid-column: 2 / 4; line-height: 1.3;}
+        @media (max-width: 959px) {.wp-block-column > .wp-block-post-content .counter-grid {grid-template-columns: repeat(2, 1fr);}}
+        @media (max-width: 599px) {.wp-block-column > .wp-block-post-content .counter-grid {grid-template-columns: 1fr;}}
 
         body.dark-mode .counter-card {border: var(--er-card-border); background: var(--er-card-bg);} /* dark mode: the disc gets the card look */
         body.dark-mode .counter-body {color: var(--color-5);}
