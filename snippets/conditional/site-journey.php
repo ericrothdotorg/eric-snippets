@@ -718,7 +718,6 @@ add_action( 'wp_footer', function () {
 		.er-sj-listbox h3 {font-size: var(--er-fs-sm); margin: 0 0 0.25rem;}
 		.er-sj-listbox ul {margin: 0; padding-left: 1.1em;}
 		:is(.er-sj-listbox, .er-sj-popular) li.is-seen::marker {content: "✓ "; color: var(--color-1);}
-		.er-sj-sr {position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;}
 		.er-sj-link {display: block; width: 100%; font-size: var(--er-fs-sm);}
 		.er-sj-qrcode:has(svg) {margin-top: 16px; width: 220px; padding: 10px; background: #fff; border-radius: 10px;}
 		.er-sj-qrcode:empty {display: none;} /* until it shows something: no space, no gap, even inside a Row */
@@ -776,7 +775,7 @@ add_action( 'wp_footer', function () {
 		// Button feedback: the button itself says what happened, then returns to its own text.
 		// A hidden live region tells screen readers the same.
 		var live = document.createElement('span');
-		live.className = 'er-sj-sr';
+		live.className = 'screen-reader-text';
 		live.setAttribute('role', 'status');
 		document.body.appendChild(live);
 		function label(btn) {
@@ -1021,7 +1020,7 @@ add_action( 'wp_footer', function () {
 				li.appendChild(a);
 				if (seen[it.i]) {
 					li.className = 'is-seen';
-					var v = document.createElement('span'); v.className = 'er-sj-sr'; v.textContent = ' (' + word + ')';
+					var v = document.createElement('span'); v.className = 'screen-reader-text'; v.textContent = ' (' + word + ')';
 					li.appendChild(v);
 				}
 				R.appendChild(li);
@@ -1422,7 +1421,7 @@ add_action( 'wp_footer', function () {
 					li.appendChild(a);
 					if (seen[it.i]) {
 						li.className = 'is-seen';
-						var v = document.createElement('span'); v.className = 'er-sj-sr'; v.textContent = ' (' + word + ')';
+						var v = document.createElement('span'); v.className = 'screen-reader-text'; v.textContent = ' (' + word + ')';
 						li.appendChild(v);
 					}
 					ul.appendChild(li);

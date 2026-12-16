@@ -614,7 +614,7 @@ footer.wp-block-template-part:hover {border-top-right-radius: 15vw;}
 footer.wp-block-template-part {
 	--er-footer-pad: 60px;     /* above the top row, below the tag cloud */
 	--er-footer-section: 50px; /* top row → columns → tag cloud; columns side by side */
-	--er-footer-stack: 25px;   /* columns below each other (below 1200px, when the columns wrap) */
+	--er-footer-stack: 25px;   /* columns below each other (below 1280px, when the columns wrap) */
 	--er-footer-row: 24px;     /* rows of a column: menu / links → logo / toggle */
 	--er-footer-item: 10px;    /* items stacked in a row: Ninja Services, toggle, Cookies */
 	--er-footer-media: 35px;   /* graphic → its text: QR code, logo */
@@ -627,14 +627,14 @@ footer.wp-block-template-part {
 /* ---- Footer: three rows (top row, columns, tag cloud) ---- */
 .er-footer {display: flex; flex-direction: column; gap: var(--er-footer-section); max-width: var(--er-wide-row); margin-inline: auto;} /* --er-wide-row: aligned to hero/content like the header */
 
-/* ---- Columns: below 1200px they wrap; each column is a stack of rows ---- */
+/* ---- Columns: below 1280px they wrap; each column is a stack of rows ---- */
 .er-footer-columns {display: flex; flex-wrap: wrap; align-items: flex-start; column-gap: var(--er-footer-section); row-gap: var(--er-footer-stack);}
 .flex-item-footer-left,
 .flex-item-footer-middle,
 .flex-item-footer-right {max-width: 430px; flex-grow: 1;}
 .flex-item-footer-middle,
 .flex-item-footer-right {display: flex; flex-direction: column; row-gap: var(--er-footer-row);}
-/* From 1200px: three columns in one row whatever the text length (e.g. translated pages); the widths
+/* From 1280px: three columns in one row whatever the text length (e.g. translated pages); the widths
    match the English layout. The columns share two row tracks (subgrid), so the second rows start on
    one line whatever the first rows hold (e.g. a menu that wraps). Left: one block over both rows. */
 @media (min-width: 1280px) {
@@ -773,7 +773,7 @@ footer.wp-block-template-part .er-breadcrumbs [aria-current="page"] {color: var(
    set explicitly here as the load-bearing rule it is. ---- */
 main > .wp-block-columns { align-items: stretch; }
 
-/* ---- Hide below 1400px, content takes full width.
+/* ---- Hide below 1440px, content takes full width.
    :has() targets the column holding the sidebar template part structurally,
    so it works on any template with a sidebar — no per-template class.
    !important overrides the inline flex-basis on the columns. ---- */
