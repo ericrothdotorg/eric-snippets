@@ -168,11 +168,11 @@ function er_custom_filter_dashboard_glance_items($items) {
 			);
 		}
 	}
-	// Site Notes: one full-width line, the last one before "WordPress … running …" (View + Edit of the private page)
+	// Site Notes: one full-width line, the last one before "WordPress … running …" (View + Edit buttons of the private page, as in Quick Links)
 	$notes = er_custom_site_notes_links();
 	if ($notes) {
 		$items[] = sprintf(
-			'<span class="cd-glance cd-notes">Site Notes: <a href="%1$s" target="_blank">View</a> · <a href="%2$s" target="_blank">Edit</a></span>',
+			'<span class="cd-glance cd-notes cd-widget cd-flex"><span class="cd-subhead cd-row-label">Site Notes</span><a href="%1$s" target="_blank" class="button">View</a><a href="%2$s" target="_blank" class="button">Edit</a></span>',
 			esc_url($notes['View']),
 			esc_url($notes['Edit'])
 		);
@@ -1559,7 +1559,7 @@ function er_custom_dashboard_inline_assets() {
 		.cd-bold          { font-weight: bold; }
 		.cd-date          { font-size: 12px; font-style: italic; font-weight: 600; }
 		.cd-subhead       { color: var(--cd-muted); font-size: 13px; font-weight: bold; }
-		.cd-row-label     { min-width: 85px; align-self: center; }
+		.cd-row-label     { min-width: 70px; align-self: center; }
 		.cd-gap           { margin-top: 15px; }
 		.cd-section       { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--cd-line); }
 		/* Same space above and below every line: no extra margins at its edges. */
@@ -1577,10 +1577,9 @@ function er_custom_dashboard_inline_assets() {
 		.cd-flex          { display: flex; gap: 6px; flex-wrap: wrap; }
 		.cd-form          { margin: 0; }
 		/* === At a Glance === */
-		#dashboard_right_now li .cd-glance:before, #dashboard_right_now .cd-notes a:before { content: none; }
+		#dashboard_right_now li .cd-glance:before, #dashboard_right_now .cd-notes > ::before { content: none; }
 		#dashboard_right_now .cd-glance .dashicons { color: #646970; margin-right: 5px; }
 		#dashboard_right_now li:has(.cd-notes) { width: 100%; margin-top: 10px; }
-		#dashboard_right_now .cd-notes a { font-weight: 600; }
 		/* === Widget Header === */
 		#dashboard-widgets .postbox-header .hndle {
 			display: flex;
