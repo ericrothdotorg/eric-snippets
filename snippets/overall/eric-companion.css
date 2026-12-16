@@ -239,8 +239,8 @@ body.dark-mode .image-bedps {border-color: var(--er-card-bg);} /* image cards: n
 .text-box {overflow: hidden; padding: 25px; margin-bottom: 25px;}
 .box-background {background: var(--er-card-bg); border: var(--er-card-border); transition: background 0.2s ease;} /* the card colours, light + dark: theme tokens */
 .box-shadow {box-shadow: 6px 6px 9px rgba(0, 0, 0, 0.25);}
-.resizable-box {height: 350px; resize: vertical; overflow: auto; padding: 25px; border-radius: 25px;}
-.resizable-box::after {content: ""; display: block; position: sticky; bottom: -25px; height: 25px; margin: 0 -25px -25px; background: inherit;}
+.resizable-box {height: 350px; resize: vertical; overflow: auto; padding: 25px 25px 0; border-bottom: 25px solid transparent; border-radius: 25px;} /* the bottom 25px are border, not padding: the content scrolls above them and never runs into the lower edge; the background shows through (no ::after: the editor owns it) */
+.resizable-box.box-background {border-color: transparent; outline: var(--er-card-border); outline-offset: -1px;} /* the card's line as an outline on the edge, so it runs along the bottom too */
 body.dark-mode .box-shadow {background: var(--er-card-bg); border: var(--er-card-border);} /* dark mode: a shadow can't be seen, so the box gets the card look */
 
 /* ---- B7a. Round buttons, bottom right: back to top (Site Essentials & Cookies), language (Language Switcher),
@@ -282,15 +282,35 @@ body.dark-mode .box-shadow {background: var(--er-card-bg); border: var(--er-card
 
 /* ---- B9. Timeline: List block with Additional CSS class "er-timeline". A line on the left, a dot per item,
    a filled dot on the first (current) item. In each item: <em> = period (own line, uppercase label), <strong> = role.
-   The line fades from --color-1 (now) to --color-5 (past); the current dot pulses; hover / focus fills a dot;
-   items fade in while scrolling where the browser supports scroll-driven animations (no JS; off for reduced motion and print).
-   margin-inline-start: the dots stay inside the content edge. !important on the indent: the theme's list indent (style.css §5) is more specific. ---- */
-.er-timeline {--er-tl-end: var(--color-5); list-style: none; padding-inline-start: calc(1.75rem + 2px) !important; margin-inline-start: 5px; background: linear-gradient(var(--color-1), var(--er-tl-end)) 0 0 / 2px 100% no-repeat;}
-.er-timeline > li {position: relative; padding-bottom: 1.25rem;}
-.er-timeline > li:last-child {padding-bottom: 0;}
-.er-timeline > li::before {content: ""; position: absolute; left: calc(-1.75rem - 7px); top: 0.3em; width: 12px; height: 12px; box-sizing: border-box; border: 3px solid var(--color-1); border-radius: 50%; background: var(--er-card-bg); transition: transform .2s ease, background-color .2s ease;}
-.er-timeline > li:first-child::before, .er-timeline > li:hover::before, .er-timeline > li:focus-within::before {background: var(--color-1);}
-.er-timeline > li:hover::before, .er-timeline > li:focus-within::before {transform: scale(1.3);}
+   The line fades from --color-1 (now) to --color-5 (past); the current dot pulses. Dot: ring, gap and core (inset
+   shadow). Hover / focus fills the dot, adds a halo and lifts the item onto the card look (style.css §1, light and
+   dark), drawn on the item itself: its background, a shadow of the same colour as wide as the padding, and the border
+   as an outline at that distance, so nothing moves and no ::after is used (the editor owns it). One switch,
+   --er-tl-on, drives dot and card: focus sets it everywhere, hover only where the device can hover (on a phone a tap
+   would leave it on). Items fade in while scrolling where the browser supports scroll-driven animations (no JS; off
+   for reduced motion and print).
+   --er-tl-dot: the dot's size; --er-tl-pad: the card's inner padding, all round; --er-tl-gap: space between items.
+   The indent follows dot and padding, so the card keeps 1rem off the dot's halo; the gap is margin, so the item is
+   only as tall as its text and the card stops 0.5rem before the next item; the item keeps the padding free on its
+   right, so the card ends at the column edge. Next to other content the list keeps the same 0.5rem beyond the card's
+   reach, above and below; first or last in its container it keeps the container's spacing. margin-inline-start keeps
+   the dots inside the content edge, centred on the line. Vertically each dot centres on the period's line (it takes
+   the period's font size, so 0.5lh is that line's middle). !important on the indent, the top margin and the item
+   gap: the theme's list indent, paragraph → list gap and item rhythm (style.css §5) are more specific. ---- */
+.er-timeline {--er-tl-dot: 18px; --er-tl-pad: 1rem; --er-tl-gap: 1.5rem; --er-tl-indent: calc(var(--er-tl-pad) + var(--er-tl-dot) / 2 + 1rem); --er-tl-end: var(--color-5); list-style: none; padding-inline-start: calc(var(--er-tl-indent) + 2px) !important; margin-inline-start: calc(var(--er-tl-dot) / 2 - 1px); background: linear-gradient(var(--color-1), var(--er-tl-end)) 0 0 / 2px 100% no-repeat;}
+.er-timeline:not(:first-child) {margin-block-start: calc(var(--er-tl-pad) + 0.5rem) !important;}
+.er-timeline:not(:last-child) {margin-block-end: calc(var(--er-tl-pad) + 0.5rem);}
+.er-timeline > li {position: relative; margin-block: 0 var(--er-tl-gap) !important; margin-inline-end: var(--er-tl-pad);
+	--er-tl-card: color-mix(in srgb, var(--er-card-bg) calc(100% * var(--er-tl-on, 0)), transparent); /* the card colour, see-through when off */
+	border-radius: calc(var(--er-card-radius) - var(--er-tl-pad)); /* shadow and outline add the padding: the card's corners = --er-card-radius */
+	background-color: var(--er-tl-card); box-shadow: 0 0 0 var(--er-tl-pad) var(--er-tl-card);
+	outline: var(--er-card-border); outline-width: calc(1px * var(--er-tl-on, 0)); outline-offset: var(--er-tl-pad); /* the card's border; no width when off */
+	transition: background-color .2s ease, box-shadow .2s ease, outline-width .2s ease;}
+.er-timeline > li:last-child {margin-block-end: 0 !important;}
+.er-timeline > li::before {content: ""; position: absolute; left: calc(-1 * var(--er-tl-indent) - 1px - var(--er-tl-dot) / 2); font-size: var(--er-fs-sm); top: calc(0.5lh - var(--er-tl-dot) / 2); width: var(--er-tl-dot); height: var(--er-tl-dot); box-sizing: border-box; border: 3px solid var(--color-1); border-radius: 50%; background: var(--color-1); --er-tl-hollow: calc(1 - var(--er-tl-on, 0)); box-shadow: inset 0 0 0 calc(3px * var(--er-tl-hollow)) var(--er-card-bg), 0 0 0 4px color-mix(in srgb, var(--color-1) calc(25% * var(--er-tl-on, 0)), transparent); transition: box-shadow .2s ease;} /* hollow: the gap between ring and core, gone when on; halo: only when on */
+.er-timeline > li:first-child::before {--er-tl-hollow: 0;}
+.er-timeline > li:focus-within {--er-tl-on: 1;}
+@media (hover: hover) {.er-timeline > li:hover {--er-tl-on: 1;}}
 .er-timeline em {display: block; font-style: normal; font-size: var(--er-fs-sm); font-weight: var(--er-fw-bold); letter-spacing: var(--er-ls-label); text-transform: uppercase; font-variant-numeric: tabular-nums; color: var(--er-orange);}
 body.dark-mode .er-timeline {--er-tl-end: var(--color-4);}
 @media screen and (prefers-reduced-motion: no-preference) {
