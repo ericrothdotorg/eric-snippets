@@ -1782,7 +1782,7 @@ add_action( 'wp_footer', function() {
 
 // ---- 8b. Mobile-overlay icon links: two rows injected into the nav overlay ----
 // Injected inside the nav's responsive-container-content, after the menu <ul> closes.
-// Row 1: Socials / Support / 10 Years, the same links, icons and labels as the header bar (parts/header.html).
+// Row 1: Socials / Support, the same links, icons and labels as the header bar (parts/header.html).
 // Row 2: Overview / Reach / Journey / Updates, the same as the footer (parts/footer.html).
 add_filter( 'render_block', function ( $block_content, $block ) {
 	if ( ( $block['blockName'] ?? '' ) !== 'core/navigation' ) {
@@ -1791,7 +1791,6 @@ add_filter( 'render_block', function ( $block_content, $block ) {
 	$pair = '<div class="er-nav-overlay-extra">'
 	      . '<a href="/about-me/contact/"><img src="/wp-content/uploads/2025/12/users-solid-white.svg" alt="" width="20" height="20"><span>Socials</span></a>'
 	      . '<a href="/this-site/"><img src="/wp-content/uploads/2025/12/hand-holding-dollar-solid-full-white.svg" alt="" width="20" height="20"><span>Support</span></a>'
-	      . '<a href="/spotlight/site-anniversary/"><img src="/wp-content/uploads/2026/12/champagne-glasses-solid-white.svg" alt="" width="20" height="20"><span>10 Years</span></a>'
 	      . '</div>'
 	      . '<div class="er-nav-overlay-extra">'
 	      . '<a href="/this-site/site-overview/"><img src="/wp-content/uploads/2026/11/site-map-white.svg" alt="" width="20" height="20"><span>Overview</span></a>'
