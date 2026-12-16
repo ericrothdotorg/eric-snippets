@@ -32,7 +32,7 @@ add_filter( 'the_content', 'er_video_hold', 99 ); // videos from shortcodes appe
 add_action('wp_footer', function () {
     if ( empty( $GLOBALS['er_has_video'] ) ) return;
     ?>
-    <style>
+    <style id="er-ext-video-css">
         .video-placeholder {position: absolute; top: 0; left: 0; width: 100%; height: 100%; cursor: pointer; background: var(--color-10);}
         .video-placeholder img {width: 100%; height: 100%; object-fit: cover;}
         /* Before "Accept": no thumbnail (it would send the visitor's IP to YouTube / Vimeo) - dark tile, play button, title */
@@ -68,7 +68,7 @@ add_action('wp_footer', function () {
         }
     </style>
 
-    <script>
+    <script id="er-ext-video-js">
         (function() {
             function createPlaceholder(iframe, videoId, platform) {
                 var title = iframe.getAttribute('title') || (platform === 'youtube' ? 'YouTube video' : 'Vimeo video');
@@ -157,7 +157,7 @@ add_filter( 'the_content', 'er_wiki_mark', 99 ); // links from shortcodes appear
 add_action('wp_footer', function () {
     if ( empty( $GLOBALS['er_has_wiki'] ) ) return;
     ?>
-    <style>
+    <style id="er-ext-wiki-css">
         .er-wiki {
             position: absolute; z-index: 9999;
             display: flex; gap: 12px;
@@ -180,7 +180,7 @@ add_action('wp_footer', function () {
         @media (prefers-reduced-motion: reduce) {.er-wiki {transition: none;}}
     </style>
 
-    <script>
+    <script id="er-ext-wiki-js">
         (function () {
             if (!window.matchMedia('(hover: hover) and (pointer: fine)').matches) return; // no hover on touch devices
             var SEL = 'a[href*="wikipedia.org/wiki/"]';

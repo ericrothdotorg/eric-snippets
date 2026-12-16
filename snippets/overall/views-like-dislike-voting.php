@@ -35,7 +35,7 @@ function er_voting_styles() {
     static $done = false;
     if ($done) return '';
     $done = true;
-    return er_stat_tile_styles() . '<style>
+    return er_stat_tile_styles() . '<style id="er-voting-css">
         button.er-stat-line {line-height: var(--er-lh-tight); text-align: left; cursor: pointer; border-color: var(--color-1); transition: transform 0.2s ease, background 0.2s ease, border-color 0.2s ease;}
         button.er-stat-line:hover:not(:disabled), button.er-stat-line:focus-visible {background: var(--er-card-bg-hover); border-color: var(--color-2);}
         @media (prefers-reduced-motion: no-preference) {button.er-stat-line:hover:not(:disabled), button.er-stat-line:focus-visible {transform: scale(1.05);}}
@@ -105,7 +105,7 @@ add_shortcode('like_dislike_buttons', 'er_custom_like_dislike_shortcode');
 // No nonce: cached pages outlive it (see Stats Engine, er_vote).
 function er_voting_script() {
     ?>
-    <script>
+    <script id="er-voting-js">
     (function () {
         var ajaxUrl = <?php echo wp_json_encode(admin_url('admin-ajax.php')); ?>;
         function checkVoteExpiration(postId) {
@@ -166,7 +166,7 @@ function er_stat_tile_styles() {
     static $done = false;
     if ($done) return '';
     $done = true;
-    return '<style>
+    return '<style id="er-stats-tiles-css">
         /* The row is only as wide as its tiles, so the surrounding Group decides
            where it sits (left, centre, right: set in the editor). */
         p:has(> .er-stat-line) {display: flex; flex-wrap: nowrap; width: fit-content; max-width: 100%; gap: 20px;}
@@ -250,7 +250,7 @@ add_action('wp_ajax_nopriv_er_stats_live', 'er_stats_live');
 // numbers simply stay. Bots (navigator.webdriver) keep the cached numbers.
 function er_stats_live_script() {
     ?>
-    <script>
+    <script id="er-stats-live-js">
     (function () {
         var ajaxUrl = <?php echo wp_json_encode(admin_url('admin-ajax.php')); ?>;
         function run() {

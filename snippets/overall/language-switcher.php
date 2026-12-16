@@ -36,7 +36,7 @@ add_action('wp_footer', function () {
 
 <div id="er-lang-announcer" role="status" aria-live="polite" aria-atomic="true"></div>
 
-<style>
+<style id="er-lang-css">
 	/* The round button's look and place in the row: Eric Companion CSS, B7a. Here: room around its icon. */
 	#er-lang-toggle {padding: 6px; appearance: none;}
 
@@ -115,7 +115,7 @@ add_action('wp_footer', function () {
 	}
 </style>
 
-<script>
+<script id="er-lang-js">
 (function () {
 	'use strict';
 

@@ -131,7 +131,7 @@ function er_trk_schedule_background_tracking() {
     // Use a small inline script to fire off an async request
     add_action('wp_footer', function() {
         ?>
-        <script>
+        <script id="er-tracking-js">
         (function() {
             // Don't track if user is a bot (client-side check). navigator.webdriver is
             // true in remote-controlled browsers that declare themselves (many

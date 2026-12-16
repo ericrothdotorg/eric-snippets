@@ -828,7 +828,7 @@ function er_custom_lc_list($title, array $items) {
 // Runner for both checks: portions in parallel, progress on the button, result swapped in at the end.
 function er_custom_check_script() {
 	?>
-	<script>
+	<script id="er-dashboard-checks-js">
 	(function () {
 		var NONCE = <?php echo wp_json_encode(wp_create_nonce('custom_checks')); ?>;
 
@@ -1073,7 +1073,7 @@ function er_custom_perf_render_widget() {
 		</div>
 		<p class="cd-muted cd-perf-status"></p>
 	</div>
-	<style>
+	<style id="er-dashboard-perf-css">
 		/* CUSTOM DASHBOARD STYLES (1/2): the Performance widget */
 		/* Tabs */
 		.cd-perf-tabs { display: flex; justify-content: center; gap: 4px; margin-bottom: 12px; }
@@ -1134,7 +1134,7 @@ function er_custom_perf_render_widget() {
 		.cd-perf-status { margin: 6px 0 0; }
 		.cd-perf-status:empty { display: none; }
 	</style>
-	<script>
+	<script id="er-dashboard-perf-js">
 	(function () {
 		var root  = document.currentScript.parentNode;
 		var btn   = root.querySelector('.cd-perf-btn');
@@ -1492,7 +1492,7 @@ function er_custom_dashboard_inline_assets() {
 	$screen = get_current_screen();
 	if (!$screen || $screen->id !== 'dashboard') return;
 
-	echo '<style>
+	echo '<style id="er-dashboard-css">
 		/* CUSTOM DASHBOARD STYLES (2/2): everything else on the dashboard */
 		/* === Root Colour Variables === */
 		#wpwrap {
@@ -1590,7 +1590,7 @@ function er_custom_dashboard_inline_assets() {
 	</style>';
 
 	echo <<<HTML
-<script>
+<script id="er-dashboard-js">
 document.addEventListener('DOMContentLoaded', function () {
 
 	// RSS Feed sections: paged navigation, 2 items at a time, wrapping at both ends.

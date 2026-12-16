@@ -419,7 +419,7 @@ add_action( 'untrashed_post', 'er_cached_bump_version' );
 
 add_action( 'wp_head', function () {
     ?>
-    <style>
+    <style id="er-dps-css">
 		/* Base Styles (.screen-reader-text comes from WordPress core) */
 		.display-posts-listing {cursor: pointer;}
 		.display-posts-listing .listing-item, .display-posts-faqs .listing-item {clear: both; overflow: hidden; background: var(--er-card-bg); border: var(--er-card-border); border-radius: var(--er-card-radius);} /* the card look, light + dark: theme tokens (style.css) */
@@ -501,7 +501,7 @@ add_action( 'wp_head', function () {
 
 add_action( 'wp_footer', function () {
     ?>
-    <script>
+    <script id="er-dps-js">
 		(function() {
 			'use strict';
 			// Setup ARIA live Announcements for Select Navigation

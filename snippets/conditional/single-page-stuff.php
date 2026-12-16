@@ -10,7 +10,7 @@ add_action('wp_footer', function() {
     // === What Day Birthday (Buddha Images) ===
     
     if (is_single(134149)) { ?>
-        <script>
+        <script id="er-single-birthday-js">
             function computeBirthday() {
                 const day   = parseInt(document.getElementById('bday-day').value, 10);
                 const month = parseInt(document.getElementById('bday-month').value, 10);
@@ -33,10 +33,10 @@ add_action('wp_footer', function() {
     // === World Population Counter (World Population) ===
     
     if (is_single(131123)) { ?>
-        <style>
+        <style id="er-single-population-css">
             .world-population-design { text-align: center; color: var(--er-purple); font-size: var(--er-fs-xxxl); font-weight: var(--er-fw-bold); }
         </style>
-        <script>
+        <script id="er-single-population-js">
             (() => {
                 const BASE_POP      = 8_300_678_395;
                 const BASE_DATE     = new Date('2026-07-01T00:00:00Z');
@@ -56,7 +56,7 @@ add_action('wp_footer', function() {
 
     if (is_page(123)) {
     ?>
-    <style>
+    <style id="er-single-sbb-css">
         @media screen and (max-width: 781px) {#sbb_uhr_container {width: 5rem !important; height: 5rem !important;}}
         @media screen and (min-width: 782px) and (max-width: 1279px) {#sbb_uhr_container {width: 7.5rem !important; height: 7.5rem !important;}}
 		body.dark-mode .er-sbb-logo img {content: url("/wp-content/uploads/2024/07/SBB_NEG_2F_RGB_100.svg");}
@@ -84,7 +84,7 @@ add_action('wp_footer', function() {
         }
         #search--sbb:hover {background: #C60018 !important; border: 2px solid transparent;}
     </style>
-    <script>
+    <script id="er-single-sbb-js">
         // Modern Date / Time Initialization
         document.addEventListener('DOMContentLoaded', function() {
             try {

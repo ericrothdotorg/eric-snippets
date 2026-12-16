@@ -79,7 +79,7 @@ body.dark-mode :is(.two-columns-text, .three-columns-text, .four-columns-text):n
 /* ---- Highlighted columns, paragraphs & cards (Advanced → Additional CSS class) ----
    The card look (light + dark) comes from the theme's tokens (style.css, --er-card-*); each only
    sets its own padding. card-highlight is for small boxes holding a value and a note (Site
-   Journey's achievement cards, the index cards in Site Overview). */
+   Journey's achievement cards, the cards of The Index). */
 .column-highlight,
 .paragraph-highlight,
 .card-highlight {
@@ -103,7 +103,7 @@ body.dark-mode :is(.two-columns-text, .three-columns-text, .four-columns-text):n
    switch draws it itself, on its visual (section G): its checkbox is hidden. */
 
 /* ---- B1. Details & summary. Each variant styles only its own summary (> summary),
-   so details nested inside (e.g. the index cards in Site Overview) keep their own look. ---- */
+   so details nested inside (e.g. the cards of The Index) keep their own look. ---- */
 summary {color: var(--er-link); font-weight: var(--er-fw-bold); cursor: pointer;}   /* raw-HTML <details> rely on this */
 summary:hover {color: var(--er-link-hover);}
 /* Overrides the summary weight from theme.json (600). */
@@ -140,7 +140,7 @@ summary:hover {color: var(--er-link-hover);}
 .details-accordion > :where(:not(summary)) {margin-left: 1.25rem; margin-right: 1.25rem;}
 body.dark-mode .details-accordion > summary:focus {background: var(--er-card-bg-hover);} /* dark mode: the focused header too */
 
-/* ---- B2. Pills: one look for the tag cloud, the filter tabs (section E, also the index in Site Overview)
+/* ---- B2. Pills: one look for the tag cloud, the filter tabs (section E, also The Index)
    and the core Tabs block's tabs. A pill has no margin: the row it sits in sets the space
    between the pills (tag cloud here, filter tabs in E, core tabs below). ---- */
 .tag-cloud a,
@@ -500,7 +500,7 @@ body.dark-mode article > .er-related-posts {border-top: 1px solid var(--color-3)
 .er-rel-linked {position: absolute; z-index: 2; left: 12px; top: 12px; padding: 2px 10px; border-radius: 100px; background: rgba(7, 12, 18, 0.75); color: #fafbfc; font-size: var(--er-fs-xs); letter-spacing: 0.04em; pointer-events: none;} /* No var Color: the dark chip of the star map and the enlarge buttons */
 .er-rel-linked.is-plain {position: static; display: inline-block; margin: 0 0 0.75rem;}
 
-/* ---- Index in Site Overview [er_index] (Eric Companion PHP 12a): per type the pills
+/* ---- Index: The Index [er_index] (snippet The Index): per type the pills
    (look shared with the filter tabs, B2 / E), then one card per topic, closed until tapped.
    In a card (built by the script when it opens): the directions Linked From | Linked To (the current one
    marked), the published entries as links, each with its number for that direction; tapping a number
@@ -723,7 +723,7 @@ footer.wp-block-template-part {
 }
 
 /* ---- Filter tabs (pill row; .er-active = current). The pill's look: section B2. Here the row: centred,
-   10px between the pills, 45px to the grid below (the index in Site Overview: 25px, set in its block, C). ---- */
+   10px between the pills, 45px to the grid below (The Index: 25px, set in its block, C). ---- */
 .er-archive-filter {display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-bottom: 45px;}
 .er-archive-filter .er-filter-tab {text-decoration: none;}
 .er-archive-filter button.er-filter-tab {font-family: inherit; color: var(--er-link); cursor: pointer;} /* the index's tabs are buttons: they take the links' font and colour */

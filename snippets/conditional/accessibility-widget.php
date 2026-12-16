@@ -94,7 +94,7 @@ add_action('wp_footer', function () {
 	     aria-hidden="true">
 </a>
 
-<style>
+<style id="er-a11y-button-css">
 
 	/* == GLOBAL BUTTON == */
 
@@ -108,7 +108,7 @@ add_action('wp_footer', function () {
 
 </style>
 
-<script>
+<script id="er-a11y-js">
 
 	var a11yPrefs={underline:null,'focus-width':null,'focus-color':null},
 	a11yStore='er_a11y_prefs',
@@ -205,7 +205,7 @@ add_action('wp_footer', function () {
 
 <?php if (!is_page(48682)) return; ?>
 
-<style>
+<style id="er-a11y-panel-css">
 
 	/* == SETTINGS PANEL == */
 

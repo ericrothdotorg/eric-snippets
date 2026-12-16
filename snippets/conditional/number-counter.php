@@ -25,7 +25,7 @@ $counter_posts = [
 add_action('wp_head', function() use ($counter_pages, $counter_posts) {
     if (!is_page($counter_pages) && !is_single(array_keys($counter_posts))) return;
     ?>
-    <style>
+    <style id="er-counter-css">
 		:root {--disc-size: 185px;}
         .counter-grid {display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; justify-content: center;}
         .counter-grid .counter-card {margin: 10px auto; border-radius: 50%; display: flex; align-items: center; justify-content: center; width: var(--disc-size); max-width: 100%; aspect-ratio: 1 / 1; transition: transform 0.2s ease, background 0.2s ease;}
@@ -71,7 +71,7 @@ add_action('wp_head', function() use ($counter_pages, $counter_posts) {
 add_action('wp_footer', function() use ($counter_pages, $counter_posts) {
     if (!is_page($counter_pages) && !is_single(array_keys($counter_posts))) return;
     ?>
-	<script>
+	<script id="er-counter-js">
 	(function () { // own scope: no global init()
 	function init() {
 		var counters = document.querySelectorAll('.counter-value');

@@ -142,7 +142,7 @@ add_action( 'wp_footer', function () {
     if ( empty( $GLOBALS['er_subscribe_form_used'] ) ) return;
     $ajax_url = esc_url( admin_url( 'admin-ajax.php' ) );
     ?>
-    <style>
+    <style id="er-subscribe-css">
         .er-subscribe-wrapper {max-width: 350px; overflow: visible;}
         .er-subscribe-wrapper .er-field {margin-bottom: 1em;}
         .er-subscribe-wrapper label {margin-bottom: 0.5em;}
@@ -160,7 +160,7 @@ add_action( 'wp_footer', function () {
         .er-subscribe-wrapper button[type="submit"]:hover {background: var(--color-2); transform: scale(1.05);}
         .er-subscribe-wrapper #er-confirmation {margin-top: 1em; width: 100%; word-wrap: break-word; overflow-wrap: break-word;}
     </style>
-    <script>
+    <script id="er-subscribe-js">
     document.addEventListener( 'DOMContentLoaded', function () {
         const form = document.getElementById( 'er-subscribe-form' );
         if ( ! form ) return;
@@ -291,7 +291,7 @@ add_action( 'init', function () {
             '<p>You have been unsubscribed successfully.</p>'
             . '<p>You will be redirected to ericroth.org in 2 seconds.</p>'
             . '<p><a href="' . $home . '">Click here if you are not redirected automatically.</a></p>'
-            . '<script>setTimeout(function(){ window.location.href="' . $home . '"; }, 2000);</script>',
+            . '<script id="er-unsubscribe-js">setTimeout(function(){ window.location.href="' . $home . '"; }, 2000);</script>',
             'Unsubscribed',
             [ 'response' => 200 ]
         );
@@ -570,7 +570,7 @@ function er_render_admin_page() {
                 <br>
                 <button type="submit" name="bulk_delete" class="button button-primary">Delete Selected</button>
             </form>
-            <script>
+            <script id="er-subscribe-admin-js">
             document.getElementById( 'er-select-all' ).addEventListener( 'change', function () {
                 document.querySelectorAll( 'input[name="subscriber_ids[]"]' ).forEach( cb => cb.checked = this.checked );
             } );

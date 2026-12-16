@@ -104,7 +104,7 @@ add_action( 'upgrader_process_complete', function( $upgrader, $options ) {
 // ======================================
 
 add_action('admin_head', function () {
-    echo '<style>
+    echo '<style id="er-hood-codemirror-css">
         .CodeMirror .cm-matchhighlight,
         .CodeMirror .CodeMirror-selectedtext {
             background-color: rgba(255, 255, 0, 0.5) !important;
@@ -124,7 +124,7 @@ add_action('admin_head', function () {
 
 // Style Gutenberg UI
 function er_gutenberg_admin_styles() {
-    echo '<style type="text/css">
+    echo '<style id="er-hood-editor-css" type="text/css">
         .wp-block { max-width: 1024px !important; }
         .blocks-widgets-container .editor-styles-wrapper { max-width: 1024px; }
         .block-editor-block-list__block.wp-block:hover { background-color: #e6f2ff; }

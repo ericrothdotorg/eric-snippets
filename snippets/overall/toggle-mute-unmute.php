@@ -13,7 +13,7 @@
 add_action('wp_head', function () {
 	if (is_front_page()) return;
 	?>
-	<style>
+	<style id="er-tts-css">
 	/* The switch's look (shared with the dark-mode switch) and its labels: Eric Companion CSS, section G */
 
 	/* Cues: for screen readers only, with WordPress's screen-reader-text class (set where they are made, below) */
@@ -68,7 +68,7 @@ add_action('wp_footer', function () {
 	<button type="button" id="tts-stop"  aria-label="Stop text-to-speech"  title="Stop">&#9209;</button>
 </div>
 
-<script>
+<script id="er-tts-js">
 (function () {
 	'use strict';
 

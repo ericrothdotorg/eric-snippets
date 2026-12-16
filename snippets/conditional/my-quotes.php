@@ -316,7 +316,7 @@ function er_q_render_pattern( $slug ) {
 function er_q_output_styles() {
 	if ( ! er_q_should_load_assets() ) return;
     ?>
-	<style>
+	<style id="er-quotes-css">
 		/* ---- [Q3]+[Q4] SLIDERS, shared: card, image column, quote size ---- */
 		.my-quote-slide-dps .display-posts-listing {margin: 0;}
 		.my-quote-slide-dps .display-posts-listing img {display: block; width: 100%; height: auto;}
@@ -369,7 +369,7 @@ add_action( 'wp_head', 'er_q_output_styles' );
 function er_q_output_scripts() {
 	if ( empty( $GLOBALS['q_fit_needed'] ) ) return;
 	?>
-	<script>
+	<script id="er-quotes-fit-js">
 	( function() {
 		'use strict';
 

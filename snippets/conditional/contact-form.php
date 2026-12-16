@@ -50,7 +50,7 @@ if ( is_admin() ) {
 add_action( 'wp_footer', function () {
     if ( ! is_page( [ '59078', '150449' ] ) ) return;
     ?>
-    <style>
+    <style id="er-contact-css">
         .formsubmit-wrapper {max-width: 700px; margin: 0 auto; padding: 2em; background: var(--color-3); border-radius: 25px;}
         .formsubmit-wrapper input[type="text"],
         .formsubmit-wrapper input[type="email"],
@@ -77,7 +77,7 @@ add_action( 'wp_footer', function () {
         .formsubmit-wrapper .hidden-field {position: absolute; left: -9999px; height: 1px; width: 1px; overflow: hidden;}
     </style>
 
-    <script>
+    <script id="er-contact-js">
     document.addEventListener( 'DOMContentLoaded', function () {
         const form = document.getElementById( 'contact-form' );
         if ( ! form ) return; // Form not on this Page — Do nothing

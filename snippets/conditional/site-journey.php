@@ -406,7 +406,7 @@ add_action( 'wp_footer', function () {
 	if ( ! $id ) {
 		return;
 	}
-	echo '<script>' . er_sj_js_lib() . '(function(){var k="' . er_sj_key() . '",v=erSJlib.load(k);'
+	echo '<script id="er-sj-record-js">' . er_sj_js_lib() . '(function(){var k="' . er_sj_key() . '",v=erSJlib.load(k);'
 		. 'var id=' . $id . ';if(v.indexOf(id)<0){v.push(id);try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}'
 		. 'window.erJourneyCount=function(){return v.length}})();</script>' . "\n";
 }, 20 );
@@ -635,7 +635,7 @@ add_action( 'wp_footer', function () {
 	}
 	$cfg = array( 'ajax' => admin_url( 'admin-ajax.php' ), 'self' => er_sj_place(), 'key' => er_sj_key(), 'top' => ER_SJ_TOP, 'texts' => er_sj_texts(), 'hues' => er_sj_hues() ); // self: this page, if it is a place
 	?>
-	<style>
+	<style id="er-sj-css">
 		/* SITE JOURNEY STYLES: sizes, spacing and colours of the page's building blocks */
 		:is(.er-sj-progress, .er-sj-mapwrap, .er-sj-msg) {--sj-card: var(--color-8); --sj-line: var(--color-5); --sj-head: var(--color-4);}
 		body.dark-mode :is(.er-sj-progress, .er-sj-mapwrap, .er-sj-msg) {--sj-card: var(--color-10); --sj-line: var(--color-3); --sj-head: var(--color-7);}
@@ -730,7 +730,7 @@ add_action( 'wp_footer', function () {
 		.er-sj-msg:empty {display: none;}
 		@media (prefers-reduced-motion: reduce) {.er-sj-arc, .er-sj-bar i {transition: none;} .er-sj-next {animation: none; transform: scale(1.6); opacity: 0.8;}}
 	</style>
-	<script>
+	<script id="er-sj-js">
 	<?php echo er_sj_js_lib(); ?>
 	window.erSJ = <?php echo wp_json_encode( $cfg ); ?>;
 	(function () {

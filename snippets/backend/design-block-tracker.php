@@ -343,7 +343,7 @@ function er_render_design_block_tracker() {
 	// Styles
 	// ===================
 	
-    echo '<style>
+    echo '<style id="er-dbt-css">
         .dbt-stats {background: #ffffff; padding: 20px; border-radius: 8px; margin: 20px 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px;}
         .dbt-stat {text-align: center;}
         .dbt-stat-value {font-size: 2em; font-weight: bold; color: #1e73be;}
@@ -385,7 +385,7 @@ function er_render_design_block_tracker() {
 	// JS
 	// ===================
 
-    echo '<script>
+    echo '<script id="er-dbt-js">
     function filterPatterns() {
         const search = document.getElementById("pattern-search").value.toLowerCase();
         document.querySelectorAll("#patterns-section .pattern-item").forEach(function(item){
@@ -464,7 +464,7 @@ function er_render_design_block_tracker() {
 	// ===================
 
     echo '<div class="section"><h2>Export Data</h2><p><button class="button" onclick="exportBlockData()">Export as JSON</button></p>';
-    echo '<script>
+    echo '<script id="er-dbt-export-js">
     function exportBlockData(){
         const data='.json_encode(['block_usage'=>$block_usage,'pattern_usage'=>$pattern_usage,'catalog'=>$catalog,'stats'=>$block_stats],JSON_PRETTY_PRINT).';
         const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});

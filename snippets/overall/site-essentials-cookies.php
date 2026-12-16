@@ -247,7 +247,7 @@ add_action('wp_head', function () {
 // exactly when such an image was rendered.
 function er_fix_wp_lightbox_js() {
     if (!has_action('wp_footer', 'block_core_image_print_lightbox_overlay')) return;
-    echo '<script>
+    echo '<script id="er-essentials-lightbox-js">
     document.addEventListener("click", function() {
         setTimeout(function() {
             var overlay = document.querySelector(".wp-lightbox-overlay");
@@ -664,7 +664,7 @@ add_action('wp_footer', function () {
 		</span>
 	</div>
 
-	<style>
+	<style id="er-essentials-cookie-css">
 		/* SITE ESSENTIALS STYLES (1/3): cookie banner */
 		#cookie-close {position: absolute; top: -20px; right: -20px; background: transparent !important; border: none !important; color: var(--color-3); font-size: var(--er-fs-lg); line-height: 1; cursor: pointer; padding: 0 !important; margin: 0 !important;} /* SVG x Icon inherits this Color */
 		#cookie-notice button:not(#cookie-close) {position: relative; font-weight: var(--er-fw-normal); color: var(--color-8); background: var(--color-4); border-radius: 5px; padding: 8px; margin-top: 15px; width: 48%; cursor: pointer; border: none; margin-left: 2%; display: inline-block; overflow: hidden;}
@@ -673,7 +673,7 @@ add_action('wp_footer', function () {
 		@media (max-width: 479px) {#cookie-notice {max-width: 100%; bottom: 0; left: 0; border-radius: 0;} #cookie-notice button:not(#cookie-close) {font-size: var(--er-fs-sm); padding: 8px 5px;}}
 	</style>
 
-	<script>
+	<script id="er-essentials-cookie-js">
 		// Show the banner with the first paint (not only after all scripts have loaded).
 		if (document.cookie.indexOf("cookieaccepted=") < 0) {
 			var n = document.getElementById("cookie-notice");
@@ -684,7 +684,7 @@ add_action('wp_footer', function () {
 
 	<!-- Scroll Progress Indicator -->
 
-	<style>
+	<style id="er-essentials-progress-css">
 		/* SITE ESSENTIALS STYLES (2/3): scroll progress bar */
 		.scroll-indicator-bar {will-change: width; width: 0%; position: fixed; bottom: 0; height: 5px; background: var(--color-2); z-index: 5000}
 	</style>
@@ -703,7 +703,7 @@ add_action('wp_footer', function () {
 		<svg aria-hidden="true" focusable="false" width="18" height="18" viewBox="0 0 20 20" fill="currentColor"><path d="M18.1,9.4c-0.2,0.4-0.5,0.6-0.9,0.6h-3.7c0,0-0.6,8.7-0.9,9.1C12.2,19.6,11.1,20,10,20c-1,0-2.3-0.3-2.7-0.9C7,18.7,6.5,10,6.5,10H2.8c-0.4,0-0.7-0.2-1-0.6C1.7,9,1.7,8.6,1.9,8.3c2.8-4.1,7.2-8,7.4-8.1C9.5,0.1,9.8,0,10,0s0.5,0.1,0.6,0.2c0.2,0.1,4.6,3.9,7.4,8.1C18.2,8.7,18.3,9.1,18.1,9.4z"></path></svg>
 	</a>
 
-	<style>
+	<style id="er-essentials-top-css">
 		/* SITE ESSENTIALS STYLES (3/3): back-to-top button */
 		/* The round button's look and place in the row: Eric Companion CSS, B7a. Here: hidden until scrolled. */
 		.er-back-to-top {color: var(--color-8); opacity: 0; visibility: hidden; transition: opacity 0.3s ease, visibility 0.3s ease, transform 0.2s ease;}
@@ -711,7 +711,7 @@ add_action('wp_footer', function () {
 		.er-back-to-top svg {display: block; fill: var(--color-8);} /* fill pinned directly: the button is an <a>, so currentColor would inherit the theme's link/hover colors */
 	</style>
 
-	<script>
+	<script id="er-essentials-scroll-js">
 		// Scroll Indicator + Back to Top visibility: one rAF-throttled scroll listener.
 		// Runs after both elements exist; the first frame sets the state for pages
 		// that load already scrolled (anchor links, back-navigation).
@@ -749,7 +749,7 @@ add_action('wp_footer', function () {
 
 	<!-- Consolidated JavaScript - Single DOMContentLoaded -->
 
-	<script>
+	<script id="er-essentials-js">
 		document.addEventListener('DOMContentLoaded', function() {
 
 			// Back to Top Button: smooth scroll (respecting reduced-motion)
@@ -888,7 +888,7 @@ add_action('wp_footer', function () {
 
 	<?php if (!empty($GLOBALS['er_has_tabs'])) { ?>
 
-	<script>
+	<script id="er-essentials-tabs-js">
 		document.querySelectorAll('.wp-block-tab-list [role="tab"]').forEach(function (tab) {
 			tab.addEventListener('pointerenter', function (e) {
 				if (e.pointerType === 'mouse' && tab.getAttribute('aria-selected') !== 'true') tab.click();
@@ -905,7 +905,7 @@ add_action('wp_footer', function () {
 
 	<?php if (!current_user_can('administrator')) : ?>
 
-	<script>
+	<script id="er-essentials-clarity-js">
 		(function(){
 			function loadClarity(){
 				(function(c,l,a,r,i,t,y){

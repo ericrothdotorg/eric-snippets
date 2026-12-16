@@ -39,7 +39,7 @@ add_action('wp_head', function() {
         return;
     }
     ?>
-    <script>
+    <script id="er-ninja-head-js">
         (function() {
             'use strict';
             var pair = <?php echo wp_json_encode($pair); ?>;
@@ -64,7 +64,7 @@ add_action('wp_footer', function() {
     $pair = er_ninja_pair();
     if ($pair) {
         ?>
-        <script>
+        <script id="er-ninja-pair-js">
             (function() {
                 'use strict';
                 let isProcessing = false;
@@ -122,7 +122,7 @@ add_action('wp_footer', function() {
                 });
             })();
         </script>
-        <style>
+        <style id="er-ninja-heading-css">
             .lang-heading-row {
                 display: flex;
                 align-items: center;
@@ -168,7 +168,7 @@ add_action('wp_footer', function() {
 		is_tax('types', 182)
     ) {
         ?>
-        <script>
+        <script id="er-ninja-js">
             (function() {
                 const initNinja = function() {
                     const targetContainer = document.querySelector(".er-hero-section .er-hero-inner"); // the dark panel itself (rgba(0,0,0,.65) in the theme's style.css); near-symmetric padding so top:50% centers cleanly
@@ -204,7 +204,7 @@ add_action('wp_footer', function() {
                 }
             })();
         </script>
-        <style>
+        <style id="er-ninja-css">
             .custom-ninja-wrapper {
                 position: absolute;
                 top: 50%;

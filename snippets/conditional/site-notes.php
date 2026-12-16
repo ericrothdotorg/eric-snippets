@@ -324,7 +324,7 @@ function er_notes_todo_items() {
 		}
 	}
 
-	// 4. Entries left out of The Index: no term (as 12a: German items, My Pages and the front page aside)
+	// 4. Entries left out of The Index: no term (as The Index: German items, My Pages and the front page aside)
 	$skip = array_merge( er_uncounted_ids(), array( er_things_hub_id(), (int) get_option( 'page_on_front' ) ) );
 	foreach ( $map as $type => $taxonomy ) {
 		$none = array();

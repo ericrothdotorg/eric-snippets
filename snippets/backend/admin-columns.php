@@ -256,7 +256,7 @@ function er_initialize_custom_admin_columns() {
         if (!isset($styles[$typenow])) {
             return; // only the five content lists
         }
-        echo '<style>' . $shared . $styles[$typenow] . '</style>';
+        echo '<style id="er-admin-columns-lists-css">' . $shared . $styles[$typenow] . '</style>';
     });
 
 	// =======================================
@@ -339,7 +339,7 @@ function er_initialize_custom_admin_columns() {
     });
 
     add_action('admin_head-upload.php', function () {
-        echo '<style>
+        echo '<style id="er-admin-columns-media-css">
             .upload-php .column-id { width: 5%; }
             .upload-php .column-icon { width: 8%; }
             .upload-php .column-title { width: 22%; }
@@ -405,7 +405,7 @@ function er_initialize_custom_admin_columns() {
 	add_action('admin_head-edit-tags.php', function () {
 		$screen = get_current_screen();
 		if ($screen && in_array($screen->taxonomy, ['category', 'post_tag', 'things', 'types', 'topics', 'interest_tag', 'groups'])) {
-			echo '<style>
+			echo '<style id="er-admin-columns-terms-css">
 				.column-cb { width: 5%; }
 				.column-id { width: 3%; }
 				.column-featured_image { width: 12%; }
