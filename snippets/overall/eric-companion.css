@@ -813,8 +813,8 @@ main > .wp-block-columns { align-items: stretch; }
 :where(.sidebar-content, .sidebar-content > section, .er-card, .er-row) > * {margin-block: 0;}
 
 /* ---- Octagon-text mark: the sidebar figure. A different element from the
-   site logo. Rotates once on load, pausing on hover. Sits flush on the first
-   section (no section distance below it). ---- */
+   site logo. Rotates once on load, pausing on hover. Below it the in-section
+   distance (--er-sidebar-item), not the section distance, to the first section. ---- */
 .octagon-text-outside {
 	animation-name: rotate-image-frontpage;
 	animation-duration: 15s;
@@ -825,7 +825,7 @@ main > .wp-block-columns { align-items: stretch; }
 	0% {transform: rotate(0deg);}
 	100% {transform: rotate(360deg);}
 }
-.sidebar-content > .octagon-text-outside {margin-top: -2.75%; margin-bottom: calc(-1 * var(--er-sidebar-section));} /* -2.75% = compensates the PNG's transparent top */
+.sidebar-content > .octagon-text-outside {margin-top: -2.75%; margin-bottom: calc(var(--er-sidebar-item) - var(--er-sidebar-section));} /* -2.75% = compensates the PNG's transparent top */
 
 /* ---- Section titles: type only, no spacing. ---- */
 .widget-title {
