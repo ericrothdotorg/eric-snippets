@@ -207,7 +207,6 @@ function er_site_atlas_stat_sample( $show ) {
 // HELPERS
 // ======================================
 
-
 // The browser list of read places: one name for everyone (logged-in users are counted like visitors)
 function er_site_atlas_list_name() {
 	return 'er_site_atlas';
