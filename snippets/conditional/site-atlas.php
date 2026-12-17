@@ -12,13 +12,13 @@
  * WHAT IT DOES
  *   One list of all entries (the places, section "The places") runs two views:
  *   - The Index [er_site_atlas_index]: every entry of one type by topic, with its
- *     connections; built into the page (Site Overview), so it is plain HTML.
+ *     connections and what the visitor has read; built into the page (Site Journey), so it
+ *     is plain HTML: also the way to every entry for keyboard and screen reader users.
  *   - The Site Journey page: progress, achievement and explorer cards, one star map
- *     per content type (the front page above each) with a "most read" view, the
- *     explorers' countries, and a personal link / QR code to continue on another
- *     device. Built in the editor from normal blocks plus the building blocks below
- *     ([er_site_atlas_progress], [er_site_atlas_star_map], [er_site_atlas_list],
- *     [er_site_atlas_popular], [er_site_atlas_countries], [er_site_atlas_stat],
+ *     per content type (the front page above each), the explorers' countries, and a
+ *     personal link / QR code to continue on another device. Built in the editor from
+ *     normal blocks plus the building blocks below ([er_site_atlas_progress],
+ *     [er_site_atlas_star_map], [er_site_atlas_countries], [er_site_atlas_stat],
  *     [er_site_atlas_qr_code]); loaded after the page (admin-ajax er_site_atlas_data).
  *   Every place a visitor opens adds its id to a list in the browser (localStorage
  *   "er_site_atlas"; logged-in users too, counted like everyone else). Only the number
@@ -41,7 +41,6 @@
  *   Visitor Tracking: er_trk_visitor_id(), er_trk_is_bot(), er_trk_is_datacenter(),
  *   er_trk_get_client_ip(), er_trk_anonymize_ip(); er_live_visitors: the explorer figures
  *   (every visitor, as on Site Reach)
- *   World Map: er_map_views (visit log) + er_map_site_time(), ER_MAP_DAYS: "most read"
  *
  * COUNTED
  *   Every published page, post, interest, quote and trait, except the German
@@ -62,13 +61,13 @@
  * COMMON CHANGES (where to make them)
  *   In the editor, no code:
  *     Headings, intro texts, cards, buttons   normal blocks on the Site Journey page
- *     Star map key words, tab label, view buttons  [er_site_atlas_star_map label visited notyet next mine popular]
+ *     Star map key words, tab label           [er_site_atlas_star_map label visited notyet next]
  *     Button order / position                 move the Button blocks freely
  *     Where the QR code appears               a Shortcode block with [er_site_atlas_qr_code];
  *                                             aligned right / centred: inside a Row group
- *     Text above the Index's pills            in the page itself (Site Overview)
+ *     Text above the Index's pills            in the page itself (Site Journey)
  *   In this snippet: everything in SETTINGS, right below this header
- *     Numbers (90-day window, most read)      ER_SITE_ATLAS_DAYS, ER_SITE_ATLAS_TOP
+ *     Numbers (90-day window)                 ER_SITE_ATLAS_DAYS
  *     Personal links (kept, made per hour)    ER_SITE_ATLAS_LINK_DAYS, ER_SITE_ATLAS_LINKS_PER_HOUR
  *     Linked entries before "Show … more"     ER_SITE_ATLAS_INDEX_SHOWN
  *     Colours of the constellations           er_site_atlas_hues()
@@ -86,7 +85,6 @@
 // Styles (sizes, spacing, other colours): search for "SITE ATLAS STYLES" (Site Journey page) or "SITE ATLAS INDEX STYLES".
 
 defined( 'ER_SITE_ATLAS_DAYS' ) || define( 'ER_SITE_ATLAS_DAYS', 90 ); // same window as Visitor Tracking
-defined( 'ER_SITE_ATLAS_TOP' ) || define( 'ER_SITE_ATLAS_TOP', 10 ); // "most read" places per type: gold in the star map, listed by [er_site_atlas_popular]
 defined( 'ER_SITE_ATLAS_INDEX_SHOWN' ) || define( 'ER_SITE_ATLAS_INDEX_SHOWN', 10 ); // The Index: linked entries listed below a row before "Show … more"
 defined( 'ER_SITE_ATLAS_REQUESTS' ) || define( 'ER_SITE_ATLAS_REQUESTS', 30 ); // progress requests per IP and minute, at most (as Visitor Tracking's beacon)
 defined( 'ER_SITE_ATLAS_LINK_DAYS' ) || define( 'ER_SITE_ATLAS_LINK_DAYS', 365 ); // a personal link not used for this long is deleted
@@ -108,9 +106,8 @@ function er_site_atlas_texts() {
 		'quotes'       => 'Quotes',
 		'traits'       => 'Traits',
 		'of'           => '%1$d of %2$d',
-		'visited'      => 'read',	// screen readers, after a read entry in [er_site_atlas_list] / [er_site_atlas_popular]
+		'visited'      => 'read',	// screen readers, after a read entry in the Index
 		'open'         => 'Open',	// [er_site_atlas_star_map] on touch screens: link in the title shown by the first tap
-		'rankKey'      => 'rank, %s = most read',	// [er_site_atlas_star_map] key in the most read view, after "1–10"; %s: a bold 1
 		'enlarge'      => 'Enlarge star map',	// [er_site_atlas_star_map] buttons (screen readers)
 		'reduce'       => 'Reduce star map',
 		'close'        => 'Close enlarged star map',
@@ -206,6 +203,7 @@ function er_site_atlas_stat_sample( $show ) {
 // ======================================
 // HELPERS
 // ======================================
+
 
 // The browser list of read places: one name for everyone (logged-in users are counted like visitors)
 function er_site_atlas_list_name() {
@@ -620,7 +618,6 @@ add_action( 'wp_footer', function () {
 //   explorers every visitor, as on Site Reach (Visitor Tracking's table er_live_visitors)
 //   week      the visitors of the last 7 days (same table)
 //   countries [[country code, visitors], …], most first (same table)
-//   popular   place ids, most read first (World Map's cached top pages)
 // Rows are stored in site time, so the cutoffs are computed in site time too.
 function er_site_atlas_crowd() {
 	$crowd = get_transient( 'er_site_atlas_crowd' );
@@ -628,7 +625,7 @@ function er_site_atlas_crowd() {
 		return $crowd;
 	}
 	global $wpdb;
-	$crowd = array( 'hist' => array(), 'explorers' => 0, 'week' => 0, 'countries' => array(), 'popular' => array() );
+	$crowd = array( 'hist' => array(), 'explorers' => 0, 'week' => 0, 'countries' => array() );
 	$since = wp_date( 'Y-m-d H:i:s', time() - ER_SITE_ATLAS_DAYS * DAY_IN_SECONDS ); // rows with a personal link stay longer
 	$rows  = $wpdb->get_results( $wpdb->prepare(
 		"SELECT explored, COUNT(*) AS n FROM {$wpdb->prefix}er_site_atlas WHERE updated_at >= %s GROUP BY explored",
@@ -653,35 +650,6 @@ function er_site_atlas_crowd() {
 			$crowd['countries'][] = array( strtoupper( $r['cc'] ), (int) $r['n'] );
 		}
 	}
-	// Most read: the visit log Site Reach reads (er_map_views: one row per visitor, page and day), in
-	// Site Reach's window (ER_MAP_DAYS), pagination folded into its base page as there. Each type is
-	// ranked on its own, so a type with less traffic (Quotes) still gets its ER_SITE_ATLAS_TOP; Site Reach's
-	// own list is the site-wide top ER_MAP_PAGES_MAX, where such a type may have no entry at all.
-	if ( function_exists( 'er_map_site_time' ) && defined( 'ER_MAP_DAYS' ) ) {
-		$rows  = $wpdb->get_results( $wpdb->prepare(
-			"SELECT page_url, COUNT(*) AS n FROM {$wpdb->prefix}er_map_views WHERE viewed_at >= %s GROUP BY page_url",
-			er_map_site_time( ER_MAP_DAYS * DAY_IN_SECONDS )
-		), ARRAY_A );
-		$views = array();
-		foreach ( (array) $rows as $r ) {
-			$path = (string) wp_parse_url( (string) $r['page_url'], PHP_URL_PATH );
-			$path = rtrim( preg_replace( '#/page/\d+/?$#', '', $path ), '/' ) . '/';
-			$views[ $path ] = ( $views[ $path ] ?? 0 ) + (int) $r['n'];
-		}
-		$ranked = array();
-		foreach ( er_site_atlas_items() as $it ) {
-			$n = $views[ trailingslashit( $it['u'] ) ] ?? 0;
-			if ( $n > 0 ) {
-				$ranked[ $it['y'] ][] = array( $it['i'], $n );
-			}
-		}
-		foreach ( $ranked as $list ) {
-			usort( $list, static fn( $x, $y ) => $y[1] <=> $x[1] );
-			foreach ( array_slice( $list, 0, ER_SITE_ATLAS_TOP ) as $e ) {
-				$crowd['popular'][] = $e[0];
-			}
-		}
-	}
 	set_transient( 'er_site_atlas_crowd', $crowd, 15 * MINUTE_IN_SECONDS );
 	return $crowd;
 }
@@ -696,7 +664,6 @@ function er_site_atlas_data() {
 		'explorers' => $crowd['explorers'],
 		'week'      => $crowd['week'],
 		'countries' => $crowd['countries'],
-		'popular'   => $crowd['popular'],
 	) );
 }
 add_action( 'wp_ajax_er_site_atlas_data', 'er_site_atlas_data' );
@@ -718,8 +685,10 @@ add_action( 'wp_ajax_nopriv_er_site_atlas_data', 'er_site_atlas_data' );
 // constellations. Left out: an overview page in its own type (the star map's middle) and entries without
 // a term of their own (n; Site Notes lists them as a to-do). An entry in two topics shows in both. The
 // linked entries are places too, so they follow the same counting rule.
+// Read entries carry a ✓ (and the word "read" for screen readers): this browser's list of read places, the
+// same as the star map's, read with the shared rule er_site_atlas_js_lib().
 // Built into the page (plain HTML: works without JavaScript, readable for search engines). Light page: the
-// cards hold only their data (data-items: title, address, ids linked from, ids linked to); the linked
+// cards hold only their data (data-items: title, address, ids linked from, ids linked to, id); the linked
 // entries' titles and addresses come once per page, with the texts (footer, er-site-atlas-index-data). The
 // script builds a card's list when the card opens. Styles in the head, script in the footer: only on pages
 // that show the Index (render-time mark $GLOBALS['er_site_atlas_index']).
@@ -761,7 +730,7 @@ add_shortcode( 'er_site_atlas_index', function ( $atts ) {
 		if ( $it['y'] !== $type || ! empty( $it['n'] ) || ! $it['g'] ) {
 			continue;
 		}
-		$row = array( $it['t'], $it['u'], $linked( $from ? $from( $id ) : array(), $id ), $linked( $to ? $to( $id ) : array(), $id ) );
+		$row = array( $it['t'], $it['u'], $linked( $from ? $from( $id ) : array(), $id ), $linked( $to ? $to( $id ) : array(), $id ), $id );
 		foreach ( $it['g'] as $topic ) {
 			$cards[ $topic ][] = $row;
 		}
@@ -845,6 +814,7 @@ add_action( 'wp_head', function () {
 	.er-site-atlas-index-links a {font-weight: var(--er-fw-normal);} /* lighter than the row's own entry */
 	body.dark-mode .er-site-atlas-index-links {border-color: var(--color-4);}
 	.er-site-atlas-index[data-show="linked"] li.is-solo, .er-site-atlas-index[data-show="solo"] li:not(.is-solo) {display: none;}
+	.er-site-atlas-index-card li.is-read > a::before {content: "✓ "; color: var(--color-1);} /* read: the site's ✓ for a read entry */
 	</style>
 	<?php
 } );
@@ -861,8 +831,10 @@ add_action( 'wp_footer', function () {
 	}
 	$t = er_site_atlas_texts();
 	echo '<script type="application/json" id="er-site-atlas-index-data">' . wp_json_encode( array(
-		'max' => ER_SITE_ATLAS_INDEX_SHOWN,
-		't'   => array(
+		'max'  => ER_SITE_ATLAS_INDEX_SHOWN,
+		'list' => er_site_atlas_list_name(), // the browser list of read places
+		't'    => array(
+			'read'    => $t['visited'],
 			'entry'   => $t['indexColTitle'],
 			'from'    => $t['indexFrom'],
 			'to'      => $t['indexTo'],
@@ -871,10 +843,11 @@ add_action( 'wp_footer', function () {
 			'more'    => $t['indexMore'],
 			'count'   => array( 'all' => $t['indexCount'], 'linked' => $t['indexCountLinked'], 'solo' => $t['indexCountSolo'] ),
 		),
-		'm'   => (object) $GLOBALS['er_site_atlas_index'],
+		'm'    => (object) $GLOBALS['er_site_atlas_index'],
 	), JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE ) . '</script>';
 	?>
 	<script id="er-site-atlas-index-js">
+<?php echo er_site_atlas_js_lib(); ?>
 (function () {
 	var D; // the data above, read once
 	function data() { return D || (D = JSON.parse(document.getElementById('er-site-atlas-index-data').textContent)); }
@@ -928,11 +901,18 @@ add_action( 'wp_footer', function () {
 			dirs.append(b);
 		});
 		head.append(l, dirs);
+		var read = {}; // this browser's read places, as when the card opens
+		erSiteAtlasLib.load(data().list).forEach(function (id) { read[id] = true; });
 		JSON.parse(card.dataset.items).forEach(function (it) {
 			var li = document.createElement('li'), a = document.createElement('a');
 			li._it = it;
-			if (!it[2].length && !it[3].length) li.className = 'is-solo';
+			if (!it[2].length && !it[3].length) li.classList.add('is-solo');
 			a.href = it[1]; a.textContent = it[0];
+			if (read[it[4]]) { // read: ✓ (styles) and, inside the link, the word for screen readers
+				li.classList.add('is-read');
+				var w = document.createElement('span'); w.className = 'screen-reader-text'; w.textContent = ' (' + data().t.read + ')';
+				a.append(w);
+			}
 			li.append(a); num(li, dir); ul.append(li);
 		});
 		card.append(head, ul);
@@ -1003,26 +983,16 @@ add_action( 'save_post', function ( $post_id, $post ) {
 //
 // [er_site_atlas_progress]
 //     Ring and bars.
-// [er_site_atlas_star_map label="…" visited="…" notyet="…" next="…" mine="…" popular="…"]
-//     Tab bar, star map and key. mine + popular add a switch to a view where the
-//     ER_SITE_ATLAS_TOP most read places of the tab shine gold (rank only, never a count).
-//     In the own view: lines between two read stars light up, a completed collection
+// [er_site_atlas_star_map label="…" visited="…" notyet="…" next="…"]
+//     Tab bar, star map and key. Read stars shine white, lines between two read stars light up, a completed collection
 //     shines with a ✓, the "next" entry (the Almost-there card's) pulses, a collection's
 //     name opens its page (site link style, dark pair; so do the names of the overview
 //     and front page stars). A constellation's size follows its
 //     number of entries; its tilt, elongation and star pattern come from its name.
 //     On touch screens the first tap on a star shows its title, the second opens it.
-//     Most read view: each gold star carries its rank (1 = most read; the key explains it).
 //     The bar stays under the header while a tall star map scrolls (Posts, Interests); phones:
 //     the types in a drawer behind one button. Enlarge button: the star map over the whole
 //     window (shared with Site Reach: Eric Companion PHP 1f).
-// [er_site_atlas_list]
-//     The places of the selected tab as a list of links (e.g. inside a Details
-//     block): the way into the star map for keyboard and screen reader users.
-// [er_site_atlas_popular]
-//     The ER_SITE_ATLAS_TOP most read places of the selected tab, in five columns. On tabs
-//     without a ranking (or without World Map) hidden together with the Group block
-//     around it, so its heading goes too.
 // [er_site_atlas_countries count="…" skip="…"]
 //     The explorers' countries, most first, in the footer tag cloud's format.
 //     count = only the first n; skip = all after the first n (e.g. inside a Details
@@ -1050,7 +1020,7 @@ add_action( 'save_post', function ( $post_id, $post ) {
 //
 // Rule for every value about other visitors: it never shows how little they read.
 // The level only says where a visitor stands ("among the top 5%"), the explorer
-// values count people, "most read" is a rank.
+// values count people.
 
 function er_site_atlas_mark() { $GLOBALS['er_site_atlas_journey'] = true; } // style and script go into this page's footer only
 
@@ -1066,35 +1036,19 @@ add_shortcode( 'er_site_atlas_progress', function () {
 
 add_shortcode( 'er_site_atlas_star_map', function ( $atts ) {
 	er_site_atlas_mark();
-	$a = shortcode_atts( array( 'label' => 'Choose a type:', 'visited' => 'read', 'notyet' => 'unread', 'next' => 'next', 'mine' => '', 'popular' => '' ), $atts );
+	$a = shortcode_atts( array( 'label' => 'Choose a type:', 'visited' => 'read', 'notyet' => 'unread', 'next' => 'next' ), $atts );
 	$t = er_site_atlas_texts();
-	// mine + popular: a switch between the visitor's own reading and the most read places
-	$views = '' !== $a['mine'] && '' !== $a['popular']
-		? '<div class="er-site-atlas-views" role="group" hidden>'
-			. '<button type="button" class="er-site-atlas-tab" aria-pressed="true" data-view="mine">' . esc_html( $a['mine'] ) . '</button>'
-			. '<button type="button" class="er-site-atlas-tab" aria-pressed="false" data-view="popular">' . esc_html( $a['popular'] ) . '</button></div>'
-		: '';
-	return '<div class="er-site-atlas-mapwrap" data-visited="' . esc_attr( $a['visited'] ) . '" data-notyet="' . esc_attr( $a['notyet'] ) . '" data-next="' . esc_attr( $a['next'] ) . '" data-popular="' . esc_attr( $a['popular'] ) . '">'
+	return '<div class="er-site-atlas-mapwrap" data-visited="' . esc_attr( $a['visited'] ) . '" data-notyet="' . esc_attr( $a['notyet'] ) . '" data-next="' . esc_attr( $a['next'] ) . '">'
 		. '<div class="er-site-atlas-mapbox">'
 		. '<div class="er-site-atlas-tabbar">'
 		. '<button type="button" class="er-site-atlas-tab er-site-atlas-pick" aria-expanded="false" aria-controls="er-site-atlas-picker"></button>' // phones: opens the type list
 		. '<div class="er-site-atlas-picker" id="er-site-atlas-picker"><span class="er-site-atlas-tablabel" id="er-site-atlas-tablabel">' . esc_html( $a['label'] ) . '</span>'
-		. '<div class="er-site-atlas-tabs" role="tablist" aria-labelledby="er-site-atlas-tablabel"></div></div>' . $views . '</div>'
+		. '<div class="er-site-atlas-tabs" role="tablist" aria-labelledby="er-site-atlas-tablabel"></div></div></div>'
 		. '<div id="er-site-atlas-map" role="tabpanel"><svg class="er-site-atlas-svg" viewBox="0 0 1000 420" aria-hidden="true"></svg>'
 		. ( function_exists( 'er_enlarge_button' ) ? er_enlarge_button( $t['enlarge'], $t['reduce'] ) . er_enlarge_close( $t['close'] ) : '' ) . '</div>' // enlarge: Eric Companion PHP 1f
 		. '<div class="er-site-atlas-tip" hidden></div>'
 		. '<div class="er-site-atlas-key" aria-hidden="true"><span><i class="is-seen"></i>' . esc_html( $a['visited'] ) . '</span><span><i></i>' . esc_html( $a['notyet'] ) . '</span>'
 		. '<span class="er-site-atlas-keynext" hidden><i class="is-next"></i>' . esc_html( $a['next'] ) . '</span></div></div></div>'; // shown while a next entry exists
-} );
-
-add_shortcode( 'er_site_atlas_list', function () {
-	er_site_atlas_mark();
-	return '<div class="er-site-atlas-listbox"></div>';
-} );
-
-add_shortcode( 'er_site_atlas_popular', function () {
-	er_site_atlas_mark();
-	return '<ul class="er-site-atlas-popular" hidden></ul>';
 } );
 
 add_shortcode( 'er_site_atlas_countries', function ( $atts ) {
@@ -1133,7 +1087,7 @@ add_action( 'wp_footer', function () {
 	if ( empty( $GLOBALS['er_site_atlas_journey'] ) ) {
 		return;
 	}
-	$cfg = array( 'ajax' => admin_url( 'admin-ajax.php' ), 'self' => er_site_atlas_place(), 'list' => er_site_atlas_list_name(), 'link' => er_site_atlas_link_name(), 'top' => ER_SITE_ATLAS_TOP, 'texts' => er_site_atlas_texts(), 'hues' => er_site_atlas_hues() ); // self: this page, if it is a place
+	$cfg = array( 'ajax' => admin_url( 'admin-ajax.php' ), 'self' => er_site_atlas_place(), 'list' => er_site_atlas_list_name(), 'link' => er_site_atlas_link_name(), 'texts' => er_site_atlas_texts(), 'hues' => er_site_atlas_hues() ); // self: this page, if it is a place
 	?>
 	<style id="er-site-atlas-journey-css">
 		/* SITE ATLAS STYLES: sizes, spacing and colours of the Site Journey page's building blocks */
@@ -1171,7 +1125,6 @@ add_action( 'wp_footer', function () {
 		.er-site-atlas-next {fill: none; stroke: #ffd700; stroke-width: 1.5; transform-box: fill-box; transform-origin: center; animation: er-site-atlas-pulse 1.8s ease-out infinite;}
 		@keyframes er-site-atlas-pulse {from {transform: scale(1); opacity: 0.9;} to {transform: scale(2.2); opacity: 0;}}
 		.er-site-atlas-star {cursor: pointer;}
-		.er-site-atlas-rank {fill: var(--color-8); font-family: inherit; font-weight: var(--er-fw-bold); pointer-events: none;} /* Most read view: rank beside a gold star */
 		.er-site-atlas-tw {animation: er-site-atlas-tw 3.2s ease-in-out infinite alternate;}
 		@keyframes er-site-atlas-tw {from {opacity: 1;} to {opacity: 0.45;}}
 		.er-site-atlas-tip {position: absolute; z-index: 4; max-width: 260px; padding: 7px 10px; border-radius: 8px; background: rgba(14, 24, 37, 0.95); border: 1px solid var(--color-3); color: var(--color-5); font-size: var(--er-fs-sm); line-height: 1.4; pointer-events: none;}
@@ -1181,13 +1134,9 @@ add_action( 'wp_footer', function () {
 		.er-site-atlas-key {position: absolute; left: 12px; bottom: 10px; display: flex; gap: 16px; font-size: var(--er-fs-sm); color: var(--color-5); pointer-events: none;}
 		.er-site-atlas-key i {display: inline-block; width: 9px; height: 9px; margin-right: 6px; border-radius: 50%; border: 1.5px solid #8b7fe8; vertical-align: -1px;}
 		.er-site-atlas-key i.is-seen {background: #fff; border-color: #fff; box-shadow: 0 0 0 3px rgba(231, 240, 248, 0.15);}
-		.er-site-atlas-key i.is-top {background: #ffd700; border-color: #ffd700; box-shadow: 0 0 0 3px rgba(255, 215, 0, 0.15);}
-		.er-site-atlas-key b {color: var(--color-8);} /* the numbers, as the ranks beside the gold stars */
-		.er-site-atlas-keyrank {margin-right: 4px;}
 		.er-site-atlas-key i.is-next {border-color: #ffd700; box-shadow: 0 0 0 3px rgba(255, 215, 0, 0.25);}
-		.er-site-atlas-views {display: flex; gap: 8px; margin-left: auto;}
-		/* Phones: two compact rows - the current type as a button that opens the type list (a drawer
-		   right under it, over the star map), and the two views as one switch. Wider screens: all pills in the bar. */
+		/* Phones: the current type as a button that opens the type list (a drawer right under it, over the
+		   star map). Wider screens: all pills in the bar. */
 		.er-site-atlas-picker {display: contents;}
 		.er-site-atlas-pick {display: none;}
 		@media (max-width: 599px) {
@@ -1199,10 +1148,6 @@ add_action( 'wp_footer', function () {
 			.is-open .er-site-atlas-picker {display: flex;}
 			.er-site-atlas-picker .er-site-atlas-tabs {flex-direction: column; flex-wrap: nowrap;}
 			.er-site-atlas-picker .er-site-atlas-tab {display: flex; justify-content: space-between;}
-			.er-site-atlas-views {flex: 1 1 100%; gap: 0; margin-left: 0;}
-			.er-site-atlas-views .er-site-atlas-tab {flex: 1 1 0;}
-			.er-site-atlas-views .er-site-atlas-tab:first-child {border-radius: 20px 0 0 20px;}
-			.er-site-atlas-views .er-site-atlas-tab:last-child {border-radius: 0 20px 20px 0; margin-left: -1px;}
 		}
 		/* Enlarge (shared look and layer: Eric Companion CSS, script: Eric Companion PHP 1f). Here: the button's
 		   place, and the star map's width in the layer: --site-atlas-full-w from the script - as wide as fits the window's
@@ -1211,13 +1156,6 @@ add_action( 'wp_footer', function () {
 		#er-site-atlas-map > .er-enlarge-btn {position: absolute; z-index: 2; left: 10px; top: 10px;}
 		.er-enlarge-layer > .er-site-atlas-mapwrap {width: min(100%, var(--site-atlas-full-w, 100%));}
 		.er-enlarge-layer .er-site-atlas-tabbar {top: 0;}
-		:is(.er-site-atlas-listbox, .er-site-atlas-popular) {columns: 4 180px; column-gap: 24px; font-size: var(--er-fs-sm);}
-		.er-site-atlas-popular {columns: 5 180px; margin: 0; padding-left: 1.1em;} /* ER_SITE_ATLAS_TOP 10: two per column */
-		.er-site-atlas-popular li {break-inside: avoid;}
-		.er-site-atlas-group {break-inside: avoid; padding-bottom: 0.75rem;}
-		.er-site-atlas-listbox h3 {font-size: var(--er-fs-sm); margin: 0 0 0.25rem;}
-		.er-site-atlas-listbox ul {margin: 0; padding-left: 1.1em;}
-		:is(.er-site-atlas-listbox, .er-site-atlas-popular) li.is-seen::marker {content: "✓ "; color: var(--color-1);}
 		.er-site-atlas-link {display: block; width: 100%; font-size: var(--er-fs-sm);}
 		.er-site-atlas-qrcode:has(svg) {margin-top: 16px; width: 220px; padding: 10px; background: #fff; border-radius: 10px;}
 		.er-site-atlas-qrcode:empty {display: none;} /* until it shows something: no space, no gap, even inside a Row */
@@ -1242,17 +1180,15 @@ add_action( 'wp_footer', function () {
 		var NS = 'http://www.w3.org/2000/svg';
 		var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 		var items = [], byId = {}, seen = {}, hist = {}, links = {}, current = 'page';
-		var explorers = 0, week = 0, countries = [], popular = [], view = 'mine';
+		var explorers = 0, week = 0, countries = [];
 		var nextId = 0; // the Almost-there card's next entry: it pulses in the star map
 
 		// The building blocks are optional: each part only runs where its block is on the page
 		var P = document.querySelector('.er-site-atlas-progress');
 		var S = document.querySelector('.er-site-atlas-mapwrap');
-		var L = document.querySelector('.er-site-atlas-listbox');
 		var Q = document.querySelector('.er-site-atlas-qrcode');
-		var R = document.querySelector('.er-site-atlas-popular');
 		var C = document.querySelectorAll('.er-site-atlas-countries');
-		var first = document.querySelector('.er-site-atlas-progress, .er-site-atlas-mapwrap, .er-site-atlas-listbox, .er-site-atlas-popular, .er-site-atlas-countries, .er-site-atlas-qrcode, [data-site-atlas-stat]');
+		var first = document.querySelector('.er-site-atlas-progress, .er-site-atlas-mapwrap, .er-site-atlas-countries, .er-site-atlas-qrcode, [data-site-atlas-stat]');
 		if (!first) return;
 
 		function el(tag, attrs, parent) {
@@ -1504,32 +1440,6 @@ add_action( 'wp_footer', function () {
 			});
 		}
 
-		// ---- Most read: the ER_SITE_ATLAS_TOP places of the selected tab, ranked per type (er_site_atlas_crowd) ----
-		var tops = {};
-		function topList() {
-			var out = popular.map(function (id) { return byId[id]; }).filter(function (it) { return it && it.y === current; }).slice(0, CFG.top);
-			tops = {};
-			out.forEach(function (it, n) { tops[it.i] = n + 1; }); // its rank, 1 = most read
-			return out;
-		}
-		// [er_site_atlas_popular]: the same places as links, in the list's columns
-		function popularList() {
-			var word = (S && S.getAttribute('data-visited')) || T.visited, top = topList();
-			R.textContent = '';
-			var box = R.parentElement.matches('.wp-block-group') ? R.parentElement : R; // its own Group only, never an outer one
-			R.hidden = box.hidden = !top.length;
-			top.forEach(function (it) {
-				var li = document.createElement('li'), a = document.createElement('a');
-				a.href = it.u; a.textContent = it.t;
-				li.appendChild(a);
-				if (seen[it.i]) {
-					li.className = 'is-seen';
-					var v = document.createElement('span'); v.className = 'screen-reader-text'; v.textContent = ' (' + word + ')';
-					li.appendChild(v);
-				}
-				R.appendChild(li);
-			});
-		}
 		// [er_site_atlas_countries]: "Switzerland (4) | Germany (40)", the numbers bold, most explorers first. A block holding
 		// nothing (e.g. skip="21" with 21 countries or fewer) hides, with its Details block if in one.
 		function countryList() {
@@ -1584,7 +1494,7 @@ add_action( 'wp_footer', function () {
 				n.className = 'er-site-atlas-tabnum';
 				n.textContent = c.per[t[0]][0] + '/' + c.per[t[0]][1];
 				b.append(t[1] + ' ', n);
-				b.addEventListener('click', function () { drawer(false); keepBar(function () { current = t[0]; ranked(); tabs(); starMap(); if (L) list(); if (R) popularList(); }); });
+				b.addEventListener('click', function () { drawer(false); keepBar(function () { current = t[0]; tabs(); starMap(); }); });
 				box.appendChild(b);
 				if (t[0] === current) pick(t[1], n.textContent);
 			});
@@ -1611,7 +1521,6 @@ add_action( 'wp_footer', function () {
 		function starMap() {
 			var svg = S.querySelector('.er-site-atlas-svg'), wide = S.clientWidth >= 600;
 			hideTip(); // its star is about to be redrawn
-			topList();
 			var cl = clusters(current), n = cl.list.length, hub = cl.hub.length > 0;
 			var vw = wide ? 1000 : 420;
 			// The front page sits above everything, in every star map, in a band of its own at the top.
@@ -1729,13 +1638,13 @@ add_action( 'wp_footer', function () {
 						}
 					}
 					inFig.push(best[1]);
-					// Own view: a line between two read stars lights up, so reading draws the figure
-					var lit = view === 'mine' && seen[pts[best[0]][2].i] && seen[pts[best[1]][2].i];
+					// A line between two read stars lights up, so reading draws the figure
+					var lit = seen[pts[best[0]][2].i] && seen[pts[best[1]][2].i];
 					el('line', { x1: pts[best[0]][0], y1: pts[best[0]][1], x2: pts[best[1]][0], y2: pts[best[1]][1], stroke: h, 'stroke-opacity': lit ? 0.95 : 0.35, 'stroke-width': lit ? 1.6 : 1 }, svg);
 				}
 				var done = 0;
 				pts.forEach(function (p) { star(svg, p[0], p[1], p[2], h, false); if (seen[p[2].i]) done++; });
-				var full = view === 'mine' && done === c[1].length; // a completed collection
+				var full = done === c[1].length; // a completed collection
 				// The name opens the collection's own page (where there is one)
 				var url = links[current + '|' + c[0]], holder = url ? el('a', { href: url, tabindex: '-1', 'class': 'er-site-atlas-labellink' }, svg) : svg;
 				var ty = lowest + (wide ? 24 : 30); // a clear gap below the nebula (more on narrow screens: larger text)
@@ -1763,12 +1672,12 @@ add_action( 'wp_footer', function () {
 			var room = Math.max(34, Math.ceil((S.querySelector('.er-site-atlas-key').offsetHeight + 22) * vw / (svg.clientWidth || vw)));
 			if (nameBottom + room > vh) svg.setAttribute('viewBox', '0 0 ' + vw + ' ' + (nameBottom + room));
 			fitVars();
-			// The key names "next" only while its star is in this star map (own view only)
+			// The key names "next" only while its star is in this star map
 			var keyNext = S.querySelector('.er-site-atlas-keynext');
 			if (keyNext) keyNext.hidden = !svg.querySelector('.er-site-atlas-next');
 		}
 
-		// Switching type or view while the star map is scrolled under the bar: a shorter star map would leave the
+		// Switching type while the star map is scrolled under the bar: a shorter star map would leave the
 		// visitor below it. The page (or the enlarged view) moves so the bar stays where it was and the
 		// new star map starts right under it.
 		function keepBar(change) {
@@ -1794,59 +1703,16 @@ add_action( 'wp_footer', function () {
 			var a = el('a', { href: (big && it.a) || it.u, tabindex: '-1', 'class': 'er-site-atlas-star' }, svg); // hub star: its type's list
 			a.__it = it;
 			el('circle', { cx: x, cy: y, r: S.clientWidth < 600 ? 12 : 9, fill: 'transparent' }, a); // easier to hit (more on narrow screens)
-			// Own view: read stars shine white. Most read view: the top places shine gold.
-			var lit = view === 'popular' ? tops[it.i] : seen[it.i], glow = view === 'popular' ? '#ffd700' : '#ffffff';
-			if (lit) {
-				el('circle', { cx: x, cy: y, r: big ? 11 : 7.5, fill: view === 'popular' ? glow : '#e7f0f8', opacity: 0.13 }, a);
-				var c = el('circle', { cx: x, cy: y, r: big ? 5.5 : 3.6, fill: glow, 'class': reduce ? '' : 'er-site-atlas-tw' }, a);
+			// Read stars shine white
+			if (seen[it.i]) {
+				el('circle', { cx: x, cy: y, r: big ? 11 : 7.5, fill: '#e7f0f8', opacity: 0.13 }, a);
+				var c = el('circle', { cx: x, cy: y, r: big ? 5.5 : 3.6, fill: '#ffffff', 'class': reduce ? '' : 'er-site-atlas-tw' }, a);
 				if (!reduce) c.style.animationDelay = (it.i % 37) / 10 + 's';
 			} else {
 				el('circle', { cx: x, cy: y, r: big ? 4.6 : 2.9, fill: '#070c12', stroke: hue, 'stroke-width': big ? 1.6 : 1.2 }, a);
 			}
-			// Own view: the next entry (the Almost-there card's) pulses
-			if (view === 'mine' && it.i === nextId) el('circle', { cx: x, cy: y, r: big ? 6 : 4.5, 'class': 'er-site-atlas-next' }, a);
-			// Most read view: the rank next to a gold star (1 = most read; never a count)
-			if (view === 'popular' && tops[it.i]) {
-				var wideMap = svg.viewBox.baseVal.width >= 1000;
-				el('text', { x: x + (big ? 9 : 7), y: y - (big ? 7 : 5), 'class': 'er-site-atlas-rank', 'font-size': wideMap ? 11 : 15 }, svg).textContent = tops[it.i];
-			}
-		}
-
-		// The switch between the own view and the most read view (only with mine + popular, and
-		// only on tabs with a ranking: elsewhere it hides and the own view returns). The key
-		// below the star map follows the view.
-		var switcher = null;
-		function setView(v) {
-			view = v;
-			switcher.box.querySelectorAll('[data-view]').forEach(function (x) { x.setAttribute('aria-pressed', String(x.getAttribute('data-view') === v)); });
-			switcher.key.replaceChildren.apply(switcher.key, v === 'popular' ? switcher.top : switcher.mine);
-		}
-		function views() {
-			var box = S.querySelector('.er-site-atlas-views'), key = S.querySelector('.er-site-atlas-key');
-			if (!box) return;
-			var top = document.createElement('span'), dot = document.createElement('i');
-			dot.className = 'is-top';
-			top.append(dot, S.getAttribute('data-popular'));
-			var rank = document.createElement('span'), nums = document.createElement('b'); // what the numbers beside the gold stars mean
-			nums.className = 'er-site-atlas-keyrank';
-			nums.textContent = '1–' + CFG.top;
-			var words = String(T.rankKey).split('%s'), one = document.createElement('b');
-			one.textContent = '1';
-			rank.append(nums, ' ' + words[0]);
-			if (words.length > 1) rank.append(one, words.slice(1).join('%s'));
-			switcher = { box: box, key: key, top: [top, rank], mine: Array.prototype.slice.call(key.childNodes) };
-			box.addEventListener('click', function (e) {
-				var b = e.target.closest('[data-view]');
-				if (!b || b.getAttribute('data-view') === view) return;
-				keepBar(function () { setView(b.getAttribute('data-view')); starMap(); });
-			});
-			ranked();
-		}
-		function ranked() {
-			if (!switcher) return;
-			var has = topList().length > 0;
-			switcher.box.hidden = !has;
-			if (!has && view === 'popular') setView('mine');
+			// The next entry (the Almost-there card's) pulses
+			if (it.i === nextId) el('circle', { cx: x, cy: y, r: big ? 6 : 4.5, 'class': 'er-site-atlas-next' }, a);
 		}
 
 		// Tooltip: the title of a star. Mouse: on hover. Touch: the first tap shows the title with
@@ -1862,7 +1728,7 @@ add_action( 'wp_footer', function () {
 				var t = document.createElement('b'); t.textContent = it.t;
 				var s = document.createElement('span');
 				s.textContent = (it.g.length ? it.g.join(', ') + ' · ' : '') + (seen[it.i] ? visited : notyet)
-					+ (view === 'mine' && it.i === nextId ? ' · ' + nextWord : '');
+					+ (it.i === nextId ? ' · ' + nextWord : '');
 				tip.append(t, s);
 				if (withLink) {
 					var go = document.createElement('a');
@@ -1900,40 +1766,6 @@ add_action( 'wp_footer', function () {
 			});
 		}
 
-
-		// [er_site_atlas_list]: the places of the selected tab as plain links, grouped and counted like the
-		// star map - for keyboards, screen readers and anyone who prefers text
-		function list() {
-			var cl = clusters(current), word = (S && S.getAttribute('data-visited')) || T.visited;
-			var middle = items.filter(function (it) { return it.r; }).concat(cl.hub); // the front page first, as on top of the star map
-			var groups = (middle.length ? [['', middle]] : []).concat(cl.list);
-			L.textContent = '';
-			groups.forEach(function (g) {
-				var box = document.createElement('div');
-				box.className = 'er-site-atlas-group';
-				var done = g[1].filter(function (it) { return seen[it.i]; }).length;
-				if (g[0]) { // a collection: its name opens its page, a completed one gets a ✓ (as in the star map)
-					var h = document.createElement('h3'), url = links[current + '|' + g[0]], name = g[0];
-					if (url) { name = document.createElement('a'); name.href = url; name.textContent = g[0]; }
-					h.append(name, ' ' + done + '/' + g[1].length + (done === g[1].length ? ' ✓' : ''));
-					box.appendChild(h);
-				}
-				var ul = document.createElement('ul');
-				g[1].slice().sort(function (a, b) { return a.t.localeCompare(b.t); }).forEach(function (it) {
-					var li = document.createElement('li'), a = document.createElement('a');
-					a.href = (!g[0] && it.a) || it.u; a.textContent = it.t; // hub: its type's list
-					li.appendChild(a);
-					if (seen[it.i]) {
-						li.className = 'is-seen';
-						var v = document.createElement('span'); v.className = 'screen-reader-text'; v.textContent = ' (' + word + ')';
-						li.appendChild(v);
-					}
-					ul.appendChild(li);
-				});
-				box.appendChild(ul);
-				L.appendChild(box);
-			});
-		}
 
 		// ---- Buttons: any link or button block pointing to #site-atlas-new, #site-atlas-link or #site-atlas-qr ----
 		function somewhereNew(btn) {
@@ -2028,19 +1860,16 @@ add_action( 'wp_footer', function () {
 			explorers = data.explorers || 0;
 			week = data.week || 0;
 			countries = data.countries || [];
-			popular = data.popular || [];
 			items.forEach(function (it) { byId[it.i] = it; });
 			return restore().then(draw); // a personal link in the address bar joins the list first
 		}
 		function draw() {
 			load().forEach(function (id) { if (byId[id]) seen[id] = true; });
 			numbers();
-			if (L) list();
-			if (R) popularList();
 			countryList();
 			document.addEventListener('er:visitor', numbers); // the own country arrives after the beacon
 			if (S) {
-				views(); tabs(); starMap(); tips();
+				tabs(); starMap(); tips();
 				var w = S.clientWidth;
 				var refit = function () {
 					if ((S.clientWidth >= 600) !== (w >= 600)) { w = S.clientWidth; starMap(); } else fitVars();
