@@ -5,11 +5,12 @@
    1. DATABASE SETUP
    Creates wp_er_subscribers once per schema version (er_subscribers_schema),
    then never again: no table work and no upgrade.php on every request.
-   Also adds the last_send columns to installs from before they existed.
+   Every row is a subscriber: signing up adds one (no confirmation step),
+   unsubscribing deletes it.
 ============================================================================= */
 
 add_action( 'init', function () {
-    if ( get_option( 'er_subscribers_schema' ) === '2' ) return;
+    if ( get_option( 'er_subscribers_schema' ) === '3' ) return;
     global $wpdb;
     $table = $wpdb->prefix . 'er_subscribers';
     // CREATE TABLE IF NOT EXISTS never touches an existing table
@@ -17,7 +18,6 @@ add_action( 'init', function () {
         id               BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
         email            VARCHAR(191)    NOT NULL,
         token            VARCHAR(64)     NOT NULL,
-        status           ENUM('pending','active') NOT NULL DEFAULT 'pending',
         created_at       DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP,
         last_post_title  VARCHAR(255)    NULL DEFAULT NULL,
         last_send_status ENUM('sent','failed') NULL DEFAULT NULL,
@@ -26,49 +26,25 @@ add_action( 'init', function () {
         PRIMARY KEY (id),
         UNIQUE KEY email (email)
     ) {$wpdb->get_charset_collate()}" );
-    // Tables created before the last_send columns existed
-    $existing_columns = $wpdb->get_col( "DESCRIBE {$table}", 0 );
-    $to_add = [
-        'last_post_title'  => "ALTER TABLE {$table} ADD COLUMN last_post_title  VARCHAR(255) NULL DEFAULT NULL",
-        'last_send_status' => "ALTER TABLE {$table} ADD COLUMN last_send_status ENUM('sent','failed') NULL DEFAULT NULL",
-        'last_send_error'  => "ALTER TABLE {$table} ADD COLUMN last_send_error  TEXT NULL DEFAULT NULL",
-        'last_send_at'     => "ALTER TABLE {$table} ADD COLUMN last_send_at     DATETIME NULL DEFAULT NULL",
-    ];
-    foreach ( $to_add as $column => $sql ) {
-        if ( ! in_array( $column, $existing_columns, true ) ) {
-            $wpdb->query( $sql );
-        }
-    }
-    delete_option( 'er_subscribers_table_created' );
-    delete_option( 'er_subscribers_v2_migrated' );
-    update_option( 'er_subscribers_schema', '2' );
+    update_option( 'er_subscribers_schema', '3' );
 } );
 
 /* =============================================================================
    2. SUBSCRIBER HELPERS
 ============================================================================= */
 
-function er_get_subscribers( $status = 'active' ) {
-    global $wpdb;
-    $table = $wpdb->prefix . 'er_subscribers';
-    return $wpdb->get_results(
-        $wpdb->prepare( "SELECT * FROM {$table} WHERE status = %s", $status )
-    );
-}
-
 function er_add_subscriber( $email ) {
     global $wpdb;
     $table    = $wpdb->prefix . 'er_subscribers';
     $email    = sanitize_email( $email );
     $existing = $wpdb->get_row(
-        $wpdb->prepare( "SELECT id, status FROM {$table} WHERE email = %s", $email )
+        $wpdb->prepare( "SELECT id FROM {$table} WHERE email = %s", $email )
     );
     if ( $existing ) return 'exists';
     $token  = bin2hex( random_bytes( 32 ) );
     $result = $wpdb->insert( $table, [
-        'email'  => $email,
-        'token'  => $token,
-        'status' => 'active',
+        'email' => $email,
+        'token' => $token,
     ] );
     return $result ? $token : false;
 }
@@ -359,7 +335,7 @@ function er_sub_send_batch( $post_id ) {
     }
     $cursor = (int) get_post_meta( $post_id, '_er_sub_cursor', true );
     $subs   = $wpdb->get_results( $wpdb->prepare(
-        "SELECT * FROM {$wpdb->prefix}er_subscribers WHERE status = 'active' AND id > %d ORDER BY id ASC LIMIT %d",
+        "SELECT * FROM {$wpdb->prefix}er_subscribers WHERE id > %d ORDER BY id ASC LIMIT %d",
         $cursor, ER_SUB_BATCH
     ) );
     foreach ( $subs as $sub ) {
@@ -500,23 +476,10 @@ function er_render_admin_page() {
         echo '<div class="notice notice-success is-dismissible"><p>Selected subscribers deleted.</p></div>';
     }
 
-    $status_filter = sanitize_text_field( $_GET['status'] ?? 'all' );
-    $where         = $status_filter !== 'all'
-        ? $wpdb->prepare( 'WHERE status = %s', $status_filter )
-        : '';
-    $subscribers = $wpdb->get_results( "SELECT * FROM {$table} {$where} ORDER BY created_at DESC" );
-    $total       = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$table}" );
-    $active      = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$table} WHERE status = 'active'" );
-    $pending     = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$table} WHERE status = 'pending'" );
-    $current_url = admin_url( 'admin.php?page=er-subscribers' );
+    $subscribers = $wpdb->get_results( "SELECT * FROM {$table} ORDER BY created_at DESC" );
     ?>
     <div class="wrap">
-        <h1>Subscribers</h1>
-        <ul class="subsubsub" role="navigation" aria-label="Filter subscribers by status">
-            <li><a href="<?php echo esc_url( add_query_arg( 'status', 'all',     $current_url ) ); ?>" <?php echo $status_filter === 'all'     ? 'aria-current="page"' : ''; ?>>All <span class="count">(<?php echo $total; ?>)</span></a></li> |
-            <li><a href="<?php echo esc_url( add_query_arg( 'status', 'active',  $current_url ) ); ?>" <?php echo $status_filter === 'active'  ? 'aria-current="page"' : ''; ?>>Active <span class="count">(<?php echo $active; ?>)</span></a></li> |
-            <li><a href="<?php echo esc_url( add_query_arg( 'status', 'pending', $current_url ) ); ?>" <?php echo $status_filter === 'pending' ? 'aria-current="page"' : ''; ?>>Pending <span class="count">(<?php echo $pending; ?>)</span></a></li>
-        </ul>
+        <h1>Subscribers (<?php echo count( $subscribers ); ?>)</h1>
 
         <?php if ( empty( $subscribers ) ) : ?>
             <p>No subscribers found.</p>
@@ -528,7 +491,6 @@ function er_render_admin_page() {
                         <tr>
                             <th><input type="checkbox" id="er-select-all" aria-label="Select all"></th>
                             <th>Email</th>
-                            <th>Status</th>
                             <th>Subscribed</th>
                             <th>Last Send</th>
                             <th>Action</th>
@@ -543,7 +505,6 @@ function er_render_admin_page() {
                             <tr>
                                 <td><input type="checkbox" name="subscriber_ids[]" value="<?php echo esc_attr( $sub->id ); ?>" aria-label="Select <?php echo esc_attr( $sub->email ); ?>"></td>
                                 <td><?php echo esc_html( $sub->email ); ?></td>
-                                <td><?php echo esc_html( ucfirst( $sub->status ) ); ?></td>
                                 <!-- created_at is stored by MySQL in UTC, shown in site time -->
                                 <td><?php echo esc_html( wp_date( 'F j, Y H:i', strtotime( $sub->created_at . ' UTC' ) ) ); ?></td>
                                 <td>

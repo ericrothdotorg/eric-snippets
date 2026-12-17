@@ -312,8 +312,8 @@ function er_custom_render_activity_widget() {
 		$cached = array_merge($stats, [
 			'contact_today'     => $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$wpdb->prefix}er_contact_messages WHERE submitted_at >= %s", $today_utc)),
 			'contact_total'     => $wpdb->get_var("SELECT COUNT(*) FROM {$wpdb->prefix}er_contact_messages"),
-			'subscribers_today' => $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$wpdb->prefix}er_subscribers WHERE status = 'active' AND created_at >= %s", $today_utc)),
-			'subscribers_total' => $wpdb->get_var("SELECT COUNT(*) FROM {$wpdb->prefix}er_subscribers WHERE status = 'active'"),
+			'subscribers_today' => $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$wpdb->prefix}er_subscribers WHERE created_at >= %s", $today_utc)),
+			'subscribers_total' => $wpdb->get_var("SELECT COUNT(*) FROM {$wpdb->prefix}er_subscribers"),
 		]);
 		set_transient('custom_activity_stats', $cached, 5 * MINUTE_IN_SECONDS);
 	}
