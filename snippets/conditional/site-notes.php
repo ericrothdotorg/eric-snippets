@@ -198,12 +198,12 @@ JS
 } );
 
 // ---- 2. [er_notes_todo]: what is up to me, on the private page Site Notes ----
-// Only what concerns connections (Eric Companion PHP 1g) and The Index; anything else broken is for the Broken Links
+// Only what concerns connections (Eric Companion PHP 1g) and the Index (Site Atlas); anything else broken is for the Broken Links
 // check (Custom Dashboard). Lists, each entry linked to the editor:
 //   planned rows whose entry is published by now (delete them),
 //   links to an entry's old address (renamed or moved: often still redirected, but not a connection),
 //   cards that show nothing (their entry is not published or deleted),
-//   entries left out of The Index (no category, topic …).
+//   entries left out of the Index (no category, topic …).
 // Worked out when the page opens, then kept until anything is saved (transient er_notes_todo).
 // Texts: Eric Companion PHP SETTINGS (todo…).
 
@@ -324,7 +324,7 @@ function er_notes_todo_items() {
 		}
 	}
 
-	// 4. Entries left out of The Index: no term (as The Index: German items, My Pages and the front page aside)
+	// 4. Entries left out of the Index: no term (as in Site Atlas: German items, My Pages and the front page aside)
 	$skip = array_merge( er_uncounted_ids(), array( er_things_hub_id(), (int) get_option( 'page_on_front' ) ) );
 	foreach ( $map as $type => $taxonomy ) {
 		$none = array();

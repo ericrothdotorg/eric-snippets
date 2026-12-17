@@ -10,7 +10,9 @@
  *
  * WHAT IT DOES
  *   Every front-end page view sends one background request after load. The
- *   handler resolves the city (ip-api.com, anonymised IP), writes
+ *   handler resolves the city (ip-api.com, anonymised IP) and skips visits from
+ *   server centres (ip-api's "hosting": cloud and hosting networks, where scrapers
+ *   and crawlers run that call themselves an ordinary browser), then writes
  *   er_live_visitors (one row per visitor) and er_map_views (one row per
  *   visitor, page and day), reports the page view for the view counter and
  *   answers with the visitor's own position.
@@ -19,8 +21,9 @@
  *   Tables er_live_visitors and er_map_views: created here if missing,
  *   cleaned here (ER_TRK_DAYS, daily cron lum_daily_cleanup).
  *
- * PROVIDES (used by World Map)
+ * PROVIDES (used by World Map and Site Atlas)
  *   er_trk_visitor_id()      id of the current visitor
+ *   er_trk_is_datacenter()   true if the current visitor comes from a server centre
  *   er_trk_browser( $ua )    browser name from a user agent
  *   In the browser: event "er:visitor", window.ERVisitor and sessionStorage
  *   "er_visitor", each { lat, lon, city, cc, page, browser, seen }, as soon
@@ -160,8 +163,6 @@ function er_trk_schedule_background_tracking() {
                 params.set('action', 'lum_background_track');
                 params.set('page_url', window.location.href);
 				params.set('post_id', '<?php echo (int) ((is_singular() && empty($GLOBALS['er_synthetic_page'])) ? get_the_ID() : 0); ?>');
-				// Site Journey: number of explored places (only while that snippet is active)
-				if (typeof window.erJourneyCount === 'function') params.set('journey', String(window.erJourneyCount()));
                 var ajaxUrl = '<?php echo admin_url('admin-ajax.php'); ?>';
                 // fetch with keepalive: survives leaving the page like sendBeacon,
                 // but the answer can be read. It carries the visitor's own position,
@@ -224,11 +225,11 @@ function er_trk_background_track() {
     if (er_trk_is_bot($user_agent)) {
         wp_die('Bot detected');
     }
-	// Site Journey: the visitor's progress number (only while that snippet is active)
-    if (isset($_POST['journey']) && function_exists('er_sj_store')) {
-        er_sj_store($visitor_id, absint($_POST['journey']));
-    }
 	$geo_data = er_trk_get_geolocation($ip_address);
+    // Skip server centres: nothing written, no view counted (see header)
+    if ($geo_data && !empty($geo_data['hosting'])) {
+        wp_die('Data centre');
+    }
     $me = null;
     if ($geo_data) {
         $current_time = current_time('mysql');
@@ -497,9 +498,11 @@ function er_trk_get_geolocation($ip) {
         wp_mkdir_p($cache_dir);
     }
     $cache_file = $cache_dir . md5($ip) . '.json';
+    // A cached answer counts only if it holds every field asked for below (an answer from before a
+    // field was added is looked up again)
     if (file_exists($cache_file) && (time() - filemtime($cache_file)) < 30 * DAY_IN_SECONDS) {
         $cached_data = json_decode(file_get_contents($cache_file), true);
-        if ($cached_data) {
+        if ($cached_data && array_key_exists('hosting', $cached_data)) {
             return $cached_data;
         }
     }
@@ -509,7 +512,7 @@ function er_trk_get_geolocation($ip) {
         return false; // Another request is processing
     }
     set_transient($lock_key, true, 30); // 30 second lock
-	$response = wp_remote_get("http://ip-api.com/json/{$ip}?fields=status,country,countryCode,city,lat,lon", array(
+	$response = wp_remote_get("http://ip-api.com/json/{$ip}?fields=status,country,countryCode,city,lat,lon,hosting", array(
         'timeout' => 5, // Reduced timeout for background processing
         // NB: ip-api.com's free tier is HTTP-only (HTTPS requires their paid Pro plan), so there is no TLS handshake on this request. No sslverify flag is needed or meaningful here.
     ));
@@ -525,6 +528,13 @@ function er_trk_get_geolocation($ip) {
         return $data;
     }
     return false;
+}
+
+// True if the current visitor comes from a server centre (ip-api's "hosting"), from the same cached
+// lookup as the tracking; false when the location is not known.
+function er_trk_is_datacenter() {
+    $geo = er_trk_get_geolocation(er_trk_anonymize_ip(er_trk_get_client_ip()));
+    return $geo && !empty($geo['hosting']);
 }
 
 // Browser name only; the full user agent never leaves the server.

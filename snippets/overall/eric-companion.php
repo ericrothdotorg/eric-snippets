@@ -24,7 +24,7 @@
 //
 //  The private page Site Notes (planned entries, To Do, colours, variables) has its own snippet
 //  "Site Notes"; its texts and slug stay in SETTINGS below.
-//  The Index [er_index] has its own snippet "The Index"; its texts and ER_INDEX_SHOWN stay in SETTINGS below.
+//  The Index [er_site_atlas_index] is part of the snippet "Site Atlas", with its texts and settings.
 //
 // HOW TO READ IT
 //
@@ -45,7 +45,6 @@ defined( 'ER_CARDS_PER_LOAD' ) || define( 'ER_CARDS_PER_LOAD', 12 ); // collecti
 defined( 'ER_RELATED_MAX' )    || define( 'ER_RELATED_MAX', 12 );    // related entries below an entry (at most)
 defined( 'ER_SLIDER_FROM' )    || define( 'ER_SLIDER_FROM', 5 );     // card rows: from this many cards a slider, below that a static row
 defined( 'ER_READING_WPM' )    || define( 'ER_READING_WPM', 200 );   // reading speed (words per minute): "min read" on cards and in [post_stats] (Site Essentials)
-defined( 'ER_INDEX_SHOWN' )    || define( 'ER_INDEX_SHOWN', 10 );    // The Index (snippet The Index): linked entries listed below a row before "Show … more"
 
 // Every text this snippet writes, grouped by where it shows (keep %d)
 function er_companion_texts() {
@@ -61,19 +60,6 @@ function er_companion_texts() {
 		'linkedTo'     => 'Linked to',			// this entry links to the card's entry
 		'linkedFrom'   => 'Linked from',		// the card's entry links to this entry
 		'linkedBoth'   => 'Linked to / from',	// both
-		// The Index [er_index] (snippet The Index): filter pills, card line (by pill), in an open card
-		'ixAll'        => 'All',
-		'ixLinked'     => 'Linked',			// published, at least one connection (1g)
-		'ixStandalone' => 'Standalone',		// published, no connection (1g) yet
-		'ixCount'      => '%d published',
-		'ixCountLinked'=> '%d linked',
-		'ixCountSolo'  => '%d standalone',
-		'ixColTitle'   => 'Entry',			// column title above the entries
-		'ixFrom'       => 'Linked From',	// the directions above the numbers: entries that link to this one …
-		'ixTo'         => 'Linked To',		// … or entries this one links to
-		'ixNumFrom'    => '%d entries link to this one',	// screen readers: a number under Linked From
-		'ixNumTo'      => 'This one links to %d entries',	// screen readers: a number under Linked To
-		'ixMore'       => 'Show %d more',	// end of a long list below a row
 		// To-do list on the private page Site Notes [er_notes_todo] (snippet Site Notes, 2)
 		'todoNone'     => 'Nothing to do.',
 		'todoPlanned'  => 'Published, delete its row below: %s',		// one title
@@ -433,7 +419,7 @@ function er_reading_time( $post_id = null, $echo = false ) {
 // German = ticked "German" in the editor (panel "Language", taxonomy er_language,
 // registered in CPTs & Taxonomies). German pages and quotes are translations for
 // German-speaking clients, not more content, so they are a section of their own:
-//   - never counted: counters, filter pills, tag clouds, Site Journey
+//   - never counted: counters, filter pills, tag clouds, Site Atlas (Site Journey, the Index)
 //   - never in an automatic list: listings, random sliders, /surprise/, Related,
 //     quote sliders, the Page List block, Display Posts (except where a shortcode
 //     names them by id)
@@ -596,7 +582,7 @@ add_action( 'wp_head', function () {
 	);
 }, 2 );
 
-// ---- 1f. Enlarge — a block over the whole window; shared by Site Reach (World Map) and Site Journey ----
+// ---- 1f. Enlarge — a block over the whole window; shared by Site Reach (World Map) and Site Journey (Site Atlas) ----
 // Like the image lightbox: the block is moved into .er-enlarge-layer (a child of <body>), so no
 // transformed ancestor can trap it; a placeholder keeps its place in the page. Back with ×, Esc,
 // the button or a click beside it. Look: Eric Companion CSS ("Enlarge").
