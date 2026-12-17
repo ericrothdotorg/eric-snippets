@@ -8,6 +8,7 @@
 //
 //   1. PLANNED ENTRIES         the block "Planned entries" (er/planned)
 //   2. TO DO                   what is up to me [er_notes_todo]
+//   2b. STANDALONE             entries without any link, for a look, not a to-do [er_notes_standalone type]
 //   3. COLOURS                 colour table [er_palette]
 //   4. VARIABLES               the other variables, by what they do [er_tokens]
 //
@@ -351,6 +352,65 @@ add_shortcode( 'er_notes_todo', function () {
 	return $items
 		? '<ul class="er-notes-todo"><li>' . implode( '</li><li>', $items ) . '</li></ul>'
 		: '<p class="er-notes-todo">' . esc_html( er_companion_texts()['todoNone'] ) . '</p>';
+} );
+
+// ---- 2b. [er_notes_standalone type="my-interests"]: entries without any link, on the private page Site Notes ----
+// Entries of one type in the Index (Site Atlas) with no Links Here and no Links Out: nothing links to them, they
+// link nowhere. Standalone can be on purpose, so this is a list to look at, not a to-do. Shown like the planned
+// entries (1): "Name | Topic", sorted by topic, then name, the topic linked to its page.
+// Connections count only between published, counted entries (1d, 1g), as in Site Atlas. Worked out when the page
+// opens, then kept until anything is saved (transient er_notes_standalone_rows).
+foreach ( array( 'save_post', 'deleted_post', 'edited_term', 'delete_term' ) as $er_hook ) {
+	add_action( $er_hook, function () { delete_transient( 'er_notes_standalone_rows' ); } );
+}
+unset( $er_hook );
+
+// type => [ [ title, topic, topic link ], … ]
+function er_notes_standalone_rows() {
+	$all = get_transient( 'er_notes_standalone_rows' );
+	if ( is_array( $all ) ) {
+		return $all;
+	}
+	$all     = array();
+	$map     = er_taxonomy_map();
+	$base    = array( 'post_status' => 'publish', 'posts_per_page' => -1, 'fields' => 'ids', 'no_found_rows' => true, 'has_password' => false );
+	$counted = array_flip( get_posts( $base + array( 'post_type' => array_keys( $map ), 'post__not_in' => er_uncounted_ids() ) ) );
+	$linked  = function ( $ids, $self ) use ( $counted ) { return (bool) array_diff_key( array_intersect_key( array_flip( $ids ), $counted ), array( $self => 0 ) ); };
+	$skip    = array_merge( er_uncounted_ids(), array( er_things_hub_id(), (int) get_option( 'page_on_front' ) ) );
+	foreach ( $map as $type => $taxonomy ) {
+		foreach ( get_posts( $base + array( 'post_type' => $type, 'post__not_in' => $skip ) ) as $id ) {
+			$terms = get_the_terms( $id, $taxonomy );
+			if ( ! $terms || is_wp_error( $terms ) || $linked( er_links_to( $id ), $id ) || $linked( er_links_from( $id ), $id ) ) {
+				continue;
+			}
+			foreach ( $terms as $term ) { // in each of its topics, as in the Index
+				$link           = get_term_link( $term );
+				$all[ $type ][] = array( html_entity_decode( get_the_title( $id ), ENT_QUOTES, 'UTF-8' ), html_entity_decode( $term->name, ENT_QUOTES, 'UTF-8' ), is_wp_error( $link ) ? '' : $link );
+			}
+		}
+		if ( ! empty( $all[ $type ] ) ) {
+			usort( $all[ $type ], function ( $a, $b ) { return strnatcasecmp( $a[1], $b[1] ) ?: strnatcasecmp( $a[0], $b[0] ); } );
+		}
+	}
+	set_transient( 'er_notes_standalone_rows', $all, WEEK_IN_SECONDS );
+	return $all;
+}
+
+add_shortcode( 'er_notes_standalone', function ( $atts ) {
+	if ( ! current_user_can( 'edit_posts' ) ) {
+		return ''; // the page is private anyway
+	}
+	$type = sanitize_key( shortcode_atts( array( 'type' => 'post' ), $atts )['type'] );
+	$rows = er_notes_standalone_rows()[ $type ] ?? array();
+	if ( ! $rows ) {
+		return '<p><em>' . esc_html( er_companion_texts()['standaloneNone'] ) . '</em></p>';
+	}
+	$html = '';
+	foreach ( $rows as $r ) {
+		$html .= '<li>' . esc_html( $r[0] ) . ' | '
+			. ( $r[2] ? '<a href="' . esc_url( $r[2] ) . '">' . esc_html( $r[1] ) . '</a>' : esc_html( $r[1] ) ) . '</li>';
+	}
+	return '<ul class="wp-block-list two-columns-text">' . $html . '</ul>'; // the planned entries' list look (1)
 } );
 
 // A title as compared with the published ones (to-do list, 2): no case, straight quotes, plain dashes, single spaces

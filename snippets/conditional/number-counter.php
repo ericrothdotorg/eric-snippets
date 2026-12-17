@@ -11,7 +11,8 @@ $counter_pages = [
     '150120' => 'Meine Kompetenzen',
 	'67784'  => 'This Site',
     '51969'  => 'Site Overview',
-    '26874'  => 'Site Updates'
+    '26874'  => 'Site Updates',
+    '162357' => 'Site Journey' // its numbers come from Site Atlas, which hands them to erCountUp() below
 ];
 
 $counter_posts = [
@@ -72,39 +73,55 @@ add_action('wp_footer', function() use ($counter_pages, $counter_posts) {
     if (!is_page($counter_pages) && !is_single(array_keys($counter_posts))) return;
     ?>
 	<script id="er-counter-js">
-	(function () { // own scope: no global init()
-	function init() {
-		var counters = document.querySelectorAll('.counter-value');
-		if (!counters.length) return;
-		if (navigator.webdriver || /lighthouse|headlesschrome/i.test(navigator.userAgent)) {
-			counters.forEach(function (c) { c.textContent = c.getAttribute('data-count'); });
-			return;
-		}
-		
-		var observer = new IntersectionObserver(function(entries, obs) {
-			entries.forEach(function(entry) {
-				if (!entry.isIntersecting) return;
-				var counter = entry.target;
-				obs.unobserve(counter);
+	(function () { // own scope: the only global is window.erCountUp
+	// The one count-up of the site: from 0 to the value, 7.5 s, starting when it scrolls into view.
+	// window.erCountUp( el, text ): text is the final value as it should read ("10", "4,919", "12%");
+	// commas and anything before or after the number stay. Other snippets call it too (Site Atlas:
+	// Site Journey's numbers); without this snippet they show their value at once. Called again on
+	// the same element, it just ends on the new value. Below: the counters written into the page
+	// (.counter-value with data-count).
+	var still = navigator.webdriver || /lighthouse|headlesschrome/i.test(navigator.userAgent); // tests and page checks: the final values at once
+	var observer = 'IntersectionObserver' in window ? new IntersectionObserver(function (entries, obs) {
+		entries.forEach(function (entry) {
+			if (!entry.isIntersecting) return;
+			obs.unobserve(entry.target);
+			run(entry.target);
+		});
+	}, { threshold: 0.3 }) : null;
 
-				var countTo = parseFloat(counter.getAttribute('data-count'));
-				var countNum = 0;
-				var step = countTo / (7500 / 16);
-
-				function update() {
-					countNum += step;
-					if (countNum < countTo) {
-						counter.textContent = Math.floor(countNum);
-						requestAnimationFrame(update);
-					} else {
-						counter.textContent = countTo;
-					}
-				}
+	function parts(text) { return /^(\D*)([\d,.]+)(\D*)$/.exec(text); } // before, number, after
+	function run(el) {
+		el.__erCount = 'run';
+		var m = parts(el.__erText), countTo = parseFloat(m[2].replace(/,/g, '')), comma = m[2].indexOf(',') >= 0;
+		var countNum = 0;
+		var step = countTo / (7500 / 16);
+		function update() {
+			countNum += step;
+			if (countNum < countTo) {
+				var n = Math.floor(countNum);
+				el.textContent = m[1] + (comma ? n.toLocaleString('en') : n) + m[3];
 				requestAnimationFrame(update);
-			});
-		}, { threshold: 0.3 });
+			} else {
+				el.__erCount = 'done';
+				el.textContent = el.__erText; // the newest value, if it changed meanwhile
+			}
+		}
+		requestAnimationFrame(update);
+	}
+	window.erCountUp = function (el, text) {
+		text = String(text);
+		el.__erText = text;
+		var m = parts(text);
+		if (el.__erCount === 'run') return;                   // counting: ends on the new value
+		if (el.__erCount === 'done' || !m || still || !observer) { el.__erCount = 'done'; el.textContent = text; return; }
+		if (el.__erCount === 'wait') return;                  // not in view yet: counts to the new value
+		el.__erCount = 'wait';
+		el.textContent = m[1] + '0' + m[3];
+		observer.observe(el);
+	};
 
-		counters.forEach(function(c) { observer.observe(c); });
+	function init() {
+		document.querySelectorAll('.counter-value[data-count]').forEach(function (c) { window.erCountUp(c, c.getAttribute('data-count')); });
 	}
 	if (document.readyState === 'loading') {
 		document.addEventListener('DOMContentLoaded', init);

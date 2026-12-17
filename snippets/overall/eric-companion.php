@@ -24,7 +24,7 @@
 //
 //  The private page Site Notes (planned entries, To Do, colours, variables) has its own snippet
 //  "Site Notes"; its texts and slug stay in SETTINGS below.
-//  The Index [er_site_atlas_index] is part of the snippet "Site Atlas", with its texts and settings.
+//  The Index (Site Journey's Galaxy | Index) is part of the snippet "Site Atlas", with its texts and settings.
 //
 // HOW TO READ IT
 //
@@ -72,6 +72,8 @@ function er_companion_texts() {
 		'todoCardDraft'=> 'not published',
 		'todoCardGone' => 'deleted',
 		'todoNoTerm'   => 'Not in The Index, no %1$s: %2$s',
+		// Standalone entries on Site Notes [er_notes_standalone] (snippet Site Notes, 2b): no Links Here, no Links Out
+		'standaloneNone' => 'Nothing standalone.',
 		// Below an entry: share row and previous / next
 		'shareThis'    => 'Share This',
 		'postNav'      => 'Post navigation',	// screen readers
@@ -419,7 +421,7 @@ function er_reading_time( $post_id = null, $echo = false ) {
 // German = ticked "German" in the editor (panel "Language", taxonomy er_language,
 // registered in CPTs & Taxonomies). German pages and quotes are translations for
 // German-speaking clients, not more content, so they are a section of their own:
-//   - never counted: counters, filter pills, tag clouds, Site Atlas (Site Journey, the Index)
+//   - never counted: counters, filter pills, tag clouds, Site Atlas (Site Journey)
 //   - never in an automatic list: listings, random sliders, /surprise/, Related,
 //     quote sliders, the Page List block, Display Posts (except where a shortcode
 //     names them by id)
