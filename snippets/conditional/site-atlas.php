@@ -989,8 +989,8 @@ add_action( 'wp_head', function () {
 		.er-site-atlas-pick {display: none;}
 		@media (max-width: 599px) {
 			.er-site-atlas-tabbar {padding: 12px 14px; gap: 8px;}
-			.er-site-atlas-pick {display: flex; align-items: center; gap: 8px; flex: 1 1 0; min-width: 0; white-space: nowrap;}
-			:is(.er-site-atlas-pick, .er-site-atlas-switchbtn) {padding-left: 12px; padding-right: 12px;} /* type button and switch side by side, down to 360px */
+			.er-site-atlas-pick {display: flex; align-items: center; gap: 6px; flex: 1 1 0; min-width: max-content; white-space: nowrap;} /* never cut: when it and the switch no longer fit side by side (many entries read), the switch goes to its own line */
+			:is(.er-site-atlas-pick, .er-site-atlas-switchbtn) {padding-left: 10px; padding-right: 10px;} /* side by side down to 360px */
 			.er-site-atlas-pick svg {flex: none; margin-left: auto; transition: transform 0.2s;}
 			.is-open .er-site-atlas-pick svg {transform: rotate(180deg);}
 			.er-site-atlas-picker {display: none; position: absolute; left: 0; right: 0; top: var(--site-atlas-drawer-top, 100%); flex-direction: column; gap: 10px; padding: 14px; background: var(--color-10); border-bottom: 1px solid var(--color-4); box-shadow: 0 10px 18px rgba(0, 0, 0, 0.35);}
