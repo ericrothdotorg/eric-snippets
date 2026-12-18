@@ -106,7 +106,7 @@ function er_companion_links() {
 		// Pages whose links are not connections, because they list everything (1g)
 		'notConnections' => array( '/this-site/site-overview/' ),
 		// The page tour (7e): pages left out, by a part of their address (with the pages below them). Left out
-		// anyway: the front page and My Pages. The tour = the list on Site Overview and Previous / Next on pages.
+		// anyway: the front page. The tour = the list on Site Overview and Previous / Next on pages.
 		'tourSkip'       => array( '/berufswelt/', '/dummy/', '/terra-gate/', '/ueber-mich/' ),
 		// The private page with my notes (snippet Site Notes) - its slug
 		'siteNotes'      => 'site-notes',
@@ -1753,7 +1753,7 @@ function er_post_footer_js() {
 
 // ---- 7e. The page tour: all pages in the order of Site Overview's list ----
 // Top to bottom through every level: a page, then the pages below it, as WordPress orders them (order, then
-// title: the same as the core block Page List). Left out: the front page, My Pages and the pages in SETTINGS
+// title: the same as the core block Page List). Left out: the front page and the pages in SETTINGS
 // 'tourSkip', each with the pages below it. One list for both: the Page List on Site Overview (class
 // site-overview) shows exactly these pages, and Previous / Next on pages walk them in a circle.
 function er_page_tour_skip() {
@@ -1761,7 +1761,7 @@ function er_page_tour_skip() {
 	if ( null !== $skip ) {
 		return $skip;
 	}
-	$skip = array( (int) get_option( 'page_on_front' ) => true, er_things_hub_id() => true );
+	$skip = array( (int) get_option( 'page_on_front' ) => true );
 	foreach ( get_pages() as $p ) {
 		foreach ( er_companion_links()['tourSkip'] as $part ) {
 			if ( false !== strpos( '/' . get_page_uri( $p ) . '/', $part ) ) { // "/dummy/": that address part, whole
