@@ -15,7 +15,7 @@
 //   5. COLLECTION GRIDS        card grids on My Blog, My Interests …, filter pills, more cards on scroll
 //                              [er_cpt_archive]
 //   6. RELATED                 the cards below an entry [er_related_posts]
-//   7. POST FOOTER             share buttons, previous / next [er_post_footer]; the page tour
+//   7. POST FOOTER             share buttons, previous / next [er_post_footer]; the page tour; Random [er_page_random]
 //   8. HEADER                  header on scroll, icon links in the mobile menu
 //   9. FOOTER SCRIPTS          dark-mode switch, cards fading in, more cards on scroll,
 //                              open accordions remembered, whole card clickable
@@ -77,6 +77,8 @@ function er_companion_texts() {
 		// Below an entry or a page: share row and previous / next
 		'shareThis'    => 'Share This',
 		'shareOn'      => 'Share on %s',	// screen readers, on each icon
+		'shareThisDe'  => 'Teilen',	// the same on German pages
+		'shareOnDe'    => 'Auf %s teilen',
 		'postNav'      => 'Post navigation',	// screen readers
 		'prevPost'     => 'Previous Post',
 		'nextPost'     => 'Next Post',
@@ -108,6 +110,8 @@ function er_companion_links() {
 		// The page tour (7e): pages left out, by a part of their address (with the pages below them). Left out
 		// anyway: the front page. The tour = the list on Site Overview and Previous / Next on pages.
 		'tourSkip'       => array( '/berufswelt/', '/dummy/', '/terra-gate/', '/ueber-mich/' ),
+		// Random at the end of every page (7f): the synced pattern's id, English and German
+		'random'         => array( 'en' => 115505, 'de' => 158478 ),
 		// The private page with my notes (snippet Site Notes) - its slug
 		'siteNotes'      => 'site-notes',
 		// Share row below an entry, in this order: label => [ address ({url}, {title}), icon ]
@@ -1586,8 +1590,10 @@ add_shortcode( 'er_related_posts', function() {
 // ======================================
 // 7. POST FOOTER (entries and pages)
 // ======================================
-// On the site: below an entry or a page, the share buttons and the links to the previous / next one.
-// Entries: previous / next within the same topic. Pages: the page tour (7e), in a circle.
+// On the site: below an entry or a published page, the share buttons and the links to the previous / next one.
+// Entries: previous / next within the same topic. Pages: the page tour (7e), in a circle. Nothing on private
+// pages, among them the 404 and search pages (snippet 404 & Search Results shows them through the page template).
+// German pages: German labels, no previous / next (they are outside the tour). Below it on pages: Random (7f).
 
 // [er_post_footer] — share row + prev/next navigation; placed by the theme's templates (single, page).
 // CSS: Eric Companion CSS "Post footer"; the share-link opener JS is in 7d.
@@ -1596,8 +1602,8 @@ add_shortcode( 'er_related_posts', function() {
 add_shortcode( 'er_post_footer', function () {
 
 	global $post;
-	if ( ! $post || ! is_singular() ) {
-		return '';
+	if ( ! $post || ! is_singular() || 'publish' !== get_post_status( get_queried_object_id() ) || ! empty( $GLOBALS['er_synthetic_page'] ) ) {
+		return ''; // private pages, and the 404 / search pages (404 & Search Results shows them as if published: its flag)
 	}
 
 	// Share Targets: Label => [ href, icon-key ]
@@ -1615,6 +1621,7 @@ add_shortcode( 'er_post_footer', function () {
 
 	// Prev / Next: pages along the page tour (none for a page outside it), entries within their topic
 	$tx   = er_companion_texts();
+	$de   = er_is_german( $post->ID );
 	$page = 'page' === get_post_type( $post );
 	if ( $page ) {
 		list( $prev, $next ) = er_page_tour_neighbours( $post->ID );
@@ -1631,7 +1638,7 @@ add_shortcode( 'er_post_footer', function () {
 	<div class="er-post-footer">
 
 		<div class="er-pf-net">
-			<span class="er-pf-net-label"><?php echo esc_html( $tx['shareThis'] ); ?></span>
+			<span class="er-pf-net-label"><?php echo esc_html( $de ? $tx['shareThisDe'] : $tx['shareThis'] ); ?></span>
 			<div class="er-pf-net-links">
 				<?php
 				foreach ( $networks as $label => $data ) :
@@ -1644,7 +1651,7 @@ add_shortcode( 'er_post_footer', function () {
 					   href="#"
 					   data-share="<?php echo esc_url( $href ); ?>"
 					   role="button"
-					   aria-label="<?php echo esc_attr( sprintf( $tx['shareOn'], $label ) ); ?>"
+					   aria-label="<?php echo esc_attr( sprintf( $de ? $tx['shareOnDe'] : $tx['shareOn'], $label ) ); ?>"
 					   title="<?php echo esc_attr( $label ); ?>"><?php
 						echo $icons[ $key ]; // inline SVG, trusted literal
 					?></a>
@@ -1825,6 +1832,18 @@ function er_page_tour_filter( $pages ) {
 	$skip = er_page_tour_skip();
 	return array_values( array_filter( $pages, function ( $p ) use ( $skip ) { return ! isset( $skip[ $p->ID ] ); } ) );
 }
+
+// ---- 7f. [er_page_random]: Random at the end of every page ----
+// Placed by the theme's page template below Share This and Previous / Next, so on pages the order is the one of
+// entries (share, previous / next, then Related there, Random here). The synced pattern "Random" (SETTINGS
+// 'random'), the German one on German pages; on the 404 and search pages the English one. Edit the pattern itself
+// in the editor (Patterns); pages hold no copy of it. Set off like Related: a line (Eric Companion CSS,
+// .er-page-random) and the gap "large" (the page template's group).
+add_shortcode( 'er_page_random', function () {
+	$ids = er_companion_links()['random'];
+	$id  = empty( $GLOBALS['er_synthetic_page'] ) && er_is_german( get_queried_object_id() ) ? $ids['de'] : $ids['en'];
+	return '<div class="er-page-random">' . do_blocks( '<!-- wp:block {"ref":' . (int) $id . '} /-->' ) . '</div>';
+} );
 
 // ======================================
 // 8. HEADER (nav)

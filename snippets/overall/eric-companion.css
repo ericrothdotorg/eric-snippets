@@ -477,8 +477,11 @@ body.dark-mode .er-related-posts .entry-meta .meta-categories svg {fill: var(--c
 }
 
 /* ---- Related content container ---- */
-.er-related-posts-container {border-top: 1px solid var(--color-5); margin: 0 auto; margin-block-start: var(--wp--preset--spacing--large);}
-body.dark-mode .er-related-posts-container {border-top-color: var(--color-3);}
+/* Related below entries, Random below pages (Eric Companion PHP 7f): set off from Share This / Previous / Next the same
+   way, a line and the gap "large" (Random: the gap from the page template's group, its blockGap) */
+:is(.er-related-posts-container, .er-page-random) {border-top: 1px solid var(--color-5);}
+.er-related-posts-container {margin: 0 auto; margin-block-start: var(--wp--preset--spacing--large);}
+body.dark-mode :is(.er-related-posts-container, .er-page-random) {border-top-color: var(--color-3);}
 body.dark-mode article > .er-related-posts {border-top: 1px solid var(--color-3);}
 /* Static layout, used when there are 4 or fewer cards: Related, and the other-topics row
    below a topic's list (Eric Companion PHP 5b). A slider would only repeat them.
