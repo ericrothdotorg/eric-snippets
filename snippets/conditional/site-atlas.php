@@ -129,7 +129,7 @@ function er_site_atlas_texts() {
 		'teNext'       => 'Next unread:',
 		'teAllRead'    => 'All read ✓',
 		'teJourney'    => 'Site Journey →',
-		'enlarge'      => 'Enlarge galaxy',	// buttons (screen readers)
+		'enlarge'      => 'Enlarge galaxy',	// buttons (screen readers and tooltips)
 		'reduce'       => 'Reduce galaxy',
 		'close'        => 'Close enlarged galaxy',
 		'reset'        => 'Reset view',
@@ -923,7 +923,7 @@ add_shortcode( 'er_site_atlas_galaxy', function ( $atts ) {
 		. '<div class="er-site-atlas-views" id="er-site-atlas-view" role="tabpanel">'
 		. '<div class="er-site-atlas-galaxyview"><svg class="er-site-atlas-svg" viewBox="0 0 1000 420" aria-hidden="true"></svg>'
 		. ( function_exists( 'er_enlarge_button' ) ? er_enlarge_button( $t['enlarge'], $t['reduce'] ) : '' ) // enlarge / reduce: top left of the Galaxy
-		. '<button type="button" class="er-site-atlas-reset" aria-label="' . esc_attr( $t['reset'] ) . '"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path d="M2.5 8a5.5 5.5 0 1 0 1.6-3.9M2.5 2.5v2.6h2.6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>' // reset: top right of the Galaxy
+		. '<button type="button" class="er-site-atlas-reset" aria-label="' . esc_attr( $t['reset'] ) . '" title="' . esc_attr( $t['reset'] ) . '"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path d="M2.5 8a5.5 5.5 0 1 0 1.6-3.9M2.5 2.5v2.6h2.6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>' // reset: top right of the Galaxy
 		. '<div class="er-site-atlas-key" aria-hidden="true"><span><i class="is-seen"></i>' . esc_html( $a['visited'] ) . '</span><span><i></i>' . esc_html( $a['notyet'] ) . '</span>'
 		. '<span class="er-site-atlas-keynext" hidden><i class="is-next"></i>' . esc_html( $a['next'] ) . '</span></div></div>' // shown while a next entry exists
 		. '<div class="er-site-atlas-indexview">' . er_site_atlas_index_html() . '</div>'

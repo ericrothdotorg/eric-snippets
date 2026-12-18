@@ -608,14 +608,14 @@ add_action( 'wp_head', function () {
 // measure), after( on ) once it is done (e.g. to close a popup or resize). Returns set( on ).
 function er_enlarge_button( $enlarge, $reduce ) {
 	$GLOBALS['er_enlarge'] = true;
-	return '<button type="button" class="er-enlarge-btn" aria-pressed="false" aria-label="' . esc_attr( $enlarge ) . '" data-enlarge="' . esc_attr( $enlarge ) . '" data-reduce="' . esc_attr( $reduce ) . '">'
+	return '<button type="button" class="er-enlarge-btn" aria-pressed="false" aria-label="' . esc_attr( $enlarge ) . '" title="' . esc_attr( $enlarge ) . '" data-enlarge="' . esc_attr( $enlarge ) . '" data-reduce="' . esc_attr( $reduce ) . '">'
 		. '<svg class="er-enlarge-in" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>'
 		. '<svg class="er-enlarge-out" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path d="M6 2v4H2M14 6h-4V2M10 14v-4h4M2 10h4v4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>'
 		. '</button>';
 }
 function er_enlarge_close( $label ) {
 	$GLOBALS['er_enlarge'] = true;
-	return '<button type="button" class="er-enlarge-close" aria-label="' . esc_attr( $label ) . '">&times;</button>';
+	return '<button type="button" class="er-enlarge-close" aria-label="' . esc_attr( $label ) . '" title="' . esc_attr( $label ) . '">&times;</button>';
 }
 // In the head: the block theme renders the template (and the buttons) before wp_head, so the mark
 // is set here, and the function exists before any snippet's footer script calls it.
@@ -651,6 +651,7 @@ add_action( 'wp_head', function () {
 			root.classList.toggle('is-full', on);
 			btn.setAttribute('aria-pressed', String(on));
 			btn.setAttribute('aria-label', btn.getAttribute(on ? 'data-reduce' : 'data-enlarge'));
+			btn.title = btn.getAttribute('aria-label'); // the tooltip says the same
 			if (o.after) o.after(on);
 			(on && close ? close : btn).focus({ preventScroll: true });
 		}
