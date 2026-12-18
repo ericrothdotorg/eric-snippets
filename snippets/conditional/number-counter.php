@@ -2,65 +2,69 @@
 // NOTE: When in mu-plugins, add: defined('ABSPATH') || exit;
 
 // ======================================
-// DEFINE OUTPUT PAGES
+// MARK THE PAGE
+// Style and script are only printed where a counter renders (block themes
+// render the page before wp_head): any .counter-value, wherever it sits
+// (content, synced pattern, template part; also the front page's values row).
+// Site Journey's numbers come from Site Atlas (its own mark), which hands
+// them to erCountUp() below.
 // ======================================
 
-$counter_pages = [
-    '179'    => 'ericroth.org',
-    '100674' => 'My Competencies',
-    '150120' => 'Meine Kompetenzen',
-	'67784'  => 'This Site',
-    '51969'  => 'Site Overview',
-    '26874'  => 'Site Updates',
-    '162357' => 'Site Journey' // its numbers come from Site Atlas, which hands them to erCountUp() below
-];
-
-$counter_posts = [
-    '163531' => 'Ten Laps Around The Sun'
-];
+function er_counter_mark( $html ) {
+	if ( empty( $GLOBALS['er_has_counter'] ) && strpos( $html, 'counter-value' ) !== false ) {
+		$GLOBALS['er_has_counter'] = true;
+	}
+	return $html;
+}
+add_filter( 'render_block', 'er_counter_mark' );
+add_filter( 'the_content', 'er_counter_mark', 99 ); // counters from shortcodes appear after the blocks
 
 // ===========================================
 // STYLES → Head (critical, prevents CLS)
+// Markup: <div class="counter-grid counter-discs"> or <div class="counter-grid counter-tiles">,
+// each card <div class="counter-card box-background box-shadow"> (card colours, light + dark:
+// Eric Companion CSS). The shape is chosen in the markup, never by where the grid sits.
 // ===========================================
 
-add_action('wp_head', function() use ($counter_pages, $counter_posts) {
-    if (!is_page($counter_pages) && !is_single(array_keys($counter_posts))) return;
+add_action('wp_head', function() {
+    if (empty($GLOBALS['er_has_counter'])) return;
     ?>
     <style id="er-counter-css">
-		:root {--disc-size: 185px;}
-        .counter-grid {display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; justify-content: center;}
-        .counter-grid .counter-card {margin: 10px auto; border-radius: 50%; display: flex; align-items: center; justify-content: center; width: var(--disc-size); max-width: 100%; aspect-ratio: 1 / 1; transition: transform 0.2s ease, background 0.2s ease;}
-        .counter-card:hover {transform: scale(1.05); background: var(--er-card-bg-hover);} /* card colours, light + dark: theme tokens */
-        .counter-card .counter-body {text-align: center; color: var(--color-3); transform: translateY(-5px);}
-        .counter-body img {margin-bottom: 0.25em;}
+        /* Shared by both shapes */
+        .counter-grid {display: grid;}
+        .counter-card {display: flex; align-items: center; transition: transform 0.2s ease, background 0.2s ease;}
+        .counter-card:hover {background: var(--er-card-bg-hover);}
+        .counter-body {color: var(--color-3);}
         .counter-card a small {color: var(--er-link);} /* a linked title line: link colours (light + dark: theme tokens); unlinked counters (My Competencies) keep their grey */
         .counter-card a:hover small, .counter-card a:focus-visible small {color: var(--er-link-hover);}
         .counter-value {color: var(--er-purple); font-size: var(--er-fs-xl); font-weight: var(--er-fw-bold);}
         .counter-value, .counter-label {vertical-align: middle;}
         .counter-label {padding-left: 10px; font-size: var(--er-fs-md); font-weight: var(--er-fw-normal);}
-
-        @media (max-width: 1279px) {.counter-grid {grid-template-columns: repeat(auto-fit, minmax(var(--disc-size), 1fr));}}
-        @media (max-width: 599px) {:root {--disc-size: 160px;} .counter-grid {grid-template-columns: repeat(2, 1fr);} .counter-value {font-size: var(--er-fs-xl);} .counter-label {font-size: var(--er-fs-body);}}
-        /* Posts with sidebar (single.html: post content inside a column): rectangular tiles instead of discs, at every width.
-           Pages keep the discs above. Card look: Eric Companion CSS tokens (light + dark). <br> hidden: the tile is a grid. */
-        .wp-block-column > .wp-block-post-content .counter-grid {grid-template-columns: repeat(3, 1fr); gap: 15px;}
-        .wp-block-column > .wp-block-post-content .counter-card {margin: 0; width: auto; aspect-ratio: auto; border-radius: var(--er-card-radius); justify-content: flex-start; padding: 15px 20px;}
-        .wp-block-column > .wp-block-post-content .counter-card:hover {transform: translateY(-3px);}
-        .wp-block-column > .wp-block-post-content .counter-card > a {display: block; width: 100%;}
-        .wp-block-column > .wp-block-post-content .counter-body {display: grid; grid-template-columns: 55px auto 1fr; column-gap: 0; align-items: center; text-align: left; transform: none;}
-        .wp-block-column > .wp-block-post-content .counter-body br {display: none;}
-        .wp-block-column > .wp-block-post-content .counter-body img {grid-row: 1 / 3; width: 40px; height: 40px; margin: 0;}
-        .wp-block-column > .wp-block-post-content .counter-value {font-size: var(--er-fs-xl); line-height: 1.1;}
-        .wp-block-column > .wp-block-post-content .counter-label {padding-left: 14px; font-size: var(--er-fs-body);}
-        .wp-block-column > .wp-block-post-content .counter-body small {grid-column: 2 / 4; line-height: 1.3;}
-        @media (max-width: 959px) {.wp-block-column > .wp-block-post-content .counter-grid {grid-template-columns: repeat(2, 1fr);}}
-        @media (max-width: 599px) {.wp-block-column > .wp-block-post-content .counter-grid {grid-template-columns: 1fr;}}
-
-        body.dark-mode .counter-card {border: var(--er-card-border); background: var(--er-card-bg);} /* dark mode: the disc gets the card look */
         body.dark-mode .counter-body {color: var(--color-5);}
+        body.dark-mode .counter-body img {filter: brightness(0) invert(1) brightness(0.95) !important;} /* white icons */
 
-        /* White Icons: Dark Mode */
-        body.dark-mode .counter-body img {filter: brightness(0) invert(1) brightness(0.95) !important;}
+        /* counter-discs: round, centred, six in a row */
+        .counter-discs {--disc-size: 185px; grid-template-columns: repeat(6, 1fr); gap: 10px;}
+        .counter-discs .counter-card {margin: 10px auto; border-radius: 50%; justify-content: center; width: var(--disc-size); max-width: 100%; aspect-ratio: 1 / 1;}
+        .counter-discs .counter-card:hover {transform: scale(1.05);}
+        .counter-discs .counter-body {text-align: center; transform: translateY(-5px);}
+        .counter-discs .counter-body img {margin-bottom: 0.25em;}
+        @media (max-width: 1279px) {.counter-discs {grid-template-columns: repeat(auto-fit, minmax(var(--disc-size), 1fr));}}
+        @media (max-width: 599px) {.counter-discs {--disc-size: 160px; grid-template-columns: repeat(2, 1fr);} .counter-discs .counter-label {font-size: var(--er-fs-body);}}
+
+        /* counter-tiles: rectangular, icon left, three in a row. <br> hidden: the tile is a grid. */
+        .counter-tiles {grid-template-columns: repeat(3, 1fr); gap: 15px;}
+        .counter-tiles .counter-card {border-radius: var(--er-card-radius); padding: 15px 20px;}
+        .counter-tiles .counter-card:hover {transform: translateY(-3px);}
+        .counter-tiles .counter-card > a {display: block; width: 100%;}
+        .counter-tiles .counter-body {display: grid; grid-template-columns: 55px auto 1fr; align-items: center;}
+        .counter-tiles .counter-body br {display: none;}
+        .counter-tiles .counter-body img {grid-row: 1 / 3; width: 40px; height: 40px;}
+        .counter-tiles .counter-value {line-height: 1.1;}
+        .counter-tiles .counter-label {padding-left: 14px; font-size: var(--er-fs-body);}
+        .counter-tiles .counter-body small {grid-column: 2 / 4; line-height: 1.3;}
+        @media (max-width: 959px) {.counter-tiles {grid-template-columns: repeat(2, 1fr);}}
+        @media (max-width: 599px) {.counter-tiles {grid-template-columns: 1fr;}}
     </style>
     <?php
 }, 5);
@@ -69,8 +73,8 @@ add_action('wp_head', function() use ($counter_pages, $counter_posts) {
 // SCRIPT → Footer (fine here, no CLS impact)
 // ===========================================
 						
-add_action('wp_footer', function() use ($counter_pages, $counter_posts) {
-    if (!is_page($counter_pages) && !is_single(array_keys($counter_posts))) return;
+add_action('wp_footer', function() {
+    if (empty($GLOBALS['er_has_counter']) && empty($GLOBALS['er_site_atlas_journey'])) return;
     ?>
 	<script id="er-counter-js">
 	(function () { // own scope: the only global is window.erCountUp
