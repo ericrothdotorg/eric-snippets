@@ -1,4 +1,5 @@
 <?php
+<?php
 // NOTE: When in mu-plugins, add: defined('ABSPATH') || exit;
 
 // ======================================
@@ -64,7 +65,16 @@ add_action('wp_head', function() {
         .counter-tiles .counter-label {padding-left: 14px; font-size: var(--er-fs-body);}
         .counter-tiles .counter-body small {grid-column: 2 / 4; line-height: 1.3;}
         @media (max-width: 959px) {.counter-tiles {grid-template-columns: repeat(2, 1fr);}}
-        @media (max-width: 599px) {.counter-tiles {grid-template-columns: 1fr;}}
+        /* Phones: still two in a row; the number moves up beside the icon, label and title below */
+        @media (max-width: 599px) {
+            .counter-tiles {gap: 10px;}
+            .counter-tiles .counter-card {padding: 12px;}
+            .counter-tiles .counter-body {grid-template-columns: 30px 1fr; column-gap: 8px; row-gap: 2px;}
+            .counter-tiles .counter-body img {grid-row: 1; width: 28px; height: 28px;}
+            .counter-tiles .counter-value {grid-column: 2;}
+            .counter-tiles .counter-label {grid-column: 1 / 3; padding-left: 0; font-size: var(--er-fs-sm);}
+            .counter-tiles .counter-body small {grid-column: 1 / 3; font-size: var(--er-fs-xs);}
+        }
     </style>
     <?php
 }, 5);
