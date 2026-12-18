@@ -132,6 +132,7 @@ function er_site_atlas_texts() {
 		'enlarge'      => 'Enlarge galaxy',	// buttons (screen readers)
 		'reduce'       => 'Reduce galaxy',
 		'close'        => 'Close enlarged galaxy',
+		'reset'        => 'Reset view',
 
 		// [er_site_atlas_stat show="level"] and "level-note" (card: level)
 		// Levels by where a visitor stands among all visitors of the last 90 days
@@ -922,6 +923,7 @@ add_shortcode( 'er_site_atlas_galaxy', function ( $atts ) {
 		. '<div class="er-site-atlas-views" id="er-site-atlas-view" role="tabpanel">'
 		. '<div class="er-site-atlas-galaxyview"><svg class="er-site-atlas-svg" viewBox="0 0 1000 420" aria-hidden="true"></svg>'
 		. ( function_exists( 'er_enlarge_button' ) ? er_enlarge_button( $t['enlarge'], $t['reduce'] ) : '' ) // enlarge / reduce: top left of the Galaxy
+		. '<button type="button" class="er-site-atlas-reset" aria-label="' . esc_attr( $t['reset'] ) . '"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path d="M2.5 8a5.5 5.5 0 1 0 1.6-3.9M2.5 2.5v2.6h2.6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>' // reset: top right of the Galaxy
 		. '<div class="er-site-atlas-key" aria-hidden="true"><span><i class="is-seen"></i>' . esc_html( $a['visited'] ) . '</span><span><i></i>' . esc_html( $a['notyet'] ) . '</span>'
 		. '<span class="er-site-atlas-keynext" hidden><i class="is-next"></i>' . esc_html( $a['next'] ) . '</span></div></div>' // shown while a next entry exists
 		. '<div class="er-site-atlas-indexview">' . er_site_atlas_index_html() . '</div>'
@@ -1166,6 +1168,11 @@ add_action( 'wp_head', function () {
 		   the window's height (panel included); a Galaxy too tall for that (Posts, Interests) takes the full width
 		   and scrolls, the bar on top. */
 		.er-site-atlas-galaxyview > .er-enlarge-btn {position: absolute; z-index: 2; left: 10px; top: 10px;}
+		/* Reset (the view of a first visit; look: Eric Companion CSS B10): top right of the Galaxy, left of the open panel,
+		   enlarged beside the × */
+		.er-site-atlas-reset {position: absolute; z-index: 2; right: 10px; top: 10px; transition: right 0.25s ease;}
+		@media (min-width: 600px) {.er-site-atlas-galaxy:not(.is-full) .er-site-atlas-main:has(.er-site-atlas-panel.is-open) .er-site-atlas-reset {right: 290px;}} /* the panel: 280px */
+		.is-full .er-site-atlas-reset {top: 12px; right: 54px;} /* the × (Eric Companion CSS): 36px at 10px */
 		.er-enlarge-layer > .er-site-atlas-galaxy {width: min(100%, var(--site-atlas-full-w, 100%));}
 		.er-enlarge-layer .er-site-atlas-tabbar {top: 0;}
 		.er-site-atlas-link {display: block; width: 100%; font-size: var(--er-fs-sm);}
@@ -1561,6 +1568,13 @@ add_action( 'wp_footer', function () {
 			p.setAttribute('aria-expanded', String(on));
 		}
 
+		// Reset: the view of a first visit (Pages, Galaxy, nothing picked, panel closed); the reading progress stays
+		function reset() {
+			drawer(false);
+			keepBar(function () { current = TYPES[0][0]; view = 'galaxy'; picked = 0; tabs(); show(); });
+			remember();
+		}
+
 		function setType(type) {
 			drawer(false);
 			keepBar(function () { current = type; tabs(); show(); });
@@ -1928,6 +1942,7 @@ add_action( 'wp_footer', function () {
 				if (sw && sw.getAttribute('data-view') !== view) { view = sw.getAttribute('data-view'); keepBar(show); remember(); return; }
 				var tg = e.target.closest('.er-site-atlas-topictoggle');
 				if (tg) { var t = tg.closest('.er-site-atlas-topic'); openTopic(t, !t.classList.contains('is-open')); return; }
+				if (e.target.closest('.er-site-atlas-reset')) { reset(); return; }
 				if (e.target.closest('.er-site-atlas-close')) { P2.classList.remove('is-open'); remember(); } // slides away, the entry stays picked
 			});
 		}
