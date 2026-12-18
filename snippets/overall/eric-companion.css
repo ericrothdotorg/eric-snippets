@@ -79,10 +79,11 @@ body.dark-mode :is(.two-columns-text, .three-columns-text, .four-columns-text):n
 /* ---- Highlighted columns, paragraphs & cards (Advanced → Additional CSS class) ----
    The card look (light + dark) comes from the theme's tokens (style.css, --er-card-*); each only
    sets its own padding. card-highlight is for small boxes holding a value and a note (Site
-   Journey's cards). */
+   Journey's cards). The card This Entry below an entry (section C, Post footer) has the same look. */
 .column-highlight,
 .paragraph-highlight,
-.card-highlight {
+.card-highlight,
+.er-this-entry.is-end .er-this-entry-parts {
 	background: var(--er-card-bg);
 	border: var(--er-card-border);
 	border-radius: var(--er-card-radius);
@@ -529,7 +530,7 @@ body.dark-mode article > .er-related-posts {border-top: 1px solid var(--color-3)
 body.single-my-quotes .er-post-footer {margin-block-start: var(--wp--preset--spacing--small);}
 
 /* Share row */
-.er-pf-net-label {display: block; margin-bottom: 0.85rem; color: var(--color-4); font-weight: var(--er-fw-bold); font-size: var(--er-fs-md);}
+:is(.er-pf-net-label, .er-this-entry-title) {display: block; margin-bottom: 0.85rem; color: var(--color-4); font-weight: var(--er-fw-bold); font-size: var(--er-fs-md);} /* Share This, This Entry */
 .er-pf-net-links {display: flex; flex-wrap: wrap; gap: 2.5rem;}
 
 /* Written specifically enough that the icon keeps its own colour instead of the theme's link colour. Colour stays the same on hover and in dark mode, on purpose. */
@@ -547,8 +548,19 @@ body.single-my-quotes .er-post-footer {margin-block-start: var(--wp--preset--spa
 .er-postnav-text {display: flex; flex-direction: column; min-width: 0;}
 .er-postnav-title {overflow: hidden; text-overflow: ellipsis; white-space: nowrap;} /* colours + weight from the link rule (style.css §3) */
 
+/* This Entry [er_this_entry] (Eric Companion PHP 7g): its parts come from Site Atlas and World Map, which style
+   their own insides. Sidebar: the parts one below the other in the sidebar's card. Below the entry: a card of
+   its own, the parts side by side (one below the other on phones); hidden from 1440px where the sidebar has it. */
+.er-this-entry.is-end {margin-block: var(--wp--preset--spacing--medium) var(--wp--preset--spacing--large);} /* below it the gap "large", as above Related and Random */
+.er-this-entry.is-end .er-this-entry-parts {display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); align-items: center; gap: 24px 32px; padding: 18px;} /* a low strip: the parts side by side, centred to each other; the card look: section A, Highlighted columns */
+.er-this-entry.is-sidebar .er-this-entry-part + .er-this-entry-part {margin-top: 14px; padding-top: 14px; border-top: var(--er-card-border);}
+.er-this-entry-part p {margin: 0; font-size: var(--er-fs-sm); line-height: var(--er-lh-tight); text-align: left;} /* short lines: no justified gaps */
+.er-this-entry-part > a {display: inline-block; margin-top: 4px; font-size: var(--er-fs-sm);}
+.er-this-entry.is-end .er-this-entry-part p, .er-this-entry.is-end .er-this-entry-part > a {font-size: var(--er-fs-body);} /* below the entry there is room for the normal size; the sidebar keeps the small one */
+@media (min-width: 1440px) {.er-this-entry.is-beside-sidebar {display: none;}}
+
 /* Post-footer dark mode */
-body.dark-mode .er-pf-net-label {color: var(--color-7);}
+body.dark-mode :is(.er-pf-net-label, .er-this-entry-title) {color: var(--color-7);}
 body.dark-mode .er-postnav::before {background: var(--color-3);}
 
 /* Post-footer mobile: keep prev/next on ONE line, tighten thumb + gap */

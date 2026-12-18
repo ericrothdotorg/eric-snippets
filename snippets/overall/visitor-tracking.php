@@ -25,6 +25,8 @@
  *   er_trk_visitor_id()      id of the current visitor
  *   er_trk_is_datacenter()   true if the current visitor comes from a server centre
  *   er_trk_browser( $ua )    browser name from a user agent
+ *   er_trk_page_reach( $url ) the cities and countries a page was read from
+ *                            (World Map: the card This Entry)
  *   In the browser: event "er:visitor", window.ERVisitor and sessionStorage
  *   "er_visitor", each { lat, lon, city, cc, page, browser, seen }, as soon
  *   as the answer to the beacon arrives.
@@ -366,6 +368,34 @@ function er_trk_should_skip_tracking($uri) {
 }
 
 // Clean and normalize page URLs
+// Where a page was read from, the last ER_TRK_DAYS days: its cities (er_map_views) and, from the visitors in
+// those cities (er_live_visitors), their countries. Cities with the same name in two countries count as one.
+// Asked when a page is built (the cached copy then holds it); kept an hour per page.
+function er_trk_page_reach($page_url) {
+    $key = 'er_trk_reach_' . md5($page_url);
+    $reach = get_transient($key);
+    if (is_array($reach)) {
+        return $reach;
+    }
+    global $wpdb;
+    $since = wp_date('Y-m-d H:i:s', time() - ER_TRK_DAYS * DAY_IN_SECONDS);
+    $cities = $wpdb->get_col($wpdb->prepare(
+        "SELECT DISTINCT city FROM {$wpdb->prefix}er_map_views WHERE page_url = %s AND city IS NOT NULL AND city <> '' AND viewed_at >= %s",
+        $page_url, $since
+    ));
+    $countries = 0;
+    if ($cities) {
+        $countries = (int) $wpdb->get_var($wpdb->prepare(
+            "SELECT COUNT(DISTINCT country_code) FROM {$wpdb->prefix}er_live_visitors
+              WHERE country_code <> '' AND city IN (" . implode(',', array_fill(0, count($cities), '%s')) . ")",
+            $cities
+        ));
+    }
+    $reach = array('cities' => count($cities), 'countries' => $countries);
+    set_transient($key, $reach, HOUR_IN_SECONDS);
+    return $reach;
+}
+
 function er_trk_clean_page_url($uri) {
     // Remove query parameters for cleaner display (optional)
     $clean_uri = strtok($uri, '?');

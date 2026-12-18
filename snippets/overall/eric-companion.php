@@ -15,7 +15,8 @@
 //   5. COLLECTION GRIDS        card grids on My Blog, My Interests …, filter pills, more cards on scroll
 //                              [er_cpt_archive]
 //   6. RELATED                 the cards below an entry [er_related_posts]
-//   7. POST FOOTER             share buttons, previous / next [er_post_footer]; the page tour; Random [er_page_random]
+//   7. POST FOOTER             This Entry [er_this_entry], share buttons, previous / next [er_post_footer];
+//                              the page tour; Random [er_page_random]
 //   8. HEADER                  header on scroll, icon links in the mobile menu
 //   9. FOOTER SCRIPTS          dark-mode switch, cards fading in, more cards on scroll,
 //                              open accordions remembered, whole card clickable
@@ -74,7 +75,8 @@ function er_companion_texts() {
 		'todoNoTerm'   => 'Not in The Index, no %1$s: %2$s',
 		// Standalone entries on Site Notes [er_notes_standalone] (snippet Site Notes, 2b): no Links Here, no Links Out
 		'standaloneNone' => 'Nothing standalone.',
-		// Below an entry or a page: share row and previous / next
+		// Below an entry or a page: This Entry (7g), share row and previous / next
+		'thisEntry'    => 'This Entry',
 		'shareThis'    => 'Share This',
 		'shareOn'      => 'Share on %s',	// screen readers, on each icon
 		'shareThisDe'  => 'Teilen',	// the same on German pages
@@ -1590,7 +1592,8 @@ add_shortcode( 'er_related_posts', function() {
 // ======================================
 // 7. POST FOOTER (entries and pages)
 // ======================================
-// On the site: below an entry or a published page, the share buttons and the links to the previous / next one.
+// On the site: below an entry or a published page, the card This Entry (7g), then the share buttons and the links
+// to the previous / next one.
 // Entries: previous / next within the same topic. Pages: the page tour (7e), in a circle. Nothing on private
 // pages, among them the 404 and search pages (snippet 404 & Search Results shows them through the page template).
 // German pages: German labels, no previous / next (they are outside the tour). Below it on pages: Random (7f).
@@ -1598,12 +1601,20 @@ add_shortcode( 'er_related_posts', function() {
 // [er_post_footer] — share row + prev/next navigation; placed by the theme's templates (single, page).
 // CSS: Eric Companion CSS "Post footer"; the share-link opener JS is in 7d.
 
+// Below which entries and pages the end of the entry shows (This Entry, the share row, previous / next): a published
+// entry or page; not on private pages, nor on the 404 / search pages (404 & Search Results shows them as if
+// published: its flag).
+function er_entry_end_shown() {
+	global $post;
+	return $post && is_singular() && 'publish' === get_post_status( get_queried_object_id() ) && empty( $GLOBALS['er_synthetic_page'] );
+}
+
 // ---- 7a. [er_post_footer] — share row + prev/next ----
 add_shortcode( 'er_post_footer', function () {
 
 	global $post;
-	if ( ! $post || ! is_singular() || 'publish' !== get_post_status( get_queried_object_id() ) || ! empty( $GLOBALS['er_synthetic_page'] ) ) {
-		return ''; // private pages, and the 404 / search pages (404 & Search Results shows them as if published: its flag)
+	if ( ! er_entry_end_shown() ) {
+		return '';
 	}
 
 	// Share Targets: Label => [ href, icon-key ]
@@ -1843,6 +1854,30 @@ add_shortcode( 'er_page_random', function () {
 	$ids = er_companion_links()['random'];
 	$id  = empty( $GLOBALS['er_synthetic_page'] ) && er_is_german( get_queried_object_id() ) ? $ids['de'] : $ids['en'];
 	return '<div class="er-page-random">' . do_blocks( '<!-- wp:block {"ref":' . (int) $id . '} /-->' ) . '</div>';
+} );
+
+// ---- 7g. [er_this_entry place="sidebar|end" sidebar="yes"]: the card This Entry ----
+// Where the entry stands in the whole: the frame is here, its parts come from other snippets through the filter
+// er_this_entry_parts ( $parts, $post_id ): Site Atlas adds galaxy and journey, World Map adds reach. Each
+// part is one <div class="er-this-entry-part">; without parts (those snippets off) no card at all.
+// place="sidebar": in the theme's sidebar part (screens 1440px and wider, posts and interests). place="end": below
+// the entry, before Share This; sidebar="yes" in a template with a sidebar, where it shows only while the sidebar
+// is hidden (below 1440px), so the card never shows twice. Not on German pages (outside Site Journey).
+add_shortcode( 'er_this_entry', function ( $atts ) {
+	$a = shortcode_atts( array( 'place' => 'end', 'sidebar' => '' ), $atts );
+	if ( ! er_entry_end_shown() || er_is_german( get_queried_object_id() ) ) {
+		return '';
+	}
+	$parts = apply_filters( 'er_this_entry_parts', array(), get_queried_object_id() );
+	if ( ! $parts ) {
+		return '';
+	}
+	$title = esc_html( er_companion_texts()['thisEntry'] );
+	if ( 'sidebar' === $a['place'] ) {
+		return '<section class="er-this-entry is-sidebar"><h2 class="widget-title">' . $title . '</h2><div class="er-card er-this-entry-parts">' . implode( '', $parts ) . '</div></section>';
+	}
+	return '<section class="er-this-entry is-end' . ( $a['sidebar'] ? ' is-beside-sidebar' : '' ) . '" aria-label="' . $title . '">'
+		. '<span class="er-this-entry-title">' . $title . '</span><div class="er-this-entry-parts">' . implode( '', $parts ) . '</div></section>';
 } );
 
 // ======================================
