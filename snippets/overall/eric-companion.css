@@ -511,7 +511,7 @@ body.dark-mode article > .er-related-posts {border-top: 1px solid var(--color-3)
 /* ---- Variables on the private page Site Notes [er_tokens] (snippet Site Notes, 4): a variable's name on one line ---- */
 .er-tokens td:first-child {white-space: nowrap;}
 
-/* ---- Post footer: share row + prev/next (emitted by [er_post_footer], single only).
+/* ---- Post footer: share row + prev/next (emitted by [er_post_footer], below entries and pages).
    Isolated to this component; lives here for parity with related (PHP in Eric Companion PHP, CSS here).
    JS opener (data-share) stays in Eric Companion PHP. ---- */
 .er-post-footer {

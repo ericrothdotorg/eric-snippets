@@ -15,7 +15,7 @@
 //   5. COLLECTION GRIDS        card grids on My Blog, My Interests …, filter pills, more cards on scroll
 //                              [er_cpt_archive]
 //   6. RELATED                 the cards below an entry [er_related_posts]
-//   7. POST FOOTER             share buttons, previous / next [er_post_footer]
+//   7. POST FOOTER             share buttons, previous / next [er_post_footer]; the page tour
 //   8. HEADER                  header on scroll, icon links in the mobile menu
 //   9. FOOTER SCRIPTS          dark-mode switch, cards fading in, more cards on scroll,
 //                              open accordions remembered, whole card clickable
@@ -74,9 +74,14 @@ function er_companion_texts() {
 		'todoNoTerm'   => 'Not in The Index, no %1$s: %2$s',
 		// Standalone entries on Site Notes [er_notes_standalone] (snippet Site Notes, 2b): no Links Here, no Links Out
 		'standaloneNone' => 'Nothing standalone.',
-		// Below an entry: share row and previous / next
+		// Below an entry or a page: share row and previous / next
 		'shareThis'    => 'Share This',
+		'shareOn'      => 'Share on %s',	// screen readers, on each icon
 		'postNav'      => 'Post navigation',	// screen readers
+		'prevPost'     => 'Previous Post',
+		'nextPost'     => 'Next Post',
+		'prevPage'     => 'Previous Page',	// on pages (the page tour, 7e)
+		'nextPage'     => 'Next Page',
 		// Dark mode switch (screen readers)
 		'darkOn'       => 'Dark mode enabled',
 		'darkOff'      => 'Light mode enabled',
@@ -100,6 +105,9 @@ function er_companion_links() {
 		),
 		// Pages whose links are not connections, because they list everything (1g)
 		'notConnections' => array( '/this-site/site-overview/' ),
+		// The page tour (7e): pages left out, by a part of their address (with the pages below them). Left out
+		// anyway: the front page and My Pages. The tour = the list on Site Overview and Previous / Next on pages.
+		'tourSkip'       => array( '/berufswelt/', '/dummy/', '/terra-gate/', '/ueber-mich/' ),
 		// The private page with my notes (snippet Site Notes) - its slug
 		'siteNotes'      => 'site-notes',
 		// Share row below an entry, in this order: label => [ address ({url}, {title}), icon ]
@@ -1576,12 +1584,13 @@ add_shortcode( 'er_related_posts', function() {
 } );
 
 // ======================================
-// 7. POST FOOTER (blog + CPT)
+// 7. POST FOOTER (entries and pages)
 // ======================================
-// On the site: below an entry, the share buttons and the links to the previous / next one.
+// On the site: below an entry or a page, the share buttons and the links to the previous / next one.
+// Entries: previous / next within the same topic. Pages: the page tour (7e), in a circle.
 
-// [er_post_footer] — share row + prev/next navigation, single posts only.
-// CSS lives in style.css; the share-link opener JS is in 7d.
+// [er_post_footer] — share row + prev/next navigation; placed by the theme's templates (single, page).
+// CSS: Eric Companion CSS "Post footer"; the share-link opener JS is in 7d.
 
 // ---- 7a. [er_post_footer] — share row + prev/next ----
 add_shortcode( 'er_post_footer', function () {
@@ -1604,13 +1613,17 @@ add_shortcode( 'er_post_footer', function () {
 
 	$icons = er_post_footer_icons();
 
-	// Prev / Next Resolution
-	$post_type    = get_post_type( $post );
-	$taxonomy_map = function_exists( 'er_taxonomy_map' ) ? er_taxonomy_map() : array();
-	$taxonomy     = isset( $taxonomy_map[ $post_type ] ) ? $taxonomy_map[ $post_type ] : 'category';
-
-	$prev = get_previous_post( true, '', $taxonomy ); // true = within same term
-	$next = get_next_post( true, '', $taxonomy );
+	// Prev / Next: pages along the page tour (none for a page outside it), entries within their topic
+	$tx   = er_companion_texts();
+	$page = 'page' === get_post_type( $post );
+	if ( $page ) {
+		list( $prev, $next ) = er_page_tour_neighbours( $post->ID );
+	} else {
+		$taxonomy_map = er_taxonomy_map();
+		$taxonomy     = isset( $taxonomy_map[ get_post_type( $post ) ] ) ? $taxonomy_map[ get_post_type( $post ) ] : 'category';
+		$prev         = get_previous_post( true, '', $taxonomy ); // true = within same term
+		$next         = get_next_post( true, '', $taxonomy );
+	}
 
 	ob_start();
 	echo er_post_footer_js(); // Prints share-opener JS once per Page (CSS is in style.css)
@@ -1618,7 +1631,7 @@ add_shortcode( 'er_post_footer', function () {
 	<div class="er-post-footer">
 
 		<div class="er-pf-net">
-			<span class="er-pf-net-label"><?php echo esc_html( er_companion_texts()['shareThis'] ); ?></span>
+			<span class="er-pf-net-label"><?php echo esc_html( $tx['shareThis'] ); ?></span>
 			<div class="er-pf-net-links">
 				<?php
 				foreach ( $networks as $label => $data ) :
@@ -1631,7 +1644,7 @@ add_shortcode( 'er_post_footer', function () {
 					   href="#"
 					   data-share="<?php echo esc_url( $href ); ?>"
 					   role="button"
-					   aria-label="Share on <?php echo esc_attr( $label ); ?>"
+					   aria-label="<?php echo esc_attr( sprintf( $tx['shareOn'], $label ) ); ?>"
 					   title="<?php echo esc_attr( $label ); ?>"><?php
 						echo $icons[ $key ]; // inline SVG, trusted literal
 					?></a>
@@ -1640,7 +1653,7 @@ add_shortcode( 'er_post_footer', function () {
 		</div>
 
 		<?php if ( $prev || $next ) : ?>
-		<nav class="er-postnav" aria-label="<?php echo esc_attr( er_companion_texts()['postNav'] ); ?>">
+		<nav class="er-postnav" aria-label="<?php echo esc_attr( $tx['postNav'] ); ?>">
 
 			<div class="er-postnav-side er-postnav-prev">
 				<?php if ( $prev ) :
@@ -1648,7 +1661,7 @@ add_shortcode( 'er_post_footer', function () {
 					<div class="er-postnav-card">
 						<?php echo er_post_footer_thumb( $prev, $prev_url ); ?>
 						<span class="er-postnav-text">
-							<span class="er-postnav-tag">Previous Post</span>
+							<span class="er-postnav-tag"><?php echo esc_html( $page ? $tx['prevPage'] : $tx['prevPost'] ); ?></span>
 							<a class="er-postnav-title" href="<?php echo esc_url( $prev_url ); ?>"><?php echo esc_html( get_the_title( $prev ) ); ?></a>
 						</span>
 					</div>
@@ -1660,7 +1673,7 @@ add_shortcode( 'er_post_footer', function () {
 					$next_url = get_permalink( $next ); ?>
 					<div class="er-postnav-card">
 						<span class="er-postnav-text">
-							<span class="er-postnav-tag">Next Post</span>
+							<span class="er-postnav-tag"><?php echo esc_html( $page ? $tx['nextPage'] : $tx['nextPost'] ); ?></span>
 							<a class="er-postnav-title" href="<?php echo esc_url( $next_url ); ?>"><?php echo esc_html( get_the_title( $next ) ); ?></a>
 						</span>
 						<?php echo er_post_footer_thumb( $next, $next_url ); ?>
@@ -1736,6 +1749,81 @@ function er_post_footer_js() {
 	</script>
 	<?php
 	return ob_get_clean();
+}
+
+// ---- 7e. The page tour: all pages in the order of Site Overview's list ----
+// Top to bottom through every level: a page, then the pages below it, as WordPress orders them (order, then
+// title: the same as the core block Page List). Left out: the front page, My Pages and the pages in SETTINGS
+// 'tourSkip', each with the pages below it. One list for both: the Page List on Site Overview (class
+// site-overview) shows exactly these pages, and Previous / Next on pages walk them in a circle.
+function er_page_tour_skip() {
+	static $skip = null;
+	if ( null !== $skip ) {
+		return $skip;
+	}
+	$skip = array( (int) get_option( 'page_on_front' ) => true, er_things_hub_id() => true );
+	foreach ( get_pages() as $p ) {
+		foreach ( er_companion_links()['tourSkip'] as $part ) {
+			if ( false !== strpos( '/' . get_page_uri( $p ) . '/', $part ) ) { // "/dummy/": that address part, whole
+				$skip[ $p->ID ] = true;
+			}
+		}
+	}
+	unset( $skip[0] );
+	return $skip;
+}
+
+function er_page_tour() {
+	static $tour = null;
+	if ( null !== $tour ) {
+		return $tour;
+	}
+	$skip     = er_page_tour_skip();
+	$children = array(); // parent => [ ids in order ]
+	foreach ( get_pages( array( 'sort_column' => 'menu_order,post_title', 'sort_order' => 'asc' ) ) as $p ) {
+		$children[ $p->post_parent ][] = $p->ID;
+	}
+	$tour = array();
+	$walk = function ( $parent ) use ( &$walk, &$tour, $children, $skip ) {
+		foreach ( $children[ $parent ] ?? array() as $id ) {
+			if ( isset( $skip[ $id ] ) ) {
+				continue; // and the pages below it
+			}
+			$tour[] = $id;
+			$walk( $id );
+		}
+	};
+	$walk( 0 );
+	return $tour;
+}
+
+// [ previous, next ] of a page in the tour, in a circle (the last one's next is the first); none outside it
+function er_page_tour_neighbours( $id ) {
+	$tour = er_page_tour();
+	$at   = array_search( (int) $id, $tour, true );
+	if ( false === $at || count( $tour ) < 2 ) {
+		return array( null, null );
+	}
+	$n = count( $tour );
+	return array( get_post( $tour[ ( $at - 1 + $n ) % $n ] ), get_post( $tour[ ( $at + 1 ) % $n ] ) );
+}
+
+// Site Overview's list: the core Page List with the class site-overview gets only the tour's pages. While it
+// renders, the pages left out are taken from its list; it drops the pages below them itself (no parent to hang on).
+add_filter( 'render_block_data', function ( $block ) {
+	if ( 'core/page-list' === $block['blockName'] && false !== strpos( $block['attrs']['className'] ?? '', 'site-overview' ) ) {
+		er_page_tour_skip(); // worked out before the filter: it reads get_pages() itself
+		add_filter( 'get_pages', 'er_page_tour_filter' );
+	}
+	return $block;
+} );
+add_filter( 'render_block_core/page-list', function ( $html ) {
+	remove_filter( 'get_pages', 'er_page_tour_filter' );
+	return $html;
+} );
+function er_page_tour_filter( $pages ) {
+	$skip = er_page_tour_skip();
+	return array_values( array_filter( $pages, function ( $p ) use ( $skip ) { return ! isset( $skip[ $p->ID ] ); } ) );
 }
 
 // ======================================
