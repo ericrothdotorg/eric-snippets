@@ -1122,7 +1122,7 @@ add_action( 'wp_head', function () {
 		   slides it away, the entry stays picked). Enlarged: it starts below the enlarged view's × (top right). */
 		.er-site-atlas-panel {position: sticky; z-index: 2; top: calc(var(--site-atlas-top, 0px) + var(--site-atlas-bar, 0px)); justify-self: end; align-self: start; width: 280px; max-height: calc(100vh - var(--site-atlas-top, 0px) - var(--site-atlas-bar, 0px)); overflow-y: auto; padding: 18px; border-left: 1px solid var(--color-4); border-bottom: 1px solid var(--color-4); border-radius: 0 0 0 12px; background: var(--color-10); box-shadow: -10px 0 24px rgba(0, 0, 0, 0.35); font-size: var(--er-fs-sm); line-height: var(--er-lh-tight); transform: translateX(105%); visibility: hidden; transition: transform 0.25s ease, visibility 0s 0.25s;}
 		.er-site-atlas-panel.is-open {transform: none; visibility: visible; transition: transform 0.25s ease;}
-		.er-enlarge-layer .er-site-atlas-panel {top: var(--site-atlas-bar, 0px); max-height: calc(100vh - var(--site-atlas-bar, 0px) - 56px);}
+		@media (min-width: 600px) {.er-enlarge-layer .er-site-atlas-panel {top: var(--site-atlas-bar, 0px); max-height: calc(100vh - var(--site-atlas-bar, 0px) - 56px);}} /* phones: the sheet at the bottom, enlarged too */
 		.is-full .er-site-atlas-panel {margin-top: 56px; border-top: 1px solid var(--color-4); border-radius: 12px 0 0 12px;}
 		.er-site-atlas-main > .er-enlarge-close {z-index: 3;} /* the enlarged view's ×: top right (Eric Companion CSS), over both views */
 		.is-full .er-site-atlas-indexview {padding-top: 56px;} /* enlarged: the Index starts below that × */
@@ -1137,7 +1137,7 @@ add_action( 'wp_head', function () {
 		.er-site-atlas-close {position: absolute; right: 10px; top: 12px; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--color-5); font-size: 22px; line-height: 1; cursor: pointer;}
 		.er-site-atlas-close:hover {color: var(--color-8);}
 		@media (max-width: 599px) {
-			.er-site-atlas-panel {position: fixed; z-index: 100001; left: 0; right: 0; top: auto; bottom: 0; width: auto; max-height: 55vh; margin-top: 0; border-left: 0; border-bottom: 0; border-top: 1px solid var(--color-4); border-radius: 12px 12px 0 0; box-shadow: 0 -10px 24px rgba(0, 0, 0, 0.45); transform: translateY(105%);} /* above the enlarged view's layer too */
+			.er-site-atlas-panel {position: fixed; z-index: 100001; left: 0; right: 0; top: auto; bottom: 0; width: auto; max-height: 55vh; margin-top: 0; border-left: 0; border-bottom: 0; border-top: 1px solid var(--color-4); border-radius: 12px 12px 0 0; box-shadow: 0 -10px 24px rgba(0, 0, 0, 0.45); transform: translateY(105%); justify-self: stretch;} /* above the enlarged view's layer too; stretch: the panel's justify-self end would also shrink the fixed sheet */
 			.is-full .er-site-atlas-panel {margin-top: 0; border-radius: 12px 12px 0 0;}
 		}
 		/* Phones: the bar's types in a drawer behind one button (right under it, over the view); a topic's
@@ -1621,7 +1621,8 @@ add_action( 'wp_footer', function () {
 			var vw = wide ? 1000 : 420;
 			// The front page sits above everything, in every galaxy, in a band of its own at the top.
 			// Its line runs straight down to the middle, so no constellation may sit in the centre
-			// column above it: an even number of columns, and a lone constellation goes below.
+			// column above it: an even number of columns, and on phones a lone constellation goes below (too
+			// narrow to sit beside that line; wide, it sits beside it like the others and the galaxy stays as low).
 			var root = items.filter(function (it) { return it.r; })[0], top = root ? (wide ? 70 : 84) : 0;
 			// Up to 4 constellations around a hub: one row (4 columns keep a cell wider than tall, so nothing
 			// gets smaller and the galaxy stays low); more than 4: two rows or more, as before.
@@ -1629,7 +1630,7 @@ add_action( 'wp_footer', function () {
 			cols = Math.max(1, cols);
 			var rows = Math.max(1, Math.ceil(n / cols));
 			// With a hub the clusters sit above and below a free band in the middle
-			var topRows = hub ? (root && n === 1 ? 0 : Math.ceil(rows / 2)) : rows, band = hub ? 90 : 0;
+			var topRows = hub ? (root && n === 1 && !wide ? 0 : Math.ceil(rows / 2)) : rows, band = hub ? 90 : 0;
 			var ch = wide ? 210 : 190, cw = vw / cols, vh = top + rows * ch + band + 26; // 26: room for the key
 			svg.textContent = '';
 			svg.setAttribute('viewBox', '0 0 ' + vw + ' ' + vh);
