@@ -27,7 +27,7 @@
 //   [Q7] Quote marker          ring icon on my-quotes cards and Site Journey quote groups
 //                              → Eric Companion CSS. No code here.
 //   [Q8] Random quote          [quote_random] in the theme's sidebar: a random quote's Display Posts card,
-//                              its quote below as [Q2], sized for the sidebar
+//                              one of its quotes below as [Q2], sized for the sidebar
 //                              → this snippet (shortcode, styles) + style.css §8
 //
 // The quote content itself is a my-quotes post holding one core/quote block (cite "Eric Roth").
@@ -185,10 +185,34 @@ function er_q_quote_html( $quote ) {
 // [Q8] RANDOM QUOTE · SHORTCODE [quote_random]
 // =======================================
 // Output: .my-quote-random > Display Posts card (featured image and title, to the quote's page) + the quote as [Q2].
-// Any of the published quotes, English or German. As random as the cached page: each cached page keeps its quote.
+// Any of the published quotes, English or German; of a quote post holding a list of quotes, one of them
+// (er_q_one_quote). As random as the cached page: each cached page keeps its quote.
 function er_mq_shortcode_quote_random() {
     $quote = get_posts( array( 'post_type' => 'my-quotes', 'post_status' => 'publish', 'posts_per_page' => 1, 'orderby' => 'rand', 'no_found_rows' => true ) );
-    return $quote ? '<div class="my-quote-random">' . er_q_dps_slider_card( $quote[0]->ID ) . er_q_quote_html( $quote[0] ) . '</div>' : '';
+    return $quote ? '<div class="my-quote-random">' . er_q_dps_slider_card( $quote[0]->ID ) . er_q_quote_html( er_q_one_quote( $quote[0] ) ) . '</div>' : '';
+}
+
+// A quote post whose quote block holds a list of quotes (core/list): a copy holding one of them, at random, as a
+// paragraph, the way a single quote is written. Any other quote post as it is.
+function er_q_one_quote( $quote ) {
+    $blocks = parse_blocks( $quote->post_content );
+    foreach ( $blocks as &$block ) {
+        if ( 'core/quote' !== $block['blockName'] ) {
+            continue;
+        }
+        foreach ( $block['innerBlocks'] as &$inner ) {
+            if ( 'core/list' !== $inner['blockName'] || ! $inner['innerBlocks'] ) {
+                continue;
+            }
+            $item  = $inner['innerBlocks'][ array_rand( $inner['innerBlocks'] ) ];
+            $html  = '<p>' . preg_replace( '#^\s*<li[^>]*>|</li>\s*$#', '', $item['innerHTML'] ) . '</p>';
+            $inner = array( 'blockName' => 'core/paragraph', 'attrs' => array(), 'innerBlocks' => array(), 'innerHTML' => $html, 'innerContent' => array( $html ) );
+            $one   = clone $quote;
+            $one->post_content = serialize_blocks( $blocks );
+            return $one;
+        }
+    }
+    return $quote;
 }
 add_shortcode( 'quote_random', 'er_mq_shortcode_quote_random' );
 

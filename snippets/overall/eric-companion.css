@@ -549,7 +549,7 @@ body.single-my-quotes .er-entry-footer {margin-block-start: var(--wp--preset--sp
 
 /* This Entry [er_this_entry] (Eric Companion PHP 7g): its parts come from Site Atlas and World Map, which write
    their own lines. Each part: the card of its page (Display Posts), then its text. Sidebar: everything one below the
-   other in the sidebar's card. Below the entry: a card of its own (container er-this-entry), by its own width each
+   other in the sidebar. Below the entry: a card of its own (container er-this-entry), by its own width each
    picture above its text, beside it, and from 900px both parts side by side; hidden from 1440px where the sidebar
    has it. */
 .er-this-entry.is-end {margin-block: var(--wp--preset--spacing--medium) var(--wp--preset--spacing--large); container: er-this-entry / inline-size;} /* below it the gap "large", as above Related and Random */
@@ -561,7 +561,7 @@ body.single-my-quotes .er-entry-footer {margin-block-start: var(--wp--preset--sp
 	.er-this-entry.is-end .er-this-entry-card {margin: 0;}
 }
 @container er-this-entry (min-width: 900px) {.er-this-entry.is-end .er-this-entry-parts {grid-template-columns: repeat(2, minmax(0, 1fr));}} /* both parts side by side */
-.er-this-entry.is-sidebar .er-this-entry-part + .er-this-entry-part {margin-top: 8px;} /* a little more than the card's own gap between the two parts */
+.er-this-entry.is-sidebar .er-this-entry-part + .er-this-entry-part {margin-top: 8px;} /* a little more than the stack's gap between the two parts */
 .er-this-entry-card {margin: 0 0 10px;} /* above its text */
 .er-this-entry-text {display: flex; flex-direction: column; gap: 6px;} /* its lines and the link, 6px apart */
 .er-this-entry-part p {margin: 0; font-size: var(--er-fs-sm); line-height: var(--er-lh-tight); text-align: left;} /* short lines: no justified gaps */
@@ -792,7 +792,7 @@ main > .wp-block-columns { align-items: stretch; }
 
 /* ---- Direct children of the containers carry no margin (gap does the spacing).
    :where() keeps this at specificity 0, so any class can still set a margin. ---- */
-:where(.sidebar-content, .sidebar-content > section, .er-card, .er-row) > * {margin-block: 0;}
+:where(.sidebar-content, .sidebar-content > section, .er-stack, .er-row) > * {margin-block: 0;}
 
 /* ---- Octagon-text mark: the sidebar figure. A different element from the
    site logo. Rotates once on load, pausing on hover. Below it the in-section
@@ -818,16 +818,12 @@ main > .wp-block-columns { align-items: stretch; }
 /* ---- Search bar in the sidebar: extra space above and below it. ---- */
 .sidebar-content .wp-block-search {margin-block: 10px;}
 
-/* ---- Card: rows inside it 12px apart. ---- */
-.er-card {
+/* ---- Stack: a section's rows one below the other, 12px apart (My Blog, My Interests, This Entry). No box: the
+   sidebar's cards (Display Posts) stand on their own, its text under its heading. ---- */
+.er-stack {
 	display: flex;
 	flex-direction: column;
 	gap: 12px;
-	background: var(--er-card-bg); /* the card colours, light + dark: theme tokens; corners its own */
-	border: var(--er-card-border);
-	border-radius: 16px;
-	padding: 16px;
-	box-shadow: 6px 6px 9px rgba(0, 0, 0, 0.12);
 }
 
 /* ---- Row: things side by side, centred, 8px apart (e.g. dropdown + count). ---- */
@@ -838,9 +834,8 @@ main > .wp-block-columns { align-items: stretch; }
 }
 .er-count {white-space: nowrap;}
 
-/* ---- Statistics: hero (Read Time + Words) with single left quote-bracket
-   over a 3-col grid of the remaining 9 metrics. Bracket mirrors .wp-block-quote
-   (3px --color-5 left, --color-3 in dark, radius 10px). ---- */
+/* ---- Statistics: a wide tile (Read Time + Words) over a 3-col grid of the remaining 9 metrics. Each tile has the
+   sidebar's card look: the card tokens (light + dark) and round corners. ---- */
 .post-stats {font-size: var(--er-fs-sm); line-height: var(--er-lh-base);}
 .post-stats .ps-readtime {width: 100%; margin-bottom: 5px;}
 .post-stats .ps-grid {
@@ -849,13 +844,12 @@ main > .wp-block-columns { align-items: stretch; }
     gap: 5px;
 }
 .post-stats .ps-cell {
-    background: var(--color-7);
-    border: 1px solid var(--color-5);
-    border-radius: 6px;
+    background: var(--er-card-bg);
+    border: var(--er-card-border);
+    border-radius: 16px;
     padding: 6px 4px;
     text-align: center;
 }
-body.dark-mode .post-stats .ps-cell {background: transparent; border-color: var(--color-4);}
 .post-stats .ps-num {display: block; font-weight: var(--er-fw-bold); color: var(--color-4); line-height: 1.2;}
 body.dark-mode .post-stats .ps-num {color: var(--color-7);}
 .post-stats .ps-lbl {display: block; font-size: var(--er-fs-sm);} /* colour = body text, light + dark */
