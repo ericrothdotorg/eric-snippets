@@ -714,8 +714,8 @@ add_filter( 'er_this_entry_parts', function ( $parts, $post_id ) {
 	$svg .= '<circle class="er-te-ring" cx="135" cy="56" r="9"/><text x="135" y="122" text-anchor="middle">' . esc_html( $c['topic'] ) . '</text></svg>';
 	$num   = function ( $n ) { return '<span class="er-te-num">' . (int) $n . '</span>'; };
 	$links = ( $c['inside'] || $c['outside'] ) ? sprintf( esc_html( $t['teLinks'] ), $num( count( $c['inside'] ) ), $num( $c['outside'] ), esc_html( $c['topic'] ) ) : esc_html( $t['teNoLinks'] );
-	$parts['galaxy'] = '<div class="er-this-entry-part er-te-galaxy">' . $svg . '<p>' . $links . '</p>'
-		. '<a href="' . esc_url( home_url( ER_SITE_ATLAS_PAGE ) . '#pick=' . $id ) . '">' . esc_html( $t['teJourney'] ) . '</a></div>';
+	$parts['galaxy'] = '<div class="er-this-entry-part er-te-galaxy">' . $svg . '<div class="er-te-galaxy-text"><p>' . $links . '</p>'
+		. '<a href="' . esc_url( home_url( ER_SITE_ATLAS_PAGE ) . '#pick=' . $id ) . '">' . esc_html( $t['teJourney'] ) . '</a></div></div>';
 	$url   = er_site_atlas_constellation_links()[ $c['type'] . '|' . $c['topic'] ] ?? ''; // the constellation's own page, as on Site Journey
 	$topic = $url ? '<a href="' . esc_url( $url ) . '">' . esc_html( $c['topic'] ) . '</a>' : esc_html( $c['topic'] );
 	$parts['journey'] = '<div class="er-this-entry-part er-te-journey" hidden data-members="' . esc_attr( wp_json_encode( $c['members'] ) ) . '">'
@@ -736,8 +736,8 @@ add_action( 'wp_head', function () {
 		. '.er-te-sky circle.is-read {fill: #fff; stroke: #fff;}'
 		. '.er-te-sky .er-te-ring {fill: none; stroke: #e8d9a8; stroke-width: 1.3;}'
 		. '.er-te-sky text {fill: var(--color-5); font-size: 11px; font-family: inherit;}'
-		. '@media (min-width: 600px) {.er-this-entry.is-end .er-te-galaxy {display: grid; grid-template-columns: 180px minmax(0, 1fr); grid-template-rows: auto auto; column-gap: 16px; align-items: center;}}' // below the entry: a small picture, its text beside it (phones: below it)
-		. '@media (min-width: 600px) {.er-this-entry.is-end .er-te-sky {grid-row: span 2; margin: 0;} .er-this-entry.is-end .er-te-galaxy > p {align-self: end;} .er-this-entry.is-end .er-te-galaxy > a {align-self: start;} .er-this-entry.is-end .er-te-sky text {display: none;}}' // the name: too small there, the text beside it names the constellation
+		. '.er-this-entry.is-end .er-te-galaxy {container-type: inline-size; display: flex; flex-wrap: wrap; align-items: center; column-gap: 16px;} .er-this-entry.is-end .er-te-galaxy-text {flex: 1 1 100%;}' // below the entry: the picture above its text ...
+		. '@container (min-width: 360px) {.er-this-entry.is-end .er-te-sky {flex: 0 0 180px; margin: 0;} .er-this-entry.is-end .er-te-galaxy-text {flex: 1 1 0;} .er-this-entry.is-end .er-te-sky text {display: none;}}' // ... small and beside it where the part has room for both (by its own width, not the screen's: the strip shares it); the name: too small there, the text beside it names the constellation
 		. '.er-te-num {color: var(--er-purple); font-weight: var(--er-fw-bold);}' // the link numbers: the site's number purple, as Site Reach's
 		. '.er-te-bar {display: block; height: 6px; margin: 8px 0; border-radius: 3px; background: var(--color-5); overflow: hidden;}'
 		. 'body.dark-mode .er-te-bar {background: var(--color-3);}'
