@@ -79,7 +79,8 @@ body.dark-mode :is(.two-columns-text, .three-columns-text, .four-columns-text):n
 /* ---- Highlighted columns, paragraphs & cards (Advanced → Additional CSS class) ----
    The card look (light + dark) comes from the theme's tokens (style.css, --er-card-*); each only
    sets its own padding. card-highlight is for small boxes holding a value and a note (Site
-   Journey's cards). The card This Entry below an entry (section C, Entry footer) has the same look. */
+   Journey's cards). The card This Entry below an entry (section C, Entry footer) has the same look.
+   No hover colour: boxes to read, not to click (the hover colour marks what reacts to a click). */
 .column-highlight,
 .paragraph-highlight,
 .card-highlight,
@@ -90,9 +91,7 @@ body.dark-mode :is(.two-columns-text, .three-columns-text, .four-columns-text):n
 }
 .column-highlight {padding: 0.5rem 0.25rem;}
 .paragraph-highlight {padding: var(--wp--preset--spacing--large);}
-.card-highlight {padding: 20px 24px; transition: background 0.2s;}
-.paragraph-highlight:hover,
-.card-highlight:hover {background: var(--er-card-bg-hover);}
+.card-highlight {padding: 20px 24px;}
 .card-highlight > * {margin-block: 0;}
 .card-highlight > * + * {margin-top: 0.25rem;}
 
