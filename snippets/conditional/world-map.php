@@ -52,7 +52,6 @@ defined( 'ER_MAP_CACHE_HISTORY' ) || define( 'ER_MAP_CACHE_HISTORY', 120 ); // s
 /* The framing. Map units: Miller projection, 2000 × 1466.4.
    Must match B (Site Reach JS). */
 defined( 'ER_MAP_BOX_REACH' ) || define( 'ER_MAP_BOX_REACH', '0 101.1 2000 1013.1' ); // 84°N – 60°S
-defined( 'ER_MAP_ENTRY_MIN' ) || define( 'ER_MAP_ENTRY_MIN', 3 );     // This Entry: the part reach shows from this many cities on
 defined( 'ER_MAP_REACH_PAGE' ) || define( 'ER_MAP_REACH_PAGE', '/this-site/site-reach/' ); // This Entry links there
 
 // Every text the map and its tables show, grouped by where it shows
@@ -98,8 +97,9 @@ function er_map_texts() {
 		'location1'   => 'location',	// "1 location"
 		'locationN'   => 'locations',	// "3 locations"
 		// The part reach of the card This Entry (module 4)
-		'entryReach'  => 'Read in %1$s cities, %2$s countries, last %3$d days',	// %1$s, %2$s: the numbers (purple)
-		'entryReach1' => 'Read in %1$s cities, 1 country, last %3$d days',
+		'entryReach'  => 'Read in %1$s cities, %2$s countries, last %3$d days',	// %1$s, %2$s: the numbers (purple); also 0 cities, 0 countries
+		'entryReach1' => 'Read in %1$s cities, %2$s country, last %3$d days',
+		'entryReachCity' => 'Read in %1$s city, %2$s country, last %3$d days',	// 1 city
 		'entryLast'   => 'Last read %1$s, in %2$s',	// %1$s: "2 hours ago" (texts above), %2$s: the city
 		'entryTop'    => 'Most read in %s',	// the countries, most read first (from 2 countries on)
 		'entryAnd'    => ' and ',	// "Switzerland, Germany and the United States"
@@ -1171,7 +1171,7 @@ JS;
  *    page, so it shows at once; as current as the cached
  *    page. The last read's time is counted in the browser, and replaced by a
  *    newer one from the answer to the page view's tracking request (event
- *    "er:visitor": last). None below ER_MAP_ENTRY_MIN cities.
+ *    "er:visitor": last). Shown on every entry, 0 cities too.
  * ========================================================================== */
 
 // "2 hours ago", the number in purple (texts secondAgo … daysAgo); the script below counts the same way
@@ -1185,7 +1185,7 @@ function er_map_ago( $s ) {
 function er_map_country_list( $names ) {
 	$t = er_map_texts();
 	foreach ( $names as &$name ) {
-		if ( array_intersect( explode( ' ', $name ), $t['entryThe'] ) ) {
+		if ( 0 !== strpos( $name, 'The ' ) && array_intersect( explode( ' ', $name ), $t['entryThe'] ) ) {
 			$name = 'the ' . $name;
 		}
 	}
@@ -1198,12 +1198,10 @@ add_filter( 'er_this_entry_parts', function ( $parts, $post_id ) {
 		return $parts;
 	}
 	$r = er_trk_page_reach( get_permalink( $post_id ) );
-	if ( $r['cities'] < ER_MAP_ENTRY_MIN ) {
-		return $parts;
-	}
 	$t     = er_map_texts();
 	$num   = function ( $n ) { return '<span class="erm-te-num">' . number_format_i18n( $n ) . '</span>'; };
-	$lines = '<p>' . sprintf( esc_html( 1 === $r['countries'] ? $t['entryReach1'] : $t['entryReach'] ), $num( $r['cities'] ), $num( $r['countries'] ), ER_MAP_DAYS ) . '</p>';
+	$text  = 1 === $r['cities'] ? $t['entryReachCity'] : ( 1 === $r['countries'] ? $t['entryReach1'] : $t['entryReach'] );
+	$lines = '<p>' . sprintf( esc_html( $text ), $num( $r['cities'] ), $num( $r['countries'] ), ER_MAP_DAYS ) . '</p>';
 	if ( ! empty( $r['last'] ) ) {
 		$lines .= '<p class="erm-te-last">' . sprintf( esc_html( $t['entryLast'] ),
 			'<time datetime="' . esc_attr( gmdate( 'c', $r['last']['at'] ) ) . '">' . er_map_ago( time() - $r['last']['at'] ) . '</time>',
