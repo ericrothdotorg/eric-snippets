@@ -1875,18 +1875,17 @@ add_shortcode( 'er_page_random', function () {
 // ---- 7g. [er_this_entry place="sidebar|end" sidebar="yes"]: the card This Entry ----
 // Where the entry stands in the whole: the frame is here, its parts come from other snippets through the filter
 // er_this_entry_parts ( $parts, $post_id ): Site Atlas adds journey (Site Journey), World Map adds reach (Site
-// Reach). Each part is one <div class="er-this-entry-part">: the page's picture (er_this_entry_pic), then its
-// text in <div class="er-this-entry-text">, ending with the link to the page; without parts (those snippets off)
-// no card at all. Layout: Eric Companion CSS (This Entry).
+// Reach). Each part is one <div class="er-this-entry-part">: the page's card (er_this_entry_card), then its text
+// in <div class="er-this-entry-text">; without parts (those snippets off) no card at all. Layout: Eric Companion
+// CSS (This Entry).
 // place="sidebar": in the theme's sidebar part (screens 1440px and wider, posts and interests). place="end" (the
 // default): in Entry End, before the share row; sidebar="yes" in "Entry End - With Sidebar", where it shows only
 // while the sidebar is hidden (below 1440px), so the card never shows twice. Not on German pages (outside Site Journey).
-// A part's picture: the featured image of the page it links to ($path, as home_url() takes it), linked to $href
-// (default: that page). The text link below it is the one for keyboards and screen readers.
-function er_this_entry_pic( $path, $href = '' ) {
+// A part's card: the page it stands for ($path, as home_url() takes it) as a Display Posts card, its featured image
+// and title, as every card on the site.
+function er_this_entry_card( $path ) {
 	$page = get_page_by_path( trim( $path, '/' ) );
-	$img  = $page ? get_the_post_thumbnail( $page, 'medium', array( 'alt' => '', 'loading' => 'lazy', 'sizes' => '(max-width: 599px) 100vw, 300px' ) ) : '';
-	return $img ? '<a class="er-this-entry-pic" href="' . esc_url( $href ?: home_url( $path ) ) . '" tabindex="-1" aria-hidden="true">' . $img . '</a>' : '';
+	return $page ? do_shortcode( '[display-posts post_type="page" id="' . (int) $page->ID . '" image_size="medium" wrapper="div" wrapper_class="display-posts-listing er-this-entry-card"]' ) : '';
 }
 
 add_shortcode( 'er_this_entry', function ( $atts ) {
@@ -1902,8 +1901,8 @@ add_shortcode( 'er_this_entry', function ( $atts ) {
 	if ( 'sidebar' === $a['place'] ) {
 		return '<section class="er-this-entry is-sidebar"><h2 class="widget-title">' . $title . '</h2><div class="er-card er-this-entry-parts">' . implode( '', $parts ) . '</div></section>';
 	}
-	return '<section class="er-this-entry is-end' . ( 'yes' === $a['sidebar'] ? ' is-beside-sidebar' : '' ) . '" aria-label="' . $title . '">'
-		. '<span class="er-this-entry-title">' . $title . '</span><div class="er-this-entry-parts">' . implode( '', $parts ) . '</div></section>';
+	return '<section class="er-this-entry is-end' . ( 'yes' === $a['sidebar'] ? ' is-beside-sidebar' : '' ) . '" aria-labelledby="This-Entry">' // a heading like What's More, Related and Random
+		. '<h3 id="This-Entry" class="wp-block-heading er-this-entry-title">' . $title . '</h3><div class="er-this-entry-parts">' . implode( '', $parts ) . '</div></section>';
 } );
 
 // ======================================

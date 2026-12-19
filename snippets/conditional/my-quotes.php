@@ -26,6 +26,9 @@
 //                              → style.css §9 + animate.js (zoomIn). No code here.
 //   [Q7] Quote marker          ring icon on my-quotes cards and Site Journey quote groups
 //                              → Eric Companion CSS. No code here.
+//   [Q8] Random quote          [quote_random] in the theme's sidebar: a random quote's Display Posts card,
+//                              its quote below as [Q2], sized for the sidebar
+//                              → this snippet (shortcode, styles) + style.css §8
 //
 // The quote content itself is a my-quotes post holding one core/quote block (cite "Eric Roth").
 // [Q2]–[Q5] render that block; [Q1]–[Q4] therefore share the base look in style.css §8.
@@ -160,10 +163,15 @@ function er_mq_shortcode_quote_text( $atts ) {
         $quote = er_q_get_quote_for( $lookup_id );
         if ( $quote ) break;
     }
-    if ( ! $quote ) return '';
+    return $quote ? er_q_quote_html( $quote ) : '';
+}
+add_shortcode( 'quote_text', 'er_mq_shortcode_quote_text' );
+
+// A quote as [Q2] shows it: its quote block, with "See all of Eric's Quotes" at the end of Eric's cite (not on
+// single quote pages). Also [Q8].
+function er_q_quote_html( $quote ) {
     er_q_mark_assets();
     $text = er_q_render_content( $quote );
-    // "See all of Eric's Quotes" link at the end of Eric's cite
     if ( ! is_singular( 'my-quotes' ) ) {
         $text = preg_replace_callback( '/(<cite\b[^>]*>)(.*?)(<\/cite>)/is', function( $m ) {
             if ( strpos( wp_strip_all_tags( $m[2] ), 'Eric Roth' ) === false ) return $m[0];
@@ -172,7 +180,17 @@ function er_mq_shortcode_quote_text( $atts ) {
     }
     return '<div class="my-quote-text-content">' . $text . '</div>';
 }
-add_shortcode( 'quote_text', 'er_mq_shortcode_quote_text' );
+
+// =======================================
+// [Q8] RANDOM QUOTE · SHORTCODE [quote_random]
+// =======================================
+// Output: .my-quote-random > Display Posts card (featured image and title, to the quote's page) + the quote as [Q2].
+// Any of the published quotes, English or German. As random as the cached page: each cached page keeps its quote.
+function er_mq_shortcode_quote_random() {
+    $quote = get_posts( array( 'post_type' => 'my-quotes', 'post_status' => 'publish', 'posts_per_page' => 1, 'orderby' => 'rand', 'no_found_rows' => true ) );
+    return $quote ? '<div class="my-quote-random">' . er_q_dps_slider_card( $quote[0]->ID ) . er_q_quote_html( $quote[0] ) . '</div>' : '';
+}
+add_shortcode( 'quote_random', 'er_mq_shortcode_quote_random' );
 
 // =======================================
 // [Q3] + [Q4] SLIDERS · SHORTCODE [quotes_slider]
@@ -353,6 +371,11 @@ function er_q_output_styles() {
 
 		/* ---- [Q2] As the last block of a column / group: 25px below, as a plain quote there (style.css §8), not the base 70px ---- */
 		:root :where(.is-layout-flow) > .my-quote-text-content:last-child > .wp-block-quote {margin-block-end: 25px;}
+
+		/* ---- [Q8] RANDOM QUOTE in the sidebar: the quote box as wide as the card, flush left, body size, the cite below it ---- */
+		.my-quote-random .wp-block-quote {width: auto; max-width: none; margin: 16px 0 0; padding: 0 14px;}
+		.my-quote-random .wp-block-quote :is(p, ul, li) {text-align: left; font-size: var(--er-fs-body);}
+		.my-quote-random .wp-block-quote cite {position: static; display: block; margin-top: 0.6em; text-align: right;}
 
 		/* ---- [Q5] SINGLE QUOTE PAGE: pullquote text flush left ---- */
 		.my-quote-single-content .wp-block-pullquote blockquote p {margin-left: 0 !important;}

@@ -132,7 +132,6 @@ function er_site_atlas_texts() {
 		'teRead'       => 'You’ve read %2$s of %3$s in %1$s',	// constellation, read (a number), all
 		'teNext'       => 'Next unread:',
 		'teAllRead'    => 'All read ✓',
-		'teJourney'    => 'Site Journey →',
 		'enlarge'      => 'Enlarge galaxy',	// buttons (screen readers and tooltips)
 		'reduce'       => 'Reduce galaxy',
 		'close'        => 'Close enlarged galaxy',
@@ -641,10 +640,10 @@ add_action( 'wp_footer', function () {
 // THIS ENTRY: the part journey of the card (Eric Companion PHP 7g)
 // ======================================
 // On a place's own page. The entry's constellation: its type and its first topic (as its breadcrumbs), for
-// entries without a topic the type's (n). The part: Site Journey's picture (er_this_entry_pic), the entries it
-// links with in and outside the constellation (both directions), how many of the constellation the visitor has
-// read and the next unread one (erSiteAtlasLib.next, as the Almost-there card), and Site Journey, which opens
-// the Galaxy with this entry picked (#pick=), as the picture does. The read marks come from the browser list, so
+// entries without a topic the type's (n). The part: Site Journey's card (er_this_entry_card), which opens the
+// Galaxy with this entry picked (#pick=, as every link to Site Journey on the page), the entries it links with in
+// and outside the constellation (both directions), how many of the constellation the visitor has read and the
+// next unread one (erSiteAtlasLib.next, as the Almost-there card). The read marks come from the browser list, so
 // the script below finishes the reading lines; they stay hidden until then.
 function er_site_atlas_this_entry( $id ) {
 	static $done = array();
@@ -697,16 +696,14 @@ add_filter( 'er_this_entry_parts', function ( $parts, $post_id ) {
 	$links = $in && $out ? sprintf( esc_html( $t['teLinks'] ), $num( $in ), $word( $in ), $name, $num( $out ) )
 		: ( $in ? sprintf( esc_html( $t['teLinksIn'] ), $num( $in ), $word( $in ), $name )
 		: ( $out ? sprintf( esc_html( $t['teLinksOut'] ), $num( $out ), $word( $out ), $name ) : esc_html( $t['teNoLinks'] ) ) );
-	$href  = home_url( ER_SITE_ATLAS_PAGE ) . '#pick=' . $id;
 	$url   = er_site_atlas_constellation_links()[ $c['type'] . '|' . $c['topic'] ] ?? ''; // the constellation's own page, as on Site Journey
 	$topic = $url ? '<a href="' . esc_url( $url ) . '">' . $name . '</a>' : $name;
 	$parts['journey'] = '<div class="er-this-entry-part">'
-		. ( function_exists( 'er_this_entry_pic' ) ? er_this_entry_pic( ER_SITE_ATLAS_PAGE, $href ) : '' )
+		. ( function_exists( 'er_this_entry_card' ) ? er_this_entry_card( ER_SITE_ATLAS_PAGE ) : '' )
 		. '<div class="er-this-entry-text"><p>' . $links . '</p>'
 		. '<div class="er-te-journey" hidden data-members="' . esc_attr( wp_json_encode( $c['members'] ) ) . '">'
 		. '<p>' . sprintf( esc_html( $t['teRead'] ), $topic, '<span class="er-te-num er-te-count">0</span>', $num( count( $c['members'] ) ) ) . '</p>'
-		. '<span class="er-te-bar"><i></i></span><p class="er-te-next"></p></div>'
-		. '<a href="' . esc_url( $href ) . '">' . esc_html( $t['teJourney'] ) . '</a></div></div>';
+		. '<span class="er-te-bar"><i></i></span><p class="er-te-next"></p></div></div></div>';
 	return $parts;
 }, 10, 2 );
 
@@ -1566,7 +1563,7 @@ add_action( 'wp_footer', function () {
 			try { sessionStorage.setItem(MEMORY, JSON.stringify({ type: current, view: view, picked: picked, open: P2.classList.contains('is-open'), y: Math.round(scrollY) })); } catch (e) {}
 		}
 		function recall() {
-			// From an entry's card This Entry (Site Journey →, #pick=id): its galaxy, the entry picked, the panel open,
+			// From an entry's card This Entry (its Site Journey card, #pick=id): its galaxy, the entry picked, the panel open,
 			// the page at the block. The address loses the #pick again.
 			var hp = /^#pick=(\d+)$/.exec(location.hash);
 			if (hp && byId[+hp[1]]) {

@@ -529,7 +529,7 @@ body.dark-mode article > .er-related-posts {border-top: 1px solid var(--color-3)
 body.single-my-quotes .er-entry-footer {margin-block-start: var(--wp--preset--spacing--small);}
 
 /* Share row */
-:is(.er-pf-net-label, .er-this-entry-title) {display: block; margin-bottom: 0.85rem; color: var(--color-4); font-weight: var(--er-fw-bold); font-size: var(--er-fs-md);} /* Share This, This Entry */
+.er-pf-net-label {display: block; margin-bottom: 0.85rem; color: var(--color-4); font-weight: var(--er-fw-bold); font-size: var(--er-fs-md);} /* Share This */
 .er-pf-net-links {display: flex; flex-wrap: wrap; gap: 2.5rem;}
 
 /* Written specifically enough that the icon keeps its own colour instead of the theme's link colour. Colour stays the same on hover and in dark mode, on purpose. */
@@ -548,29 +548,28 @@ body.single-my-quotes .er-entry-footer {margin-block-start: var(--wp--preset--sp
 .er-postnav-title {overflow: hidden; text-overflow: ellipsis; white-space: nowrap;} /* colours + weight from the link rule (style.css §3) */
 
 /* This Entry [er_this_entry] (Eric Companion PHP 7g): its parts come from Site Atlas and World Map, which write
-   their own lines. Each part: the picture of the page it links to, then its text. Sidebar: everything one below the
+   their own lines. Each part: the card of its page (Display Posts), then its text. Sidebar: everything one below the
    other in the sidebar's card. Below the entry: a card of its own (container er-this-entry), by its own width each
    picture above its text, beside it, and from 900px both parts side by side; hidden from 1440px where the sidebar
    has it. */
 .er-this-entry.is-end {margin-block: var(--wp--preset--spacing--medium) var(--wp--preset--spacing--large); container: er-this-entry / inline-size;} /* below it the gap "large", as above Related and Random */
 .is-layout-flow > .er-this-entry.is-end:not(.is-beside-sidebar) {padding-top: var(--wp--preset--spacing--small);} /* pages: inside flow groups "medium" is the paragraph gap (style.css §5), so a little more above */
+.er-this-entry-title {margin: 0 0 var(--wp--preset--spacing--medium);} /* the h3 below the entry: as far from its card as Random's from its slider */
 .er-this-entry.is-end .er-this-entry-parts {display: grid; grid-template-columns: minmax(0, 1fr); align-items: center; gap: 24px 32px; padding: 18px;} /* the card look: section A, Highlighted columns */
 @container er-this-entry (min-width: 520px) {
 	.er-this-entry.is-end .er-this-entry-part {display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); column-gap: 20px; align-items: center;} /* the picture beside its text */
-	.er-this-entry.is-end .er-this-entry-pic {margin: 0;}
+	.er-this-entry.is-end .er-this-entry-card {margin: 0;}
 }
 @container er-this-entry (min-width: 900px) {.er-this-entry.is-end .er-this-entry-parts {grid-template-columns: repeat(2, minmax(0, 1fr));}} /* both parts side by side */
 .er-this-entry.is-sidebar .er-this-entry-part + .er-this-entry-part {margin-top: 8px;} /* a little more than the card's own gap between the two parts */
-.er-this-entry-pic {display: block; margin-bottom: 10px; line-height: 0;}
-.er-this-entry-pic img {display: block; width: 100%; height: auto; aspect-ratio: 5 / 3; object-fit: cover; border-radius: var(--er-radius-sm);}
+.er-this-entry-card {margin: 0 0 10px;} /* above its text */
 .er-this-entry-text {display: flex; flex-direction: column; gap: 6px;} /* its lines and the link, 6px apart */
 .er-this-entry-part p {margin: 0; font-size: var(--er-fs-sm); line-height: var(--er-lh-tight); text-align: left;} /* short lines: no justified gaps */
-.er-this-entry-text > a {align-self: flex-start; font-size: var(--er-fs-sm);}
-.er-this-entry.is-end .er-this-entry-part p, .er-this-entry.is-end .er-this-entry-text > a {font-size: var(--er-fs-body);} /* below the entry there is room for the normal size; the sidebar keeps the small one */
+.er-this-entry.is-end .er-this-entry-part p {font-size: var(--er-fs-body);} /* below the entry there is room for the normal size; the sidebar keeps the small one */
 @media (min-width: 1440px) {.er-this-entry.is-beside-sidebar {display: none;}}
 
 /* Entry footer dark mode */
-body.dark-mode :is(.er-pf-net-label, .er-this-entry-title) {color: var(--color-7);}
+body.dark-mode .er-pf-net-label {color: var(--color-7);}
 body.dark-mode .er-postnav::before {background: var(--color-3);}
 
 /* Entry footer mobile: keep prev/next on ONE line, tighten thumb + gap */

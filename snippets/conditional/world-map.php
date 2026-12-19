@@ -104,7 +104,6 @@ function er_map_texts() {
 		'entryTop'    => 'Most read in %s',	// the countries, most read first (from 2 countries on)
 		'entryAnd'    => ' and ',	// "Switzerland, Germany and the United States"
 		'entryThe'    => array( 'United', 'Republic', 'Islands', 'Kingdom', 'Netherlands', 'Philippines', 'Bahamas', 'Gambia', 'Maldives', 'Seychelles', 'Comoros' ),	// country names that take "the" (a word in them)
-		'entryLink'   => 'Site Reach →',
 	);
 }
 
@@ -1166,10 +1165,10 @@ JS;
 /* ============================================================================
  * 4  THIS ENTRY — the part reach of the card This Entry (Eric Companion PHP 7g)
  *    Where this entry or page was read, the last ER_MAP_DAYS days (Visitor
- *    Tracking: er_trk_page_reach): Site Reach's picture, the number of cities and
+ *    Tracking: er_trk_page_reach): Site Reach's card, the number of cities and
  *    countries in the site's number purple, its last read ("Last read 2 hours
- *    ago, in Lisbon"), the countries it is read most in, and a link to Site
- *    Reach. Written into the page, so it shows at once; as current as the cached
+ *    ago, in Lisbon") and the countries it is read most in. Written into the
+ *    page, so it shows at once; as current as the cached
  *    page. The last read's time is counted in the browser, and replaced by a
  *    newer one from the answer to the page view's tracking request (event
  *    "er:visitor": last). None below ER_MAP_ENTRY_MIN cities.
@@ -1215,8 +1214,8 @@ add_filter( 'er_this_entry_parts', function ( $parts, $post_id ) {
 		$lines .= '<p>' . sprintf( esc_html( $t['entryTop'] ), esc_html( er_map_country_list( $r['top'] ) ) ) . '</p>';
 	}
 	$parts['reach'] = '<div class="er-this-entry-part erm-te">'
-		. ( function_exists( 'er_this_entry_pic' ) ? er_this_entry_pic( ER_MAP_REACH_PAGE ) : '' )
-		. '<div class="er-this-entry-text">' . $lines . '<a href="' . esc_url( home_url( ER_MAP_REACH_PAGE ) ) . '">' . esc_html( $t['entryLink'] ) . '</a></div></div>';
+		. ( function_exists( 'er_this_entry_card' ) ? er_this_entry_card( ER_MAP_REACH_PAGE ) : '' )
+		. '<div class="er-this-entry-text">' . $lines . '</div></div>';
 	return $parts;
 }, 20, 2 );
 
