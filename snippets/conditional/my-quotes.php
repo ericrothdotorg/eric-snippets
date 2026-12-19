@@ -21,7 +21,7 @@
 //   [Q5] Single quote page     /my-quotes/…/ — quote shown as pullquote in .my-quote-single-content,
 //                              linked-content heading on top, pattern 'single-quote-appendix' below
 //                              → this snippet (the_content filter, styles) + style.css §9
-//                              + Eric Companion CSS (post-footer gap) + Eric Companion PHP §10 (template)
+//                              + Eric Companion CSS (entry footer gap) + Eric Companion PHP §10 (template)
 //   [Q6] Pullquote in content  core/pullquote block typed in content (My Quotes page, "About my Quotes")
 //                              → style.css §9 + animate.js (zoomIn). No code here.
 //   [Q7] Quote marker          ring icon on my-quotes cards and Site Journey quote groups

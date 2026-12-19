@@ -33,7 +33,7 @@
      B. COMPONENTS                  details / accordion, pills (tag cloud, core tabs), image effects,
                                     bedps cards, embeds / video, buttons, boxes, social-icon rows,
                                     enlarge (full-window view)
-     C. CONTENT COMPONENTS          grid / cards / related slider / post-footer
+     C. CONTENT COMPONENTS          grid / cards / related slider / entry footer
      D. FOOTER                      navy wrapper, columns, dropdown, animated word
      E. TEMPLATE-PART COMPONENTS    site logo, archive filter tabs, breadcrumbs
      F. SIDEBAR DESIGN              octagon-text mark, widget titles, cards, stats hero, row (dropdown + count),
@@ -79,7 +79,7 @@ body.dark-mode :is(.two-columns-text, .three-columns-text, .four-columns-text):n
 /* ---- Highlighted columns, paragraphs & cards (Advanced → Additional CSS class) ----
    The card look (light + dark) comes from the theme's tokens (style.css, --er-card-*); each only
    sets its own padding. card-highlight is for small boxes holding a value and a note (Site
-   Journey's cards). The card This Entry below an entry (section C, Post footer) has the same look. */
+   Journey's cards). The card This Entry below an entry (section C, Entry footer) has the same look. */
 .column-highlight,
 .paragraph-highlight,
 .card-highlight,
@@ -338,8 +338,8 @@ body.dark-mode .er-timeline {--er-tl-end: var(--color-4);}
 html.er-enlarge-lock {overflow: hidden;}
 
 /* ============================================================
-   C. CONTENT COMPONENTS: grid / cards / related slider / post-footer
-   Emitted by [er_cpt_archive] / [er_related_posts] / [er_post_footer].
+   C. CONTENT COMPONENTS: grid / cards / related slider / entry footer
+   Emitted by [er_cpt_archive] / [er_related_posts] / [er_entry_footer].
    PHP for these is in Eric Companion PHP; this is their (theme-wide) CSS.
    ============================================================ */
 
@@ -515,19 +515,19 @@ body.dark-mode article > .er-related-posts {border-top: 1px solid var(--color-3)
 /* ---- Variables on the private page Site Notes [er_tokens] (snippet Site Notes, 4): a variable's name on one line ---- */
 .er-tokens td:first-child {white-space: nowrap;}
 
-/* ---- Post footer: share row + prev/next (emitted by [er_post_footer], below entries and pages).
+/* ---- Entry footer: share row + prev/next (emitted by [er_entry_footer], in Entry End below entries and pages).
    Isolated to this component; lives here for parity with related (PHP in Eric Companion PHP, CSS here).
    JS opener (data-share) stays in Eric Companion PHP. ---- */
-.er-post-footer {
-	/* No explicit width — fills its container (the post-content column), so it stays
+.er-entry-footer {
+	/* No explicit width — fills its container (the entry's column), so it stays
 	   within the article and never spans the sidebar. Bottom gap is PADDING (not
 	   margin) so it can't collapse inside the column. */
 	margin-block-start: var(--wp--preset--spacing--medium);
 	padding-block-end: 0;
 }
 
-/* [Q5] Single quote page: tighter gap above post-footer */
-body.single-my-quotes .er-post-footer {margin-block-start: var(--wp--preset--spacing--small);}
+/* [Q5] Single quote page: tighter gap above the entry footer */
+body.single-my-quotes .er-entry-footer {margin-block-start: var(--wp--preset--spacing--small);}
 
 /* Share row */
 :is(.er-pf-net-label, .er-this-entry-title) {display: block; margin-bottom: 0.85rem; color: var(--color-4); font-weight: var(--er-fw-bold); font-size: var(--er-fs-md);} /* Share This, This Entry */
@@ -560,11 +560,11 @@ body.single-my-quotes .er-post-footer {margin-block-start: var(--wp--preset--spa
 .er-this-entry.is-end .er-this-entry-part p, .er-this-entry.is-end .er-this-entry-part > a {font-size: var(--er-fs-body);} /* below the entry there is room for the normal size; the sidebar keeps the small one */
 @media (min-width: 1440px) {.er-this-entry.is-beside-sidebar {display: none;}}
 
-/* Post-footer dark mode */
+/* Entry footer dark mode */
 body.dark-mode :is(.er-pf-net-label, .er-this-entry-title) {color: var(--color-7);}
 body.dark-mode .er-postnav::before {background: var(--color-3);}
 
-/* Post-footer mobile: keep prev/next on ONE line, tighten thumb + gap */
+/* Entry footer mobile: keep prev/next on ONE line, tighten thumb + gap */
 @media (max-width: 599px) {
 	.er-postnav {gap: 1rem;}
 	.er-postnav-card {gap: 0.65rem;}

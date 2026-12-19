@@ -278,13 +278,17 @@ add_filter('widget_block_content', 'do_shortcode');
 add_filter('render_block_core/block', 'do_shortcode');          // Synced patterns (wp:block ref)
 add_filter('render_block_core/html', 'do_shortcode');           // Custom HTML blocks (wp:html) in template parts and templates
 
-// Drop wpautop's stray <p> wrapping around block-level shortcode <div>s (both sides)
-add_filter('the_content', function ($content) {
-    $content = preg_replace('#<p>(\s*<div)#', '$1', $content);   // opening: <p> before <div>
-    $content = preg_replace('#(</div>\s*)</p>#', '$1', $content); // closing: </p> after </div>
-    $content = preg_replace('#(</div>\s*)<p>\s*</p>#', '$1', $content); // trailing empty <p></p>
+// Drop the <p> a Shortcode block wraps around its output when that output is a <div> or <section> (both sides; a
+// browser would turn it into empty paragraphs): in content, and in synced patterns that templates place outside
+// it (Entry End, Random), after their shortcodes have run
+function er_unwrap_shortcode_blocks($content) {
+    $content = preg_replace('#<p>(\s*<(?:div|section)\b)#', '$1', $content);              // opening: <p> before the box
+    $content = preg_replace('#(</(?:div|section)>\s*)</p>#', '$1', $content);              // closing: </p> after it
+    $content = preg_replace('#(</(?:div|section)>\s*)<p>\s*</p>#', '$1', $content);       // trailing empty <p></p>
     return $content;
-}, 20);
+}
+add_filter('the_content', 'er_unwrap_shortcode_blocks', 20);
+add_filter('render_block_core/block', 'er_unwrap_shortcode_blocks', 20);
 
 // [reusable id="123"] - Display reusable Content Blocks
 add_shortcode('reusable', 'er_get_reusable_block');

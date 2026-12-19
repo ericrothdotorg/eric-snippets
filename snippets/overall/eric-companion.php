@@ -15,7 +15,8 @@
 //   5. COLLECTION GRIDS        card grids on My Blog, My Interests …, filter pills, more cards on scroll
 //                              [er_cpt_archive]
 //   6. RELATED                 the cards below an entry [er_related_posts]
-//   7. POST FOOTER             This Entry [er_this_entry], share buttons, previous / next [er_post_footer];
+//   7. ENTRY END               the end of every entry and page [er_entry_end]: What's More, This Entry
+//                              [er_this_entry], share buttons and previous / next [er_entry_footer];
 //                              the page tour; Random [er_page_random]
 //   8. HEADER                  header on scroll, icon links in the mobile menu
 //   9. FOOTER SCRIPTS          dark-mode switch, cards fading in, more cards on scroll,
@@ -112,6 +113,8 @@ function er_companion_links() {
 		// The page tour (7e): pages left out, by a part of their address (with the pages below them). Left out
 		// anyway: the front page. The tour = the list on Site Overview and Previous / Next on pages.
 		'tourSkip'       => array( '/berufswelt/', '/dummy/', '/terra-gate/', '/ueber-mich/' ),
+		// Entry End below every entry and page (7): the synced patterns' ids, by template
+		'entryEnd'       => array( 'sidebar' => 123844, 'noSidebar' => 163931 ),
 		// Random at the end of every page (7f): the synced pattern's id, English and German
 		'random'         => array( 'en' => 115505, 'de' => 158478 ),
 		// The private page with my notes (snippet Site Notes) - its slug
@@ -667,8 +670,7 @@ add_action( 'wp_head', function () {
 // ---- 1g. Connections — which entries link to which; used by Related (6) ----
 // A connection is a link you put into an entry yourself, as a text link or a card.
 // Synced blocks don't count, and Site Overview doesn't count, because it lists everything.
-// (Synced blocks keep their content in a post of their own, so an entry's raw content never
-// holds it: the repeated "What's More" with its links is left out by itself.)
+// (Synced blocks keep their content in a post of their own, so an entry's raw content never holds it.)
 // Pages that list everything: 'notConnections' in SETTINGS.
 // Read from the raw content on save, no rendering: the id="…" of each [display-posts] card and
 // the links in the text that point to an entry of this site. Stored per entry (post meta
@@ -1591,27 +1593,41 @@ add_shortcode( 'er_related_posts', function() {
 } );
 
 // ======================================
-// 7. POST FOOTER (entries and pages)
+// 7. ENTRY END (entries and pages)
 // ======================================
-// On the site: below an entry or a published page, the card This Entry (7g), then the share buttons and the links
-// to the previous / next one.
+// On the site: below an entry or a published page, the synced pattern Entry End: What's More (entries), the card
+// This Entry (7g), then the share buttons and the links to the previous / next one (7a).
 // Entries: previous / next within the same topic. Pages: the page tour (7e), in a circle. Nothing on private
 // pages, among them the 404 and search pages (snippet 404 & Search Results shows them through the page template).
 // German pages: German labels, no previous / next (they are outside the tour). Below it on pages: Random (7f).
 
-// [er_post_footer] — share row + prev/next navigation; placed by the theme's templates (single, page).
-// CSS: Eric Companion CSS "Post footer"; the share-link opener JS is in 7d.
-
-// Below which entries and pages the end of the entry shows (This Entry, the share row, previous / next): a published
-// entry or page; not on private pages, nor on the 404 / search pages (404 & Search Results shows them as if
-// published: its flag).
+// Below which entries and pages the end of the entry shows (Entry End): a published entry or page; not on private
+// pages, nor on the 404 / search pages (404 & Search Results shows them as if published: its flag).
 function er_entry_end_shown() {
 	global $post;
 	return $post && is_singular() && 'publish' === get_post_status( get_queried_object_id() ) && empty( $GLOBALS['er_synthetic_page'] );
 }
 
-// ---- 7a. [er_post_footer] — share row + prev/next ----
-add_shortcode( 'er_post_footer', function () {
+// A synced pattern, by its id, where a template places it (Entry End, Random). The pattern is edited in the editor
+// (Patterns); entries and pages hold no copy of it.
+function er_synced_pattern( $id ) {
+	return do_blocks( '<!-- wp:block {"ref":' . (int) $id . '} /-->' );
+}
+
+// [er_entry_end sidebar="yes"]: Entry End, placed by the theme's templates right after the content. sidebar="yes"
+// (single.html: posts, My Interests) gets the pattern "Entry End - With Sidebar", every other template "Entry End -
+// No Sidebar" (SETTINGS 'entryEnd').
+add_shortcode( 'er_entry_end', function ( $atts ) {
+	if ( ! er_entry_end_shown() ) {
+		return '';
+	}
+	$a = shortcode_atts( array( 'sidebar' => '' ), $atts );
+	return er_synced_pattern( er_companion_links()['entryEnd'][ 'yes' === $a['sidebar'] ? 'sidebar' : 'noSidebar' ] );
+} );
+
+// ---- 7a. [er_entry_footer]: share row + previous / next, in both Entry End patterns below This Entry ----
+// CSS: Eric Companion CSS "Entry footer"; the share-link opener JS is in 7d.
+add_shortcode( 'er_entry_footer', function () {
 
 	global $post;
 	if ( ! er_entry_end_shown() ) {
@@ -1629,7 +1645,7 @@ add_shortcode( 'er_post_footer', function () {
 		$networks[ $label ] = array( strtr( $net[0], array( '{url}' => $u, '{title}' => $t ) ), $net[1] );
 	}
 
-	$icons = er_post_footer_icons();
+	$icons = er_entry_footer_icons();
 
 	// Prev / Next: pages along the page tour (none for a page outside it), entries within their topic
 	$tx   = er_companion_texts();
@@ -1645,9 +1661,8 @@ add_shortcode( 'er_post_footer', function () {
 	}
 
 	ob_start();
-	echo er_post_footer_js(); // Prints share-opener JS once per Page (CSS is in style.css)
 	?>
-	<div class="er-post-footer">
+	<div class="er-entry-footer">
 
 		<div class="er-pf-net">
 			<span class="er-pf-net-label"><?php echo esc_html( $de ? $tx['shareThisDe'] : $tx['shareThis'] ); ?></span>
@@ -1678,7 +1693,7 @@ add_shortcode( 'er_post_footer', function () {
 				<?php if ( $prev ) :
 					$prev_url = get_permalink( $prev ); ?>
 					<div class="er-postnav-card">
-						<?php echo er_post_footer_thumb( $prev, $prev_url ); ?>
+						<?php echo er_entry_footer_thumb( $prev, $prev_url ); ?>
 						<span class="er-postnav-text">
 							<span class="er-postnav-tag"><?php echo esc_html( $page ? $tx['prevPage'] : $tx['prevPost'] ); ?></span>
 							<a class="er-postnav-title" href="<?php echo esc_url( $prev_url ); ?>"><?php echo esc_html( get_the_title( $prev ) ); ?></a>
@@ -1695,7 +1710,7 @@ add_shortcode( 'er_post_footer', function () {
 							<span class="er-postnav-tag"><?php echo esc_html( $page ? $tx['nextPage'] : $tx['nextPost'] ); ?></span>
 							<a class="er-postnav-title" href="<?php echo esc_url( $next_url ); ?>"><?php echo esc_html( get_the_title( $next ) ); ?></a>
 						</span>
-						<?php echo er_post_footer_thumb( $next, $next_url ); ?>
+						<?php echo er_entry_footer_thumb( $next, $next_url ); ?>
 					</div>
 				<?php endif; ?>
 			</div>
@@ -1703,13 +1718,14 @@ add_shortcode( 'er_post_footer', function () {
 		</nav>
 		<?php endif; ?>
 
+		<?php echo er_entry_footer_js(); // share-opener JS, once per page; inside the box, so the output is one <div> ?>
 	</div>
 	<?php
 	return ob_get_clean();
 } );
 
 // ---- 7b. Helper: round neighbour thumbnail (empty if no featured image) ----
-function er_post_footer_thumb( $p, $url ) {
+function er_entry_footer_thumb( $p, $url ) {
 	if ( ! has_post_thumbnail( $p ) ) {
 		return '';
 	}
@@ -1719,7 +1735,7 @@ function er_post_footer_thumb( $p, $url ) {
 }
 
 // ---- 7c. Helper: inline-SVG icon library (Simple Icons CC0 paths) ----
-function er_post_footer_icons() {
+function er_entry_footer_icons() {
 
 	$wrap = function ( $path ) {
 		return '<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true" focusable="false"><path d="' . $path . '"/></svg>';
@@ -1738,7 +1754,7 @@ function er_post_footer_icons() {
 }
 
 // ---- 7d. Helper: share-link opener JS (printed once via static guard) ----
-function er_post_footer_js() {
+function er_entry_footer_js() {
 
 	static $printed = false;
 	if ( $printed ) {
@@ -1750,8 +1766,8 @@ function er_post_footer_js() {
 	?>
 	<script id="er-companion-share-js">
 	( function () {
-		if ( window.erPostFooterShareBound ) { return; }
-		window.erPostFooterShareBound = true;
+		if ( window.erEntryFooterShareBound ) { return; }
+		window.erEntryFooterShareBound = true;
 		document.addEventListener( 'click', function ( e ) {
 			var link = e.target.closest( '.er-pf-net-link' );
 			if ( ! link ) { return; }
@@ -1846,24 +1862,23 @@ function er_page_tour_filter( $pages ) {
 }
 
 // ---- 7f. [er_page_random]: Random at the end of every page ----
-// Placed by the theme's page template below Share This and Previous / Next, so on pages the order is the one of
-// entries (share, previous / next, then Related there, Random here). The synced pattern "Random" (SETTINGS
-// 'random'), the German one on German pages; on the 404 and search pages the English one. Edit the pattern itself
-// in the editor (Patterns); pages hold no copy of it. Set off like Related: a line (Eric Companion CSS,
+// Placed by the theme's page template below Entry End, so on pages the order is the one of entries (Entry End,
+// then Related there, Random here). The synced pattern "Random" (SETTINGS 'random'), the German one on German
+// pages; on the 404 and search pages the English one. Set off like Related: a line (Eric Companion CSS,
 // .er-page-random) and the gap "large" (the page template's group).
 add_shortcode( 'er_page_random', function () {
 	$ids = er_companion_links()['random'];
 	$id  = empty( $GLOBALS['er_synthetic_page'] ) && er_is_german( get_queried_object_id() ) ? $ids['de'] : $ids['en'];
-	return '<div class="er-page-random">' . do_blocks( '<!-- wp:block {"ref":' . (int) $id . '} /-->' ) . '</div>';
+	return '<div class="er-page-random">' . er_synced_pattern( $id ) . '</div>';
 } );
 
 // ---- 7g. [er_this_entry place="sidebar|end" sidebar="yes"]: the card This Entry ----
 // Where the entry stands in the whole: the frame is here, its parts come from other snippets through the filter
 // er_this_entry_parts ( $parts, $post_id ): Site Atlas adds galaxy and journey, World Map adds reach. Each
 // part is one <div class="er-this-entry-part">; without parts (those snippets off) no card at all.
-// place="sidebar": in the theme's sidebar part (screens 1440px and wider, posts and interests). place="end": below
-// the entry, before Share This; sidebar="yes" in a template with a sidebar, where it shows only while the sidebar
-// is hidden (below 1440px), so the card never shows twice. Not on German pages (outside Site Journey).
+// place="sidebar": in the theme's sidebar part (screens 1440px and wider, posts and interests). place="end" (the
+// default): in Entry End, before the share row; sidebar="yes" in "Entry End - With Sidebar", where it shows only
+// while the sidebar is hidden (below 1440px), so the card never shows twice. Not on German pages (outside Site Journey).
 add_shortcode( 'er_this_entry', function ( $atts ) {
 	$a = shortcode_atts( array( 'place' => 'end', 'sidebar' => '' ), $atts );
 	if ( ! er_entry_end_shown() || er_is_german( get_queried_object_id() ) ) {
@@ -1877,7 +1892,7 @@ add_shortcode( 'er_this_entry', function ( $atts ) {
 	if ( 'sidebar' === $a['place'] ) {
 		return '<section class="er-this-entry is-sidebar"><h2 class="widget-title">' . $title . '</h2><div class="er-card er-this-entry-parts">' . implode( '', $parts ) . '</div></section>';
 	}
-	return '<section class="er-this-entry is-end' . ( $a['sidebar'] ? ' is-beside-sidebar' : '' ) . '" aria-label="' . $title . '">'
+	return '<section class="er-this-entry is-end' . ( 'yes' === $a['sidebar'] ? ' is-beside-sidebar' : '' ) . '" aria-label="' . $title . '">'
 		. '<span class="er-this-entry-title">' . $title . '</span><div class="er-this-entry-parts">' . implode( '', $parts ) . '</div></section>';
 } );
 
