@@ -550,14 +550,17 @@ body.single-my-quotes .er-entry-footer {margin-block-start: var(--wp--preset--sp
 
 /* This Entry [er_this_entry] (Eric Companion PHP 7g): its parts come from Site Atlas and World Map, which style
    their own insides. Sidebar: the parts one below the other in the sidebar's card. Below the entry: a card of
-   its own, the parts side by side (one below the other on phones); hidden from 1440px where the sidebar has it. */
+   its own (container er-this-entry), by its own width the parts side by side, two by two, or one below the other;
+   hidden from 1440px where the sidebar has it. */
 .er-this-entry.is-end {margin-block: var(--wp--preset--spacing--medium) var(--wp--preset--spacing--large);} /* below it the gap "large", as above Related and Random */
 .is-layout-flow > .er-this-entry.is-end:not(.is-beside-sidebar) {padding-top: var(--wp--preset--spacing--small);} /* pages: inside flow groups "medium" is the paragraph gap (style.css §5), so a little more above */
-.er-this-entry.is-end .er-this-entry-parts {display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); align-items: center; gap: 24px 32px; padding: 18px;} /* a low strip: the parts side by side, centred to each other; the card look: section A, Highlighted columns */
-.er-this-entry.is-sidebar .er-this-entry-part + .er-this-entry-part {padding-top: 14px; border-top: var(--er-card-border);} /* the space above the line is the card's own gap (12px): with the text's line height, above and below look the same */
+.er-this-entry.is-end {container: er-this-entry / inline-size;}
+.er-this-entry.is-end .er-this-entry-parts {display: grid; grid-template-columns: minmax(0, 1fr); align-items: center; gap: 24px 32px; padding: 18px;} /* a low strip: the parts side by side, centred to each other; the card look: section A, Highlighted columns */
+@container er-this-entry (min-width: 360px) {.er-this-entry.is-end .er-this-entry-parts {grid-template-columns: repeat(2, minmax(0, 1fr));}}
+@container er-this-entry (min-width: 640px) {.er-this-entry.is-end .er-this-entry-parts {grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr);}} /* one row, as many equal columns as parts */
 .er-this-entry-part p {margin: 0; font-size: var(--er-fs-sm); line-height: var(--er-lh-tight); text-align: left;} /* short lines: no justified gaps */
-.er-this-entry-part a:not(p a) {display: inline-block; margin-top: 4px; font-size: var(--er-fs-sm);}
-.er-this-entry.is-end .er-this-entry-part p, .er-this-entry.is-end .er-this-entry-part a:not(p a) {font-size: var(--er-fs-body);} /* below the entry there is room for the normal size; the sidebar keeps the small one */
+.er-this-entry-part > a {display: inline-block; margin-top: 4px; font-size: var(--er-fs-sm);}
+.er-this-entry.is-end .er-this-entry-part p, .er-this-entry.is-end .er-this-entry-part > a {font-size: var(--er-fs-body);} /* below the entry there is room for the normal size; the sidebar keeps the small one */
 @media (min-width: 1440px) {.er-this-entry.is-beside-sidebar {display: none;}}
 
 /* Entry footer dark mode */
