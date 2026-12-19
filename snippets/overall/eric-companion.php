@@ -1899,7 +1899,7 @@ add_shortcode( 'er_this_entry', function ( $atts ) {
 	}
 	$title = esc_html( er_companion_texts()['thisEntry'] );
 	if ( 'sidebar' === $a['place'] ) {
-		return '<section class="er-this-entry is-sidebar"><h2 class="widget-title">' . $title . '</h2><div class="er-card er-this-entry-parts">' . implode( '', $parts ) . '</div></section>';
+		return '<section class="er-this-entry is-sidebar"><h2 class="widget-title">' . $title . '</h2><div class="er-stack er-this-entry-parts">' . implode( '', $parts ) . '</div></section>';
 	}
 	return '<section class="er-this-entry is-end' . ( 'yes' === $a['sidebar'] ? ' is-beside-sidebar' : '' ) . '" aria-labelledby="This-Entry">' // a heading like What's More, Related and Random
 		. '<h3 id="This-Entry" class="wp-block-heading er-this-entry-title">' . $title . '</h3><div class="er-this-entry-parts">' . implode( '', $parts ) . '</div></section>';
