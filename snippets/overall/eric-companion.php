@@ -1874,11 +1874,21 @@ add_shortcode( 'er_page_random', function () {
 
 // ---- 7g. [er_this_entry place="sidebar|end" sidebar="yes"]: the card This Entry ----
 // Where the entry stands in the whole: the frame is here, its parts come from other snippets through the filter
-// er_this_entry_parts ( $parts, $post_id ): Site Atlas adds galaxy and journey, World Map adds reach. Each
-// part is one <div class="er-this-entry-part">; without parts (those snippets off) no card at all.
+// er_this_entry_parts ( $parts, $post_id ): Site Atlas adds journey (Site Journey), World Map adds reach (Site
+// Reach). Each part is one <div class="er-this-entry-part">: the page's picture (er_this_entry_pic), then its
+// text in <div class="er-this-entry-text">, ending with the link to the page; without parts (those snippets off)
+// no card at all. Layout: Eric Companion CSS (This Entry).
 // place="sidebar": in the theme's sidebar part (screens 1440px and wider, posts and interests). place="end" (the
 // default): in Entry End, before the share row; sidebar="yes" in "Entry End - With Sidebar", where it shows only
 // while the sidebar is hidden (below 1440px), so the card never shows twice. Not on German pages (outside Site Journey).
+// A part's picture: the featured image of the page it links to ($path, as home_url() takes it), linked to $href
+// (default: that page). The text link below it is the one for keyboards and screen readers.
+function er_this_entry_pic( $path, $href = '' ) {
+	$page = get_page_by_path( trim( $path, '/' ) );
+	$img  = $page ? get_the_post_thumbnail( $page, 'medium', array( 'alt' => '', 'loading' => 'lazy', 'sizes' => '(max-width: 599px) 100vw, 300px' ) ) : '';
+	return $img ? '<a class="er-this-entry-pic" href="' . esc_url( $href ?: home_url( $path ) ) . '" tabindex="-1" aria-hidden="true">' . $img . '</a>' : '';
+}
+
 add_shortcode( 'er_this_entry', function ( $atts ) {
 	$a = shortcode_atts( array( 'place' => 'end', 'sidebar' => '' ), $atts );
 	if ( ! er_entry_end_shown() || er_is_german( get_queried_object_id() ) ) {

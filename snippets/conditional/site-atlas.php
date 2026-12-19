@@ -122,10 +122,14 @@ function er_site_atlas_texts() {
 		'ixNumbers'    => '%1$d Links Here, %2$d Links Out',	// the Index: screen readers, after each entry's numbers
 		'topicRead'    => '%1$d of %2$d read',	// the Index: after a topic's name
 		'showTopic'    => 'Show entries of %s',	// phones, the Index: a topic's + (screen readers)
-		// The card This Entry below an entry and in the sidebar (Eric Companion PHP 7g): its parts galaxy and journey
-		'teLinks'      => 'Links: %1$s in %3$s, %2$s elsewhere',	// %3$s: the constellation
+		// The card This Entry below an entry and in the sidebar (Eric Companion PHP 7g): its part journey
+		'teLinks'      => 'Linked with %1$s %2$s in %3$s and %4$s elsewhere',	// links inside the constellation, entry / entries, the constellation, links outside
+		'teLinksIn'    => 'Linked with %1$s %2$s in %3$s',	// only inside
+		'teLinksOut'   => 'Linked with %1$s %2$s, none in %3$s',	// only outside (%1$s: those)
+		'teEntry'      => 'entry',
+		'teEntries'    => 'entries',
 		'teNoLinks'    => 'No links yet',
-		'teRead'       => '%1$s · %2$s of %3$s read',	// constellation, read (a number), all
+		'teRead'       => 'You’ve read %2$s of %3$s in %1$s',	// constellation, read (a number), all
 		'teNext'       => 'Next unread:',
 		'teAllRead'    => 'All read ✓',
 		'teJourney'    => 'Site Journey →',
@@ -634,15 +638,14 @@ add_action( 'wp_footer', function () {
 }, 20 );
 
 // ======================================
-// THIS ENTRY: the parts galaxy and journey of the card (Eric Companion PHP 7g)
+// THIS ENTRY: the part journey of the card (Eric Companion PHP 7g)
 // ======================================
 // On a place's own page. The entry's constellation: its type and its first topic (as its breadcrumbs), for
-// entries without a topic the type's (n). galaxy: a small picture of the constellation, the entry in the middle,
-// ringed, pale lines to the entries there it links with (both directions); a simple pattern, not the
-// Galaxy's shape. Under it the links in and outside the constellation, and Site Journey, which opens the
-// Galaxy with this entry picked (#pick=). journey: how many of the constellation the visitor has read and
-// the next unread one (erSiteAtlasLib.next, as the Almost-there card). The read marks come from the browser
-// list, so both are finished by the script below; journey stays hidden until then.
+// entries without a topic the type's (n). The part: Site Journey's picture (er_this_entry_pic), the entries it
+// links with in and outside the constellation (both directions), how many of the constellation the visitor has
+// read and the next unread one (erSiteAtlasLib.next, as the Almost-there card), and Site Journey, which opens
+// the Galaxy with this entry picked (#pick=), as the picture does. The read marks come from the browser list, so
+// the script below finishes the reading lines; they stay hidden until then.
 function er_site_atlas_this_entry( $id ) {
 	static $done = array();
 	if ( isset( $done[ $id ] ) ) {
@@ -684,44 +687,26 @@ add_filter( 'er_this_entry_parts', function ( $parts, $post_id ) {
 	if ( ! $c ) {
 		return $parts;
 	}
-	$GLOBALS['er_site_atlas_card'] = $id; // the script below finishes the parts
-	$t = er_site_atlas_texts();
-	// The picture: 270 × 112 for the stars, the name below. The entry in the middle, the others on a spiral
-	// around it (golden angle), spread over the whole picture (115 to the sides, 44 up and down).
-	$svg = '<svg class="er-te-sky" viewBox="0 0 270 128" role="img" aria-label="' . esc_attr( $c['topic'] ) . '">';
-	$raw = array();
-	$k   = 0;
-	foreach ( $c['members'] as $m ) {
-		if ( $m[0] !== $id ) {
-			$a             = $k * 2.39996 + 0.6;
-			$r             = 1 + sqrt( $k );
-			$raw[ $m[0] ]  = array( cos( $a ) * $r, sin( $a ) * $r );
-			$k++;
-		}
-	}
-	$wx = max( 1e-6, max( array_map( function ( $p ) { return abs( $p[0] ); }, $raw ?: array( array( 1, 1 ) ) ) ) );
-	$wy = max( 1e-6, max( array_map( function ( $p ) { return abs( $p[1] ); }, $raw ?: array( array( 1, 1 ) ) ) ) );
-	$at = array( $id => array( 135, 56 ) );
-	foreach ( $raw as $o => $p ) {
-		$at[ $o ] = array( round( 135 + $p[0] / $wx * 115, 1 ), round( 56 + $p[1] / $wy * 44, 1 ) );
-	}
-	foreach ( $c['inside'] as $o ) {
-		$svg .= '<line x1="135" y1="56" x2="' . $at[ $o ][0] . '" y2="' . $at[ $o ][1] . '"/>';
-	}
-	foreach ( $c['members'] as $m ) {
-		$svg .= '<circle data-id="' . (int) $m[0] . '" cx="' . $at[ $m[0] ][0] . '" cy="' . $at[ $m[0] ][1] . '" r="' . ( $m[0] === $id ? 4.6 : 3 ) . '"><title>' . esc_html( $m[1] ) . '</title></circle>';
-	}
-	$svg .= '<circle class="er-te-ring" cx="135" cy="56" r="9"/><text x="135" y="122" text-anchor="middle">' . esc_html( $c['topic'] ) . '</text></svg>';
+	$GLOBALS['er_site_atlas_card'] = $id; // the script below finishes the reading lines
+	$t     = er_site_atlas_texts();
 	$num   = function ( $n ) { return '<span class="er-te-num">' . (int) $n . '</span>'; };
-	$links = ( $c['inside'] || $c['outside'] ) ? sprintf( esc_html( $t['teLinks'] ), $num( count( $c['inside'] ) ), $num( $c['outside'] ), esc_html( $c['topic'] ) ) : esc_html( $t['teNoLinks'] );
-	$parts['picture'] = '<div class="er-this-entry-part er-te-picture">' . $svg . '</div>';
-	$parts['galaxy']  = '<div class="er-this-entry-part er-te-galaxy"><p>' . $links . '</p>'
-		. '<a href="' . esc_url( home_url( ER_SITE_ATLAS_PAGE ) . '#pick=' . $id ) . '">' . esc_html( $t['teJourney'] ) . '</a></div>';
+	$word  = function ( $n ) use ( $t ) { return esc_html( 1 === $n ? $t['teEntry'] : $t['teEntries'] ); };
+	$in    = count( $c['inside'] );
+	$out   = $c['outside'];
+	$name  = esc_html( $c['topic'] );
+	$links = $in && $out ? sprintf( esc_html( $t['teLinks'] ), $num( $in ), $word( $in ), $name, $num( $out ) )
+		: ( $in ? sprintf( esc_html( $t['teLinksIn'] ), $num( $in ), $word( $in ), $name )
+		: ( $out ? sprintf( esc_html( $t['teLinksOut'] ), $num( $out ), $word( $out ), $name ) : esc_html( $t['teNoLinks'] ) ) );
+	$href  = home_url( ER_SITE_ATLAS_PAGE ) . '#pick=' . $id;
 	$url   = er_site_atlas_constellation_links()[ $c['type'] . '|' . $c['topic'] ] ?? ''; // the constellation's own page, as on Site Journey
-	$topic = $url ? '<a href="' . esc_url( $url ) . '">' . esc_html( $c['topic'] ) . '</a>' : esc_html( $c['topic'] );
-	$parts['journey'] = '<div class="er-this-entry-part er-te-journey" hidden data-members="' . esc_attr( wp_json_encode( $c['members'] ) ) . '">'
+	$topic = $url ? '<a href="' . esc_url( $url ) . '">' . $name . '</a>' : $name;
+	$parts['journey'] = '<div class="er-this-entry-part">'
+		. ( function_exists( 'er_this_entry_pic' ) ? er_this_entry_pic( ER_SITE_ATLAS_PAGE, $href ) : '' )
+		. '<div class="er-this-entry-text"><p>' . $links . '</p>'
+		. '<div class="er-te-journey" hidden data-members="' . esc_attr( wp_json_encode( $c['members'] ) ) . '">'
 		. '<p>' . sprintf( esc_html( $t['teRead'] ), $topic, '<span class="er-te-num er-te-count">0</span>', $num( count( $c['members'] ) ) ) . '</p>'
-		. '<span class="er-te-bar"><i></i></span><p class="er-te-next"></p></div>';
+		. '<span class="er-te-bar"><i></i></span><p class="er-te-next"></p></div>'
+		. '<a href="' . esc_url( $href ) . '">' . esc_html( $t['teJourney'] ) . '</a></div></div>';
 	return $parts;
 }, 10, 2 );
 
@@ -731,13 +716,6 @@ add_action( 'wp_head', function () {
 		return;
 	}
 	echo '<style id="er-site-atlas-this-entry-css">'
-		. '.er-te-sky {display: block; width: 100%; height: auto; border-radius: 8px; background: var(--color-6);}' // the Galaxy's dark sky, both colour modes; as wide as its part
-		. '.er-te-sky line {stroke: #e8d9a8; stroke-opacity: 0.6; stroke-width: 1;}' // the picked entry's lines, as in the Galaxy
-		. '.er-te-sky circle {fill: var(--color-6); stroke: #8b7fe8; stroke-width: 1.2;}'
-		. '.er-te-sky circle.is-read {fill: #fff; stroke: #fff;}'
-		. '.er-te-sky .er-te-ring {fill: none; stroke: #e8d9a8; stroke-width: 1.3;}'
-		. '.er-te-sky text {fill: var(--color-5); font-size: 11px; font-family: inherit;}'
-		. '@container er-this-entry (min-width: 360px) {.er-te-sky text {display: none;}}' // below the entry, wherever its text stands beside it (Eric Companion CSS: columns): the name is too small there and the text names the constellation
 		. '.er-te-num {color: var(--er-purple); font-weight: var(--er-fw-bold);}' // the link numbers: the site's number purple, as Site Reach's
 		. '.er-te-bar {display: block; height: 6px; margin: 8px 0; border-radius: 3px; background: var(--color-5); overflow: hidden;}'
 		. 'body.dark-mode .er-te-bar {background: var(--color-3);}'
@@ -745,7 +723,7 @@ add_action( 'wp_head', function () {
 		. '</style>' . "\n";
 }, 20 );
 
-// The read marks and the journey part, after the place has added itself to the list (wp_footer 20)
+// The reading lines of the part journey, after the place has added itself to the list (wp_footer 20)
 add_action( 'wp_footer', function () {
 	if ( empty( $GLOBALS['er_site_atlas_card'] ) ) {
 		return;
@@ -757,7 +735,6 @@ add_action( 'wp_footer', function () {
 		var seen = erSiteAtlasLib.load(<?php echo wp_json_encode( er_site_atlas_list_name() ); ?>), self = <?php echo (int) $GLOBALS['er_site_atlas_card']; ?>;
 		var T = <?php echo wp_json_encode( array( 'next' => $t['teNext'], 'all' => $t['teAllRead'] ) ); ?>;
 		function read(id) { return seen.indexOf(id) >= 0; }
-		document.querySelectorAll('.er-te-sky circle[data-id]').forEach(function (c) { c.classList.toggle('is-read', read(+c.getAttribute('data-id'))); });
 		document.querySelectorAll('.er-te-journey').forEach(function (j) {
 			var m = JSON.parse(j.getAttribute('data-members')), ids = m.map(function (x) { return x[0]; });
 			var n = ids.filter(read).length, next = erSiteAtlasLib.next(ids, self, read), p = j.querySelector('.er-te-next');
