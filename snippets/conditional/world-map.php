@@ -1185,7 +1185,9 @@ function er_map_ago( $s ) {
 function er_map_country_list( $names ) {
 	$t = er_map_texts();
 	foreach ( $names as &$name ) {
-		if ( 0 !== strpos( $name, 'The ' ) && array_intersect( explode( ' ', $name ), $t['entryThe'] ) ) {
+		if ( 0 === strpos( $name, 'The ' ) ) { // the lookup's own "The Netherlands"
+			$name = 'the ' . substr( $name, 4 );
+		} elseif ( array_intersect( explode( ' ', $name ), $t['entryThe'] ) ) {
 			$name = 'the ' . $name;
 		}
 	}
