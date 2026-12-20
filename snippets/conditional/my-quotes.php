@@ -11,13 +11,12 @@
 //                              → style.css §8 (+ §5 lists). No code here.
 //   [Q2] Eric's quote, inline  [quote_text] or [quote_text id="…"] in a post / page / interest / trait
 //                              → this snippet (shortcode incl. "See all" link, styles) + style.css §8
-//   [Q3] Slider, horizontal    [quotes_slider layout="horizontal" category="…"] — About Me, Professional,
-//                              Personal, Publications (+ German twins)
-//                              → this snippet (shortcode, styles, font-fit script) + style.css §8
+//   [Q3] Slider                [quotes_slider layout="horizontal" category="…"] — About Me, Professional,
+//                              Personal, Publications (+ German twins);
+//                              [quotes_slider_context layout="horizontal"] — synced pattern
+//                              'single-quote-appendix' (My Quotes page, single quote pages)
+//                              → this snippet (shortcodes, styles, font-fit script) + style.css §8
 //                              + Eric Slider profile 'slideshow-quotes' (eric-slider-init)
-//   [Q4] Slider, vertical      [quotes_slider layout="vertical" category="…"] — My Quotes page and the
-//                              synced pattern 'single-quote-appendix'
-//                              → this snippet (shortcode, styles) + style.css §8 + Eric Slider profile
 //   [Q5] Single quote page     /my-quotes/…/ — quote shown as pullquote in .my-quote-single-content,
 //                              linked-content heading on top, pattern 'single-quote-appendix' below
 //                              → this snippet (the_content filter, styles) + style.css §9
@@ -31,14 +30,14 @@
 //                              → this snippet (shortcode, styles) + style.css §8
 //
 // The quote content itself is a my-quotes post holding one core/quote block (cite "Eric Roth").
-// [Q2]–[Q5] render that block; [Q1]–[Q4] therefore share the base look in style.css §8.
-// [Q2]–[Q4] run it through wptexturize() like the_content does: curly quotes, – before the name.
+// [Q2]–[Q5] render that block; [Q1]–[Q3] therefore share the base look in style.css §8.
+// [Q2]–[Q3] run it through wptexturize() like the_content does: curly quotes, – before the name.
 
 // =======================================
 // SHARED [Q2]–[Q5] · META BOX: LINKED CONTENT
 // =======================================
 // The page / post / interest / trait a quote belongs to. Read by [Q2] (lookup),
-// [Q3]/[Q4] (image card beside the quote) and [Q5] (heading link).
+// [Q3] (image card beside the quote) and [Q5] (heading link).
 
 function er_q_add_metabox() {
     add_meta_box(
@@ -217,25 +216,28 @@ function er_q_one_quote( $quote ) {
 add_shortcode( 'quote_random', 'er_mq_shortcode_quote_random' );
 
 // =======================================
-// [Q3] + [Q4] SLIDERS · SHORTCODE [quotes_slider]
+// [Q3] SLIDER · SHORTCODES [quotes_slider] AND [quotes_slider_context]
 // =======================================
-// layout="horizontal" → [Q3], layout="vertical" → [Q4]; no layout → no output.
-// Output: .slideshow-quotes > .my-quote-slide > .my-quote-slide-inner.layout-{horizontal|vertical}
+// Both: layout="horizontal" (the only layout; without it, no output), the same output (er_q_slider_html).
+// [quotes_slider category="…"]: the groups named ("personal", "about-me, personal"); no category → all quotes.
+// [quotes_slider_context]: the groups from the page it is on (er_q_slider_context) — for the synced pattern
+// 'single-quote-appendix', on the My Quotes page and on every single quote page.
+// Output: .slideshow-quotes > .my-quote-slide > .my-quote-slide-inner.layout-horizontal
 //         > .my-quote-slide-dps (image card of the linked content) + .my-quote-slide-content (the quote)
 // Slider behaviour: Eric Slider profile 'slideshow-quotes'.
-// Styles: STYLES → [Q3]+[Q4] shared, [Q3], [Q4]. Script: SCRIPTS → [Q3] (font-fit, only where a [Q3] slider rendered).
+// Styles: STYLES → [Q3]. Script: SCRIPTS → [Q3] (font-fit, only where a [Q3] slider rendered).
 
-// Returns all published Quotes, newest first. Optionally filtered by Category Slug
-// Used by the [quotes_slider] Shortcode. No pagination — fine unless Quote Count grows large
+// Returns all published Quotes, newest first. Optionally filtered by Category Slug, without the ids in $exclude
+// Used by both slider shortcodes. No pagination — fine unless Quote Count grows large
 // German quotes are never in a slider (Eric Companion PHP 1d)
-function er_q_get_quotes_for_slider( $category = '' ) {
+function er_q_get_quotes_for_slider( $category = '', $exclude = array() ) {
     $args = array(
         'post_type'      => 'my-quotes',
         'post_status'    => 'publish',
         'posts_per_page' => -1,
         'orderby'        => 'date',
         'order'          => 'DESC',
-        'post__not_in'   => function_exists( 'er_uncounted_ids' ) ? er_uncounted_ids() : array(),
+        'post__not_in'   => array_merge( function_exists( 'er_uncounted_ids' ) ? er_uncounted_ids() : array(), $exclude ),
     );
     if ( $category ) {
         // Split comma-separated Slugs into an Array
@@ -261,19 +263,47 @@ function er_q_dps_slider_card( $post_id ) {
     ) );
 }
 
+// The groups [quotes_slider_context] shows, and the quote it leaves out, from the page it is on:
+// a quote list filtered by group (My Quotes ?groups=about-me, er_list_term() in Eric Companion PHP 1a) → that group;
+// a single quote → its own groups, without itself (shown above the slider); anywhere else → all quotes.
+// A filter by another taxonomy (e.g. topics on My Interests) is no quote group: all quotes.
+function er_q_slider_context() {
+    $term = function_exists( 'er_list_term' ) ? er_list_term() : null;
+    if ( $term && 'groups' === $term->taxonomy ) {
+        return array( $term->slug, array() );
+    }
+    if ( is_singular( 'my-quotes' ) ) {
+        $slugs = wp_get_post_terms( get_queried_object_id(), 'groups', array( 'fields' => 'slugs' ) );
+        return array( is_wp_error( $slugs ) ? '' : implode( ',', $slugs ), array( get_queried_object_id() ) );
+    }
+    return array( '', array() );
+}
+
 function er_mq_shortcode_quotes_slider( $atts ) {
     $atts = shortcode_atts( array(
     'category' => '',
     'layout'   => '',
 	), $atts, 'quotes_slider' );
-	$layout = in_array( $atts['layout'], array( 'horizontal', 'vertical' ), true )
-		? $atts['layout']
-		: '';
-	if ( ! $layout ) return '';
-    $quotes = er_q_get_quotes_for_slider( $atts['category'] );
+	if ( 'horizontal' !== $atts['layout'] ) return '';
+    return er_q_slider_html( er_q_get_quotes_for_slider( $atts['category'] ) );
+}
+add_shortcode( 'quotes_slider', 'er_mq_shortcode_quotes_slider' );
+
+function er_mq_shortcode_quotes_slider_context( $atts ) {
+    $atts = shortcode_atts( array(
+    'layout' => '',
+	), $atts, 'quotes_slider_context' );
+	if ( 'horizontal' !== $atts['layout'] ) return '';
+	list( $category, $exclude ) = er_q_slider_context();
+    return er_q_slider_html( er_q_get_quotes_for_slider( $category, $exclude ) );
+}
+add_shortcode( 'quotes_slider_context', 'er_mq_shortcode_quotes_slider_context' );
+
+// The slider of both shortcodes: one slide per quote, its linked content's image card beside the quote
+function er_q_slider_html( $quotes ) {
     if ( empty( $quotes ) ) return '';
     er_q_mark_assets();
-    if ( $layout === 'horizontal' ) $GLOBALS['q_fit_needed'] = true; // [Q3] font-fit script
+    $GLOBALS['q_fit_needed'] = true; // [Q3] font-fit script
     ob_start(); ?>
     <div class="slideshow-quotes">
         <?php foreach ( $quotes as $quote_post ) :
@@ -283,7 +313,7 @@ function er_mq_shortcode_quotes_slider( $atts ) {
             if ( ! $text && ! $dps_card ) continue;
         ?>
             <div class="my-quote-slide">
-                <div class="my-quote-slide-inner layout-<?php echo esc_attr( $layout ); ?>">
+                <div class="my-quote-slide-inner layout-horizontal">
                     <?php if ( $dps_card ) : ?>
                         <div class="my-quote-slide-dps"><?php echo wp_kses_post( $dps_card ); ?></div>
                     <?php endif; ?>
@@ -296,14 +326,13 @@ function er_mq_shortcode_quotes_slider( $atts ) {
     </div>
     <?php return ob_get_clean();
 }
-add_shortcode( 'quotes_slider', 'er_mq_shortcode_quotes_slider' );
 
 // =======================================
 // [Q5] SINGLE QUOTE PAGE · /my-quotes/…/
 // =======================================
 // Rewrites the quote's core/quote into a core/pullquote (look: style.css §9), puts the
 // linked content as <h3> on top and appends the synced pattern 'single-quote-appendix'
-// (which holds [Q4] sliders). Wrapper: .my-quote-single-content. Styles: STYLES → [Q5].
+// (which holds the [Q3] slider [quotes_slider_context]). Wrapper: .my-quote-single-content. Styles: STYLES → [Q5].
 
 // Appends the quotes slider markup to the content of a single my-quotes post
 function er_q_append_slider_on_single_quote( $content ) {
@@ -359,7 +388,7 @@ function er_q_output_styles() {
 	if ( ! er_q_should_load_assets() ) return;
     ?>
 	<style id="er-quotes-css">
-		/* ---- [Q3]+[Q4] SLIDERS, shared: card, image column, quote size ---- */
+		/* ---- [Q3] SLIDER: card, image column, quote size ---- */
 		.my-quote-slide-dps .display-posts-listing {margin: 0;}
 		.my-quote-slide-dps .display-posts-listing img {display: block; width: 100%; height: auto;}
 		.my-quote-slide-content {padding: 1.5em; box-sizing: border-box; background: var(--er-card-bg); border: var(--er-card-border); border-radius: var(--er-card-radius); display: flex; flex-direction: column; justify-content: center;} /* the card look, light + dark: theme tokens (style.css) */
@@ -382,14 +411,6 @@ function er_q_output_styles() {
 			.my-quote-slide-inner.layout-horizontal .my-quote-slide-content .wp-block-quote cite {position: static; display: block; text-align: right; margin-top: 0.8em; margin-right: 30px;}
 		}
 
-		/* ---- [Q4] SLIDER VERTICAL: image on top, quote below, always stacked; body size ---- */
-		.my-quote-slide-inner.layout-vertical {display: flex; flex-direction: column; gap: 1.5em;}
-		.my-quote-slide-inner.layout-vertical .my-quote-slide-content .wp-block-quote p,
-		.my-quote-slide-inner.layout-vertical .my-quote-slide-content .wp-block-quote ul,
-		.my-quote-slide-inner.layout-vertical .my-quote-slide-content .wp-block-quote li {font-size: var(--er-fs-body);}
-		.my-quote-slide-inner.layout-vertical .my-quote-slide-content .wp-block-quote {margin-bottom: 1.5em !important; position: relative;}
-		.my-quote-slide-inner.layout-vertical .my-quote-slide-content .wp-block-quote cite {position: absolute; top: calc(100% - 0.5em); bottom: auto; right: 30px;}
-
 		/* ---- [Q2] ERIC'S QUOTE, INLINE: "See all of Eric's Quotes" link in the cite (text size = style.css §8) ---- */
 		.my-quote-text-content .wp-block-quote cite .q-see-all-link {display: inline-block; margin-left: 0.4rem; font-size: var(--er-fs-sm); font-style: italic; font-weight: var(--er-fw-normal); white-space: nowrap; vertical-align: middle;}
 
@@ -411,7 +432,7 @@ add_action( 'wp_head', 'er_q_output_styles' );
 // =======================================
 // SCRIPTS [Q3]
 // =======================================
-// Only where a horizontal [quotes_slider] rendered (mark set in er_mq_shortcode_quotes_slider)
+// Only where a quote slider rendered (mark set in er_q_slider_html)
 
 function er_q_output_scripts() {
 	if ( empty( $GLOBALS['q_fit_needed'] ) ) return;
