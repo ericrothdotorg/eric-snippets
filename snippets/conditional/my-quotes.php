@@ -217,18 +217,18 @@ add_shortcode( 'quote_random', 'er_mq_shortcode_quote_random' );
 // =======================================
 // [Q3] SLIDER · SHORTCODES [quotes_slider] AND [quotes_slider_context]
 // =======================================
-// Both: the same output (er_q_slider_html): image card left, quote right, stacked on phones.
+// Both: the same output (er_q_slider_html): image card left, quote right, stacked on phones. At most 12 quotes,
+// picked at random, newest first (er_q_get_quotes_for_slider); as random as the cached page.
 // [quotes_slider groups="…"]: the groups named ("personal", "about-me, personal"); no groups → all quotes.
 // [quotes_slider_context]: the groups from the page it is on (er_q_slider_context) — for the synced pattern
-// 'single-quote-appendix', on the My Quotes page and on every single quote page. At most 12 of them, picked at
-// random, newest first; as random as the cached page.
+// 'single-quote-appendix', on the My Quotes page and on every single quote page.
 // Output: .slideshow-quotes > .my-quote-slide > .my-quote-slide-inner
 //         > .my-quote-slide-dps (image card of the linked content) + .my-quote-slide-content (the quote)
 // Slider behaviour: Eric Slider profile 'slideshow-quotes'.
 // Styles: STYLES → [Q3]. Script: SCRIPTS → [Q3] (font-fit, only where a [Q3] slider rendered).
 
-// Returns all published Quotes, newest first. Optionally of some groups (comma-separated slugs), without the ids in $exclude
-// Used by both slider shortcodes. No pagination — fine unless Quote Count grows large
+// Returns published Quotes, newest first: all of them, or 12 picked at random if there are more. Optionally of some
+// groups (comma-separated slugs), without the ids in $exclude. Used by both slider shortcodes
 // German quotes are never in a slider (Eric Companion PHP 1d)
 function er_q_get_quotes_for_slider( $groups = '', $exclude = array() ) {
     $args = array(
@@ -249,7 +249,12 @@ function er_q_get_quotes_for_slider( $groups = '', $exclude = array() ) {
             'operator' => 'IN',
         ) );
     }
-    return get_posts( $args );
+    $quotes = get_posts( $args );
+    if ( count( $quotes ) > 12 ) {
+        // array_rand() keeps the keys in order, so the picked quotes stay newest first
+        $quotes = array_intersect_key( $quotes, array_flip( array_rand( $quotes, 12 ) ) );
+    }
+    return $quotes;
 }
 
 // Builds a DPS for a given post ID. Auto-detects Post Type
@@ -289,12 +294,7 @@ add_shortcode( 'quotes_slider', 'er_mq_shortcode_quotes_slider' );
 
 function er_mq_shortcode_quotes_slider_context() {
 	list( $groups, $exclude ) = er_q_slider_context();
-    $quotes = er_q_get_quotes_for_slider( $groups, $exclude );
-    if ( count( $quotes ) > 12 ) {
-        // array_rand() keeps the keys in order, so the picked quotes stay newest first
-        $quotes = array_intersect_key( $quotes, array_flip( array_rand( $quotes, 12 ) ) );
-    }
-    return er_q_slider_html( $quotes );
+    return er_q_slider_html( er_q_get_quotes_for_slider( $groups, $exclude ) );
 }
 add_shortcode( 'quotes_slider_context', 'er_mq_shortcode_quotes_slider_context' );
 
