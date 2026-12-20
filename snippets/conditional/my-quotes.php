@@ -220,7 +220,8 @@ add_shortcode( 'quote_random', 'er_mq_shortcode_quote_random' );
 // Both: the same output (er_q_slider_html): image card left, quote right, stacked on phones.
 // [quotes_slider groups="…"]: the groups named ("personal", "about-me, personal"); no groups → all quotes.
 // [quotes_slider_context]: the groups from the page it is on (er_q_slider_context) — for the synced pattern
-// 'single-quote-appendix', on the My Quotes page and on every single quote page.
+// 'single-quote-appendix', on the My Quotes page and on every single quote page. At most 12 of them, picked at
+// random, newest first; as random as the cached page.
 // Output: .slideshow-quotes > .my-quote-slide > .my-quote-slide-inner
 //         > .my-quote-slide-dps (image card of the linked content) + .my-quote-slide-content (the quote)
 // Slider behaviour: Eric Slider profile 'slideshow-quotes'.
@@ -288,7 +289,12 @@ add_shortcode( 'quotes_slider', 'er_mq_shortcode_quotes_slider' );
 
 function er_mq_shortcode_quotes_slider_context() {
 	list( $groups, $exclude ) = er_q_slider_context();
-    return er_q_slider_html( er_q_get_quotes_for_slider( $groups, $exclude ) );
+    $quotes = er_q_get_quotes_for_slider( $groups, $exclude );
+    if ( count( $quotes ) > 12 ) {
+        // array_rand() keeps the keys in order, so the picked quotes stay newest first
+        $quotes = array_intersect_key( $quotes, array_flip( array_rand( $quotes, 12 ) ) );
+    }
+    return er_q_slider_html( $quotes );
 }
 add_shortcode( 'quotes_slider_context', 'er_mq_shortcode_quotes_slider_context' );
 
