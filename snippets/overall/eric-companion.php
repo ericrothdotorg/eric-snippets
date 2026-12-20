@@ -449,10 +449,11 @@ function er_reading_time( $post_id = null, $echo = false ) {
 	}
 }
 
-// ---- 1d. German content — the site-wide counting rule ----
+// ---- 1d. German and protected content — the site-wide counting rule ----
 // German = ticked "German" in the editor (panel "Language", taxonomy er_language,
 // registered in CPTs & Taxonomies). German pages and quotes are translations for
-// German-speaking clients, not more content, so they are a section of their own:
+// German-speaking clients, not more content, so they are a section of their own.
+// Published entries with a password are treated the same (private ones never count anyway):
 //   - never counted: counters, filter pills, tag clouds, Site Atlas (Site Journey)
 //   - never in an automatic list: listings, random sliders, /surprise/, Related,
 //     quote sliders, the Page List block, Display Posts (except where a shortcode
@@ -461,15 +462,15 @@ function er_reading_time( $post_id = null, $echo = false ) {
 // A German page names its English version (meta box below); the pairs drive the
 // flags and redirect (Ninja Services) and lang / hreflang in the head (1e).
 // Callers use these functions behind function_exists:
-//   er_uncounted_ids()       ids of all published German items
+//   er_uncounted_ids()       ids of all published German and password-protected items
 //   er_is_german( $id )      one item
 //   er_counted_total( $type ) published items of a type that count
 //   er_lang_counterpart( $id ) the other language's page id, or 0
 
-// Everything above in one cached lookup; cleared whenever content, a tick or a pair changes.
-function er_german() {
+// Everything above in one cached lookup; cleared whenever content, a tick, a password or a pair changes.
+function er_uncounted() {
 	static $building = false;
-	$g = get_transient( 'er_german' );
+	$g = get_transient( 'er_uncounted' );
 	if ( is_array( $g ) ) {
 		return $g;
 	}
@@ -478,38 +479,44 @@ function er_german() {
 		return $g; // a filter below called back while the lookup runs
 	}
 	$building = true;
-	$posts = get_posts( array(
+	$base = array(
 		'post_type'      => array_keys( er_taxonomy_map() ),
 		'post_status'    => 'publish',
 		'posts_per_page' => -1,
 		'no_found_rows'  => true,
-		'tax_query'      => array( array( 'taxonomy' => 'er_language', 'field' => 'slug', 'terms' => 'german' ) ),
-	) );
-	foreach ( $posts as $p ) {
+	);
+	$german    = get_posts( $base + array( 'tax_query' => array( array( 'taxonomy' => 'er_language', 'field' => 'slug', 'terms' => 'german' ) ) ) );
+	$protected = get_posts( $base + array( 'has_password' => true ) );
+	foreach ( array_merge( $german, $protected ) as $p ) {
+		if ( in_array( (int) $p->ID, $g['ids'], true ) ) {
+			continue; // German and protected: counted out once
+		}
 		$g['ids'][] = (int) $p->ID;
 		$g['types'][ $p->post_type ] = ( $g['types'][ $p->post_type ] ?? 0 ) + 1;
+	}
+	foreach ( $german as $p ) {
 		$en = (int) get_post_meta( $p->ID, 'er_en_version', true );
 		if ( 'page' === $p->post_type && $en && 'publish' === get_post_status( $en ) ) {
 			$g['pairs'][ $p->ID ] = $en; // German id => English id
 		}
 	}
 	if ( $g['ids'] ) {
-		// How many German items each topic holds, so shown counts can leave them out
+		// How many uncounted items each topic holds, so shown counts can leave them out
 		$taxonomies = array_values( array_diff( get_object_taxonomies( array_keys( er_taxonomy_map() ) ), array( 'er_language' ) ) );
 		foreach ( wp_get_object_terms( $g['ids'], $taxonomies, array( 'fields' => 'all_with_object_id' ) ) as $t ) {
 			$g['terms'][ $t->term_id ] = ( $g['terms'][ $t->term_id ] ?? 0 ) + 1;
 		}
 	}
-	set_transient( 'er_german', $g, DAY_IN_SECONDS );
+	set_transient( 'er_uncounted', $g, DAY_IN_SECONDS );
 	$building = false;
 	return $g;
 }
-function er_german_flush() { delete_transient( 'er_german' ); }
-add_action( 'save_post', 'er_german_flush', 20 ); // after the meta box below has saved
-add_action( 'deleted_post', 'er_german_flush' );
-add_action( 'set_object_terms', 'er_german_flush' );
+function er_uncounted_flush() { delete_transient( 'er_uncounted' ); }
+add_action( 'save_post', 'er_uncounted_flush', 20 ); // after the meta box below has saved
+add_action( 'deleted_post', 'er_uncounted_flush' );
+add_action( 'set_object_terms', 'er_uncounted_flush' );
 
-function er_uncounted_ids() { return er_german()['ids']; }
+function er_uncounted_ids() { return er_uncounted()['ids']; }
 
 function er_is_german( $post_id ) {
 	return has_term( 'german', 'er_language', $post_id );
@@ -517,11 +524,11 @@ function er_is_german( $post_id ) {
 
 function er_counted_total( $type ) {
 	$counts = wp_count_posts( $type );
-	return max( 0, (int) ( $counts->publish ?? 0 ) - ( er_german()['types'][ $type ] ?? 0 ) );
+	return max( 0, (int) ( $counts->publish ?? 0 ) - ( er_uncounted()['types'][ $type ] ?? 0 ) );
 }
 
 function er_lang_counterpart( $post_id ) {
-	$pairs = er_german()['pairs'];
+	$pairs = er_uncounted()['pairs'];
 	if ( isset( $pairs[ $post_id ] ) ) {
 		return $pairs[ $post_id ];
 	}
@@ -529,14 +536,14 @@ function er_lang_counterpart( $post_id ) {
 	return false === $en ? 0 : (int) $en;
 }
 
-// Shown topic counts leave German items out, and a topic that only holds German items
+// Shown topic counts leave uncounted items out, and a topic that only holds such items
 // disappears where empty topics are hidden: [merged_tag_cloud], filter pills,
 // [display-taxonomies]. Stored counts stay WordPress's own; admin and the editor see those.
 add_filter( 'get_terms', function ( $terms, $taxonomies, $args ) {
 	if ( ( is_admin() && ! wp_doing_ajax() ) || wp_is_serving_rest_request() || ! is_array( $terms ) ) {
 		return $terms;
 	}
-	$minus = er_german()['terms'];
+	$minus = er_uncounted()['terms'];
 	if ( ! $minus ) {
 		return $terms;
 	}
@@ -554,13 +561,13 @@ add_filter( 'get_terms', function ( $terms, $taxonomies, $args ) {
 	return $dropped ? array_values( $terms ) : $terms;
 }, 10, 3 );
 
-// Page lists WordPress builds itself (the Page List block on Site Overview) leave German pages out too
+// Page lists WordPress builds itself (the Page List block on Site Overview) leave uncounted pages out too
 add_filter( 'get_pages', function ( $pages ) {
 	if ( ( is_admin() && ! wp_doing_ajax() ) || wp_is_serving_rest_request() || ! $pages ) {
 		return $pages;
 	}
-	$german = er_uncounted_ids();
-	return $german ? array_values( array_filter( $pages, fn( $p ) => ! in_array( (int) $p->ID, $german, true ) ) ) : $pages;
+	$skip = er_uncounted_ids();
+	return $skip ? array_values( array_filter( $pages, fn( $p ) => ! in_array( (int) $p->ID, $skip, true ) ) ) : $pages;
 } );
 
 // Meta box "English version" on pages: only filled in on German pages
