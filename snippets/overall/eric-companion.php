@@ -13,7 +13,7 @@
 //   3. HEAD                    no white flash in dark mode; each topic's hero picture
 //   4. HERO                    the big banner at the top of pages [er_hero]
 //   5. COLLECTION GRIDS        card grids on My Blog, My Interests …, filter pills, more cards on scroll
-//                              [er_cpt_archive]
+//                              [er_cpt_archive]; content shown only unfiltered (class er-unfiltered-only)
 //   6. RELATED                 the cards below an entry [er_related_posts]
 //   7. ENTRY END               the end of every entry and page [er_entry_end]: What's More, This Entry
 //                              [er_this_entry], share buttons and previous / next [er_entry_footer];
@@ -1139,7 +1139,8 @@ add_shortcode( 'er_hero', 'er_hero_shortcode' );
 // 5. COLLECTION GRIDS (CPT archive + filter)
 // ======================================
 // On the site: the card grids on My Blog, My Interests, My Quotes …, the filter pills above them
-// and more cards loading while scrolling down.
+// and more cards loading while scrolling down. Content meant for the whole collection only (My Quotes' three
+// sliders) stays away once a filter pill is chosen (5d).
 
 // [er_cpt_archive] renders the filtered grid with infinite scroll.
 // er_render_card() is shared with the AJAX load-more handler.
@@ -1479,6 +1480,17 @@ function er_load_more_handler() {
 
 	wp_send_json_success( [ 'html' => $html, 'has_more' => $has_more ] );
 }
+
+// ---- 5d. Content only for the unfiltered list: the class er-unfiltered-only ----
+// A block with the Additional CSS class er-unfiltered-only (editor: Advanced) is not sent on a filtered list
+// (er_list_term(), 1a), so nothing of it loads; unfiltered and everywhere else it shows as usual. In use: the Group
+// in the synced pattern "Single Quote Appendix" (My Quotes' About Me / Personal / Professional sliders).
+add_filter( 'render_block', function ( $block_content, $block ) {
+	if ( false !== strpos( ' ' . ( $block['attrs']['className'] ?? '' ) . ' ', ' er-unfiltered-only ' ) && er_list_term() ) {
+		return '';
+	}
+	return $block_content;
+}, 10, 2 );
 
 // ======================================
 // 6. RELATED
