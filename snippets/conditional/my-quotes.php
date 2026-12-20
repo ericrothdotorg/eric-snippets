@@ -11,9 +11,8 @@
 //                              → style.css §8 (+ §5 lists). No code here.
 //   [Q2] Eric's quote, inline  [quote_text] or [quote_text id="…"] in a post / page / interest / trait
 //                              → this snippet (shortcode incl. "See all" link, styles) + style.css §8
-//   [Q3] Slider                [quotes_slider layout="horizontal" category="…"] — About Me, Professional,
-//                              Personal, Publications (+ German twins);
-//                              [quotes_slider_context layout="horizontal"] — synced pattern
+//   [Q3] Slider                [quotes_slider groups="…"] — About Me, Professional, Personal, Publications
+//                              (+ German twins); [quotes_slider_context] — synced pattern
 //                              'single-quote-appendix' (My Quotes page, single quote pages)
 //                              → this snippet (shortcodes, styles, font-fit script) + style.css §8
 //                              + Eric Slider profile 'slideshow-quotes' (eric-slider-init)
@@ -218,19 +217,19 @@ add_shortcode( 'quote_random', 'er_mq_shortcode_quote_random' );
 // =======================================
 // [Q3] SLIDER · SHORTCODES [quotes_slider] AND [quotes_slider_context]
 // =======================================
-// Both: layout="horizontal" (the only layout; without it, no output), the same output (er_q_slider_html).
-// [quotes_slider category="…"]: the groups named ("personal", "about-me, personal"); no category → all quotes.
+// Both: the same output (er_q_slider_html): image card left, quote right, stacked on phones.
+// [quotes_slider groups="…"]: the groups named ("personal", "about-me, personal"); no groups → all quotes.
 // [quotes_slider_context]: the groups from the page it is on (er_q_slider_context) — for the synced pattern
 // 'single-quote-appendix', on the My Quotes page and on every single quote page.
-// Output: .slideshow-quotes > .my-quote-slide > .my-quote-slide-inner.layout-horizontal
+// Output: .slideshow-quotes > .my-quote-slide > .my-quote-slide-inner
 //         > .my-quote-slide-dps (image card of the linked content) + .my-quote-slide-content (the quote)
 // Slider behaviour: Eric Slider profile 'slideshow-quotes'.
 // Styles: STYLES → [Q3]. Script: SCRIPTS → [Q3] (font-fit, only where a [Q3] slider rendered).
 
-// Returns all published Quotes, newest first. Optionally filtered by Category Slug, without the ids in $exclude
+// Returns all published Quotes, newest first. Optionally of some groups (comma-separated slugs), without the ids in $exclude
 // Used by both slider shortcodes. No pagination — fine unless Quote Count grows large
 // German quotes are never in a slider (Eric Companion PHP 1d)
-function er_q_get_quotes_for_slider( $category = '', $exclude = array() ) {
+function er_q_get_quotes_for_slider( $groups = '', $exclude = array() ) {
     $args = array(
         'post_type'      => 'my-quotes',
         'post_status'    => 'publish',
@@ -239,9 +238,9 @@ function er_q_get_quotes_for_slider( $category = '', $exclude = array() ) {
         'order'          => 'DESC',
         'post__not_in'   => array_merge( function_exists( 'er_uncounted_ids' ) ? er_uncounted_ids() : array(), $exclude ),
     );
-    if ( $category ) {
+    if ( $groups ) {
         // Split comma-separated Slugs into an Array
-        $terms = array_filter( array_map( 'sanitize_title', explode( ',', $category ) ) );
+        $terms = array_filter( array_map( 'sanitize_title', explode( ',', $groups ) ) );
         $args['tax_query'] = array( array(
             'taxonomy' => 'groups',
             'field'    => 'slug',
@@ -281,21 +280,15 @@ function er_q_slider_context() {
 
 function er_mq_shortcode_quotes_slider( $atts ) {
     $atts = shortcode_atts( array(
-    'category' => '',
-    'layout'   => '',
+    'groups' => '',
 	), $atts, 'quotes_slider' );
-	if ( 'horizontal' !== $atts['layout'] ) return '';
-    return er_q_slider_html( er_q_get_quotes_for_slider( $atts['category'] ) );
+    return er_q_slider_html( er_q_get_quotes_for_slider( $atts['groups'] ) );
 }
 add_shortcode( 'quotes_slider', 'er_mq_shortcode_quotes_slider' );
 
-function er_mq_shortcode_quotes_slider_context( $atts ) {
-    $atts = shortcode_atts( array(
-    'layout' => '',
-	), $atts, 'quotes_slider_context' );
-	if ( 'horizontal' !== $atts['layout'] ) return '';
-	list( $category, $exclude ) = er_q_slider_context();
-    return er_q_slider_html( er_q_get_quotes_for_slider( $category, $exclude ) );
+function er_mq_shortcode_quotes_slider_context() {
+	list( $groups, $exclude ) = er_q_slider_context();
+    return er_q_slider_html( er_q_get_quotes_for_slider( $groups, $exclude ) );
 }
 add_shortcode( 'quotes_slider_context', 'er_mq_shortcode_quotes_slider_context' );
 
@@ -313,7 +306,7 @@ function er_q_slider_html( $quotes ) {
             if ( ! $text && ! $dps_card ) continue;
         ?>
             <div class="my-quote-slide">
-                <div class="my-quote-slide-inner layout-horizontal">
+                <div class="my-quote-slide-inner">
                     <?php if ( $dps_card ) : ?>
                         <div class="my-quote-slide-dps"><?php echo wp_kses_post( $dps_card ); ?></div>
                     <?php endif; ?>
@@ -397,18 +390,18 @@ function er_q_output_styles() {
 		.my-quote-slide-content .wp-block-quote ul,
 		.my-quote-slide-content .wp-block-quote li {font-size: var(--er-fs-md);}
 
-		/* ---- [Q3] SLIDER HORIZONTAL: image left (33%), quote right (66%); stacked below 769px ---- */
-		.my-quote-slide-inner.layout-horizontal {display: flex; flex-direction: row; align-items: stretch; gap: 1.5em;}
+		/* ---- [Q3] SLIDER: image left (33%), quote right (66%); stacked below 782px ---- */
+		.my-quote-slide-inner {display: flex; flex-direction: row; align-items: stretch; gap: 1.5em;}
 		@media (min-width: 782px) {
-			.my-quote-slide-inner.layout-horizontal .my-quote-slide-dps {flex: 0 0 33.33%; max-width: 33.33%;}
-			.my-quote-slide-inner.layout-horizontal .my-quote-slide-content {flex: 0 0 calc(66.66% - 1.5em); max-width: calc(66.66% - 1.5em);}
+			.my-quote-slide-inner .my-quote-slide-dps {flex: 0 0 33.33%; max-width: 33.33%;}
+			.my-quote-slide-inner .my-quote-slide-content {flex: 0 0 calc(66.66% - 1.5em); max-width: calc(66.66% - 1.5em);}
 		}
 		@media (max-width: 781px) {
-			.my-quote-slide-inner.layout-horizontal {flex-direction: column;}
-			.my-quote-slide-inner.layout-horizontal .my-quote-slide-dps,
-			.my-quote-slide-inner.layout-horizontal .my-quote-slide-content {flex: 0 0 100%; max-width: 100%;}
-			.my-quote-slide-inner.layout-horizontal .my-quote-slide-content .wp-block-quote {margin-bottom: 0; padding-bottom: 0;}
-			.my-quote-slide-inner.layout-horizontal .my-quote-slide-content .wp-block-quote cite {position: static; display: block; text-align: right; margin-top: 0.8em; margin-right: 30px;}
+			.my-quote-slide-inner {flex-direction: column;}
+			.my-quote-slide-inner .my-quote-slide-dps,
+			.my-quote-slide-inner .my-quote-slide-content {flex: 0 0 100%; max-width: 100%;}
+			.my-quote-slide-inner .my-quote-slide-content .wp-block-quote {margin-bottom: 0; padding-bottom: 0;}
+			.my-quote-slide-inner .my-quote-slide-content .wp-block-quote cite {position: static; display: block; text-align: right; margin-top: 0.8em; margin-right: 30px;}
 		}
 
 		/* ---- [Q2] ERIC'S QUOTE, INLINE: "See all of Eric's Quotes" link in the cite (text size = style.css §8) ---- */
@@ -441,14 +434,14 @@ function er_q_output_scripts() {
 	( function() {
 		'use strict';
 
-		// ---- [Q3] SLIDER HORIZONTAL: shrink long quotes to fit the card ----
-		var DESKTOP_MIN = 782; // Below this, horizontal cards stack and CSS handles sizing
+		// ---- [Q3] SLIDER: shrink long quotes to fit the card ----
+		var DESKTOP_MIN = 782; // Below this, the cards stack and CSS handles sizing
 		var FLOOR_PX    = 14;   // Smallest quote font before shrinking stops (~0.75rem)
 		var STEP_PX     = 0.5;
-		// Horizontal slider cards have a fixed height (driven by the image column). Shrink a long quote's font until it fits, leaving room for the cite.
-		function horizontalQuotes() {
+		// Slider cards have a fixed height (driven by the image column). Shrink a long quote's font until it fits, leaving room for the cite.
+		function sliderQuotes() {
 			return document.querySelectorAll(
-				'.slideshow-quotes .layout-horizontal .my-quote-slide-content .wp-block-quote'
+				'.slideshow-quotes .my-quote-slide-content .wp-block-quote'
 			);
 		}
 		function fitQuote( quote ) {
@@ -472,7 +465,7 @@ function er_q_output_scripts() {
 			}
 		}
 		function fitAll() {
-			var quotes = horizontalQuotes();
+			var quotes = sliderQuotes();
 			if ( window.innerWidth < DESKTOP_MIN ) {
 				// Stacked layout: hand sizing back to CSS
 				quotes.forEach( function( quote ) {
@@ -488,7 +481,7 @@ function er_q_output_scripts() {
 			// Fires once on observe and whenever a card changes size (window resize included)
 			var ro = new ResizeObserver( fitAll );
 			document.querySelectorAll(
-				'.slideshow-quotes .layout-horizontal .my-quote-slide-content'
+				'.slideshow-quotes .my-quote-slide-content'
 			).forEach( function( card ) { ro.observe( card ); } );
 			document.fonts.ready.then( fitAll ); // card size stays, text size changes
 		}
