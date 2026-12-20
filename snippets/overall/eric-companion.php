@@ -17,7 +17,8 @@
 //   6. RELATED                 the cards below an entry [er_related_posts]
 //   7. ENTRY END               the end of every entry and page [er_entry_end]: What's More, This Entry
 //                              [er_this_entry], share buttons and previous / next [er_entry_footer];
-//                              the page tour; Random [er_page_random]
+//                              the page tour; Random [er_page_random]; a filtered list's end: the row
+//                              of the other topics
 //   8. HEADER                  header on scroll, icon links in the mobile menu
 //   9. FOOTER SCRIPTS          dark-mode switch, cards fading in, more cards on scroll,
 //                              open accordions remembered, whole card clickable
@@ -100,7 +101,7 @@ function er_companion_texts() {
 // Links and icons
 function er_companion_links() {
 	return array(
-		// The row of other collections below a collection's grid: heading anchor, heading, overview page
+		// The row of the other topics at the end of a filtered list (7h): heading anchor, heading, overview page
 		'overviews'   => array(
 			'category' => array( 'My-Blog', 'My Blog', '/personal/my-blog/' ),
 			'topics'   => array( 'My-Interests', 'My Interests', '/personal/my-interests/' ),
@@ -152,6 +153,36 @@ function er_taxonomy_map() {
 		'my-quotes'    => 'groups',
 		'my-traits'    => 'types',
 	);
+}
+
+// The topic a filtered list shows, read from the address: a term archive of a taxonomy in the map (/topics/x/),
+// or a filter pill's parameter (?topics=x) on a page, My Blog or a type's archive; null elsewhere. Used by the
+// breadcrumbs (1b) and the end of the page (7). From the address, not from the list while it renders: the
+// template's own shortcodes (its end) run before the page content, where an overview page holds its list.
+function er_list_term() {
+	static $term = false;
+	if ( false !== $term ) {
+		return $term;
+	}
+	$term    = null;
+	$map     = er_taxonomy_map();
+	$queried = get_queried_object();
+	if ( $queried instanceof WP_Term ) {
+		if ( in_array( $queried->taxonomy, $map, true ) ) {
+			$term = $queried;
+		}
+	} elseif ( is_page() || is_home() || is_post_type_archive( array_keys( $map ) ) ) {
+		foreach ( $map as $taxonomy ) {
+			if ( ! empty( $_GET[ $taxonomy ] ) ) {
+				$found = get_term_by( 'slug', sanitize_key( wp_unslash( $_GET[ $taxonomy ] ) ), $taxonomy );
+				if ( $found instanceof WP_Term ) {
+					$term = $found;
+					break;
+				}
+			}
+		}
+	}
+	return $term;
 }
 
 // ---- Things hub: canonical "My Pages" landing for the `page` taxonomy ----
@@ -272,26 +303,15 @@ function er_breadcrumbs() {
 			// Static page: Home → Parent page(s) → Page title
 			$crumbs = array_merge( $crumbs, $page_trail( get_the_ID(), false ) );
 
-			// Filtered listing Page (e.g. /this-site/my-pages/?things=slug or
-			// /personal/my-interests/?topics=slug): any Page hosting [er_cpt_archive]
-			// with a taxonomy filter param in the URL. Iterate the taxonomies in
-			// er_taxonomy_map() (single source of truth); for whichever filter param is
-			// present and resolves to a real term, mirror the term-archive trail —
-			// demote the page title to a LINK and make the filtered term the current
-			// item, so the breadcrumb agrees with the hero, pills and grid (all of which
-			// read this param). No valid param → this block is inert and the shared
-			// current-item span below runs as before.
-			$taxonomy_map = er_taxonomy_map();
-			foreach ( $taxonomy_map as $map_taxonomy ) {
-				if ( ! empty( $_GET[ $map_taxonomy ] ) ) {
-					$filter_term = get_term_by( 'slug', sanitize_key( wp_unslash( $_GET[ $map_taxonomy ] ) ), $map_taxonomy );
-					if ( $filter_term instanceof WP_Term ) {
-						$crumbs[]            = '<a href="' . esc_url( get_permalink( get_the_ID() ) ) . '">' . esc_html( get_the_title() ) . '</a>';
-						$crumbs[]            = '<span aria-current="page">' . esc_html( $filter_term->name ) . '</span>';
-						$er_crumb_self_built = true;
-						break;
-					}
-				}
+			// Filtered listing Page (e.g. /my-pages/?things=slug or /personal/my-interests/?topics=slug, er_list_term()):
+			// mirror the term-archive trail — demote the page title to a LINK and make the filtered term the current
+			// item, so the breadcrumb agrees with the hero, pills and grid (all of which read this param). No valid
+			// param → this block is inert and the shared current-item span below runs as before.
+			$filter_term = er_list_term();
+			if ( $filter_term ) {
+				$crumbs[]            = '<a href="' . esc_url( get_permalink( get_the_ID() ) ) . '">' . esc_html( get_the_title() ) . '</a>';
+				$crumbs[]            = '<span aria-current="page">' . esc_html( $filter_term->name ) . '</span>';
+				$er_crumb_self_built = true;
 			}
 		}
 
@@ -354,16 +374,11 @@ function er_breadcrumbs() {
 		if ( $posts_page_id ) {
 			$crumbs = array_merge( $crumbs, $page_trail( $posts_page_id, false ) );
 
-			// Filtered blog listing (e.g. /personal/my-blog/?category=slug): same pattern
-			// as the CPT listing branch above. The blog's taxonomy is 'category'
-			// (er_taxonomy_map()['post']). When ?category= resolves to a real term, demote
-			// the Posts-page title to a LINK and make the filtered term the current item,
-			// matching the native /category/<slug>/ trail. No/invalid param → unchanged.
-			$blog_taxonomy = er_taxonomy_map()['post']; // 'category'
-			if ( ! empty( $_GET[ $blog_taxonomy ] ) ) {
-				$filter_term = get_term_by( 'slug', sanitize_key( wp_unslash( $_GET[ $blog_taxonomy ] ) ), $blog_taxonomy );
-			}
-			if ( ! empty( $filter_term ) && $filter_term instanceof WP_Term ) {
+			// Filtered blog listing (e.g. /personal/my-blog/?category=slug, er_list_term()): same pattern as the
+			// listing page branch above — demote the Posts-page title to a LINK and make the filtered term the
+			// current item, matching the native /category/<slug>/ trail. No/invalid param → unchanged.
+			$filter_term = er_list_term();
+			if ( $filter_term ) {
 				$crumbs[] = '<a href="' . esc_url( get_permalink( $posts_page_id ) ) . '">' . esc_html( get_the_title( $posts_page_id ) ) . '</a>';
 				$crumbs[] = '<span aria-current="page">' . esc_html( $filter_term->name ) . '</span>';
 			} else {
@@ -1356,39 +1371,6 @@ add_shortcode( 'er_cpt_archive', function( $atts ) {
 
 	wp_reset_postdata();
 	
-	// Other terms of the same taxonomy below the grid: category, topics, things, groups and types,
-	// on the term archive (/topics/x/) and on the filtered listing page (?topics=x).
-	// Placed after the sentinel: the infinite-scroll JS expects the sentinel as the grid's next sibling.
-	$er_current_term = $is_term_archive
-		? $queried
-		: ( $active_slug !== '' ? get_term_by( 'slug', $active_slug, $taxonomy ) : false );
-	if ( $er_current_term instanceof WP_Term ) {
-		$er_other_terms = er_companion_links()['overviews'];
-		if ( isset( $er_other_terms[ $taxonomy ] ) ) {
-			// IDs of all terms except the current one → passed as include_id
-			$er_other_ids = get_terms( array(
-				'taxonomy'   => $taxonomy,
-				'hide_empty' => true,
-				'fields'     => 'ids',
-				'exclude'    => array( $er_current_term->term_id ),
-			) );
-			if ( ! empty( $er_other_ids ) && ! is_wp_error( $er_other_ids ) ) {
-				list( $er_anchor, $er_label, $er_url ) = $er_other_terms[ $taxonomy ];
-				printf(
-					'<h3 id="%s" class="wp-block-heading" style="margin-top: var(--wp--preset--spacing--medium)"><a href="%s">%s</a></h3>',
-					esc_attr( $er_anchor ),
-					esc_url( $er_url ),
-					esc_html( $er_label )
-				);
-				echo '<div style="margin-bottom: var(--wp--preset--spacing--medium)">';
-				// As Related: fewer than ER_SLIDER_FROM → a static row (a slider would only repeat them), more → the slider
-				$er_layout = count( $er_other_ids ) >= ER_SLIDER_FROM ? 'slideshow-multiple-items-4' : 'is-layout-grid';
-				echo do_shortcode( '[display-taxonomies taxonomy="' . $taxonomy . '" include_id="' . implode( ',', $er_other_ids ) . '" show_count="true" order="ASC" orderby="title" image_size="large" wrapper="div" wrapper_class="display-posts-listing ' . $er_layout . ' daneden-slideInUp"]' );
-				echo '</div>';
-			}
-		}
-	}
-	
 	return ob_get_clean();
 } );
 
@@ -1601,11 +1583,17 @@ add_shortcode( 'er_related_posts', function() {
 // pages, among them the 404 and search pages (snippet 404 & Search Results shows them through the page template).
 // German pages: German labels, no previous / next (they are outside the tour). Below it on pages: Random (7f).
 
-// Below which entries and pages the end of the entry shows (Entry End): a published entry or page; not on private
-// pages, nor on the 404 / search pages (404 & Search Results shows them as if published: its flag).
+// A filtered list (er_list_term(), 1a: term archive, or an overview page with a filter pill) is no entry: it ends
+// with the row of the other topics instead (7h), without Random. The overview pages themselves, My Blog too, end as
+// pages.
+
+// Below which entries and pages the end of the entry shows (Entry End): a published entry or page, My Blog (the
+// posts page) too; not on private pages, nor on the 404 / search pages (404 & Search Results shows them as if
+// published: its flag), nor on a filtered list (er_list_term(), 1a).
 function er_entry_end_shown() {
-	global $post;
-	return $post && is_singular() && 'publish' === get_post_status( get_queried_object_id() ) && empty( $GLOBALS['er_synthetic_page'] );
+	$id = get_queried_object_id();
+	return $id && ( is_singular() || ( is_home() && ! is_front_page() ) ) && 'publish' === get_post_status( $id )
+		&& empty( $GLOBALS['er_synthetic_page'] ) && ! er_list_term();
 }
 
 // A synced pattern, by its id, where a template places it (Entry End, Random). The pattern is edited in the editor
@@ -1616,8 +1604,11 @@ function er_synced_pattern( $id ) {
 
 // [er_entry_end sidebar="yes"]: Entry End, placed by the theme's templates right after the content. sidebar="yes"
 // (single.html: posts, My Interests) gets the pattern "Entry End - With Sidebar", every other template "Entry End -
-// No Sidebar" (SETTINGS 'entryEnd').
+// No Sidebar" (SETTINGS 'entryEnd'). On a filtered list (er_list_term(), 1a) the row of the other topics instead (7h).
 add_shortcode( 'er_entry_end', function ( $atts ) {
+	if ( er_list_term() ) {
+		return er_other_topics_row( er_list_term() );
+	}
 	if ( ! er_entry_end_shown() ) {
 		return '';
 	}
@@ -1629,10 +1620,10 @@ add_shortcode( 'er_entry_end', function ( $atts ) {
 // CSS: Eric Companion CSS "Entry footer"; the share-link opener JS is in 7d.
 add_shortcode( 'er_entry_footer', function () {
 
-	global $post;
 	if ( ! er_entry_end_shown() ) {
 		return '';
 	}
+	$post = get_queried_object(); // the page shown: on My Blog the posts page, not a post of its list
 
 	// Share Targets: Label => [ href, icon-key ]
 	$url   = get_permalink( $post );
@@ -1864,9 +1855,13 @@ function er_page_tour_filter( $pages ) {
 // ---- 7f. [er_page_random]: Random at the end of every page ----
 // Placed by the theme's page template below Entry End, so on pages the order is the one of entries (Entry End,
 // then Related there, Random here). The synced pattern "Random" (SETTINGS 'random'), the German one on German
-// pages; on the 404 and search pages the English one. Set off like Related: a line (Eric Companion CSS,
-// .er-page-random) and the gap "large" (the page template's group).
+// pages; on the 404 and search pages the English one; on My Blog too (the blog template places it as the page
+// template does); not on a filtered list, which ends with its row (7h). Set off like Related: a line (Eric Companion
+// CSS, .er-page-random) and the gap "large" (the template's group).
 add_shortcode( 'er_page_random', function () {
+	if ( er_list_term() ) {
+		return '';
+	}
 	$ids = er_companion_links()['random'];
 	$id  = empty( $GLOBALS['er_synthetic_page'] ) && er_is_german( get_queried_object_id() ) ? $ids['de'] : $ids['en'];
 	return '<div class="er-page-random">' . er_synced_pattern( $id ) . '</div>';
@@ -1904,6 +1899,31 @@ add_shortcode( 'er_this_entry', function ( $atts ) {
 	return '<section class="er-this-entry is-end' . ( 'yes' === $a['sidebar'] ? ' is-beside-sidebar' : '' ) . '" aria-labelledby="This-Entry">' // a heading like What's More, Related and Random
 		. '<h3 id="This-Entry" class="wp-block-heading er-this-entry-title">' . $title . '</h3><div class="er-this-entry-parts">' . implode( '', $parts ) . '</div></section>';
 } );
+
+// ---- 7h. The row of the other topics: the end of a filtered list ----
+// On a term archive (/topics/x/) and on an overview page with a filter pill (?topics=x): below the list, in the
+// template's end ([er_entry_end]), the other topics of the same taxonomy with their counts, headed by the overview
+// page (SETTINGS 'overviews'). Its place in the end gives it its gaps: after the content, as Entry End elsewhere.
+function er_other_topics_row( $term ) {
+	$overviews = er_companion_links()['overviews'];
+	if ( ! isset( $overviews[ $term->taxonomy ] ) ) {
+		return '';
+	}
+	$ids = get_terms( array(
+		'taxonomy'   => $term->taxonomy,
+		'hide_empty' => true,
+		'fields'     => 'ids',
+		'exclude'    => array( $term->term_id ),
+	) );
+	if ( empty( $ids ) || is_wp_error( $ids ) ) {
+		return '';
+	}
+	list( $anchor, $label, $url ) = $overviews[ $term->taxonomy ];
+	// As Related: fewer than ER_SLIDER_FROM → a static row (a slider would only repeat them), more → the slider
+	$layout = count( $ids ) >= ER_SLIDER_FROM ? 'slideshow-multiple-items-4' : 'is-layout-grid';
+	return sprintf( '<h3 id="%s" class="wp-block-heading"><a href="%s">%s</a></h3>', esc_attr( $anchor ), esc_url( $url ), esc_html( $label ) )
+		. do_shortcode( '[display-taxonomies taxonomy="' . $term->taxonomy . '" include_id="' . implode( ',', $ids ) . '" show_count="true" order="ASC" orderby="title" image_size="large" wrapper="div" wrapper_class="display-posts-listing ' . $layout . ' daneden-slideInUp"]' );
+}
 
 // ======================================
 // 8. HEADER (nav)
