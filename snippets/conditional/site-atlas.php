@@ -588,7 +588,7 @@ add_action( 'er_site_atlas_daily_cleanup', function () {
 } );
 
 // ======================================
-// RECORDING (every front-end page)
+// RECORDING AND LINKS TO SITE JOURNEY (every front-end page)
 // ======================================
 
 // The place on screen: pages, posts, interests, quotes and traits that are not
@@ -611,9 +611,10 @@ function er_site_atlas_place() {
 	return $id;
 }
 
-// Every link on the page to Site Journey (footer, sidebar, the text) gets #pick=this place: Site Journey then opens
-// with it picked, as from the card This Entry.
-// The place adds itself to the browser list, then the list's length goes to er_site_atlas_store()
+// One script, two jobs, as both need this place's id:
+// 1. #pick (selected entry): every link on the page to Site Journey (This Entry card in the sidebar or at the entry's
+//    end, footer, menu, the text) gets #pick=this place; Site Journey then opens on it (arrive() there).
+// 2. Recording: the place adds itself to the browser list, then the list's length goes to er_site_atlas_store()
 // after load, when the browser is idle (at most 2 s), as Visitor Tracking's beacon does; with a
 // personal link in this browser, the link's code and the list itself too (the link stays up to date).
 // A link that no longer exists (410) is forgotten. Bots are skipped here as there (navigator.webdriver,
@@ -885,8 +886,8 @@ add_shortcode( 'er_site_atlas_galaxy', function ( $atts ) {
 	return '<div class="er-site-atlas-galaxy" data-visited="' . esc_attr( $a['visited'] ) . '" data-notyet="' . esc_attr( $a['notyet'] ) . '" data-next="' . esc_attr( $a['next'] ) . '">'
 		. '<div class="er-site-atlas-galaxybox">'
 		. '<div class="er-site-atlas-tabbar">'
-		. '<button type="button" class="er-site-atlas-tab er-site-atlas-pick" aria-expanded="false" aria-controls="er-site-atlas-picker"></button>' // phones: opens the type list
-		. '<div class="er-site-atlas-picker" id="er-site-atlas-picker"><span class="er-site-atlas-tablabel" id="er-site-atlas-tablabel">' . esc_html( $a['label'] ) . '</span>'
+		. '<button type="button" class="er-site-atlas-tab er-site-atlas-drawerbtn" aria-expanded="false" aria-controls="er-site-atlas-drawer"></button>' // phones: opens the type list
+		. '<div class="er-site-atlas-drawer" id="er-site-atlas-drawer"><span class="er-site-atlas-tablabel" id="er-site-atlas-tablabel">' . esc_html( $a['label'] ) . '</span>'
 		. '<div class="er-site-atlas-tabs" role="tablist" aria-labelledby="er-site-atlas-tablabel"></div></div>'
 		. '<div class="er-site-atlas-switch">'
 		. '<button type="button" class="er-site-atlas-switchbtn" data-view="galaxy" aria-pressed="true">' . esc_html( $t['galaxy'] ) . '</button>'
@@ -1116,18 +1117,18 @@ add_action( 'wp_head', function () {
 		}
 		/* Phones: the bar's types in a drawer behind one button (right under it, over the view); a topic's
 		   entries open with its + (a picked entry's topic opens by itself) */
-		.er-site-atlas-picker {display: contents;}
-		.er-site-atlas-pick {display: none;}
+		.er-site-atlas-drawer {display: contents;}
+		.er-site-atlas-drawerbtn {display: none;}
 		@media (max-width: 599px) {
 			.er-site-atlas-tabbar {padding: 12px 14px; gap: 8px;}
-			.er-site-atlas-pick {display: flex; align-items: center; gap: 6px; flex: 1 1 0; min-width: max-content; white-space: nowrap;} /* never cut: when it and the switch no longer fit side by side (many entries read), the switch goes to its own line */
-			:is(.er-site-atlas-pick, .er-site-atlas-switchbtn) {padding-left: 10px; padding-right: 10px;} /* side by side down to 360px */
-			.er-site-atlas-pick svg {flex: none; margin-left: auto; transition: transform 0.2s;}
-			.is-open .er-site-atlas-pick svg {transform: rotate(180deg);}
-			.er-site-atlas-picker {display: none; position: absolute; left: 0; right: 0; top: var(--site-atlas-drawer-top, 100%); flex-direction: column; gap: 10px; padding: 14px; background: var(--color-10); border-bottom: 1px solid var(--color-4); box-shadow: 0 10px 18px rgba(0, 0, 0, 0.35);}
-			.is-open .er-site-atlas-picker {display: flex;}
-			.er-site-atlas-picker .er-site-atlas-tabs {flex-direction: column; flex-wrap: nowrap;}
-			.er-site-atlas-picker .er-site-atlas-tab {display: flex; justify-content: space-between;}
+			.er-site-atlas-drawerbtn {display: flex; align-items: center; gap: 6px; flex: 1 1 0; min-width: max-content; white-space: nowrap;} /* never cut: when it and the switch no longer fit side by side (many entries read), the switch goes to its own line */
+			:is(.er-site-atlas-drawerbtn, .er-site-atlas-switchbtn) {padding-left: 10px; padding-right: 10px;} /* side by side down to 360px */
+			.er-site-atlas-drawerbtn svg {flex: none; margin-left: auto; transition: transform 0.2s;}
+			.is-open .er-site-atlas-drawerbtn svg {transform: rotate(180deg);}
+			.er-site-atlas-drawer {display: none; position: absolute; left: 0; right: 0; top: var(--site-atlas-drawer-top, 100%); flex-direction: column; gap: 10px; padding: 14px; background: var(--color-10); border-bottom: 1px solid var(--color-4); box-shadow: 0 10px 18px rgba(0, 0, 0, 0.35);}
+			.is-open .er-site-atlas-drawer {display: flex;}
+			.er-site-atlas-drawer .er-site-atlas-tabs {flex-direction: column; flex-wrap: nowrap;}
+			.er-site-atlas-drawer .er-site-atlas-tab {display: flex; justify-content: space-between;}
 			.er-site-atlas-indexview {padding: 12px 14px 18px;}
 			.er-site-atlas-galaxy.is-ready .er-site-atlas-topictoggle {display: block; flex: none; width: 24px; padding: 0; border: 0; background: none; color: var(--er-link); font: inherit; font-weight: var(--er-fw-bold); cursor: pointer;}
 			.er-site-atlas-topictoggle::before {content: "+";}
@@ -1520,13 +1521,13 @@ add_action( 'wp_footer', function () {
 				b.append(t[1] + ' ', n);
 				b.addEventListener('click', function () { setType(t[0]); });
 				box.appendChild(b);
-				if (t[0] === current) pick(t[1], n.textContent);
+				if (t[0] === current) drawerLabel(t[1], n.textContent);
 			});
 		}
 
 		// Phones: the button that opens the type list shows the current type and its numbers
-		function pick(name, num) {
-			var p = S.querySelector('.er-site-atlas-pick');
+		function drawerLabel(name, num) {
+			var p = S.querySelector('.er-site-atlas-drawerbtn');
 			if (!p) return;
 			var n = document.createElement('span');
 			n.className = 'er-site-atlas-tabnum';
@@ -1535,7 +1536,7 @@ add_action( 'wp_footer', function () {
 			p.insertAdjacentHTML('beforeend', '<svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true" focusable="false"><path d="M2 4l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>');
 		}
 		function drawer(on) {
-			var bar = S.querySelector('.er-site-atlas-tabbar'), p = S.querySelector('.er-site-atlas-pick');
+			var bar = S.querySelector('.er-site-atlas-tabbar'), p = S.querySelector('.er-site-atlas-drawerbtn');
 			if (!p || on === bar.classList.contains('is-open')) return;
 			if (on) bar.style.setProperty('--site-atlas-drawer-top', (p.offsetTop + p.offsetHeight + 8) + 'px'); // right under the button
 			bar.classList.toggle('is-open', on);
@@ -1555,22 +1556,27 @@ add_action( 'wp_footer', function () {
 			remember();
 		}
 
-		// Where the visitor was in the block (type, view, picked entry, panel open, scroll position), kept for this
-		// browser tab only (sessionStorage: gone with the tab, never sent anywhere). Coming back to the page in
-		// the same tab, the block opens as it was left; back to it with the browser's Back, at the same spot too.
+		// How the block opens (arrive()), the first that applies:
+		// 1. #pick (selected entry): from any link to Site Journey on an entry (This Entry card, footer, menu, the text;
+		//    RECORDING AND LINKS TO SITE JOURNEY): its galaxy, the entry picked, the panel open, the page at the block.
+		//    The address loses the #pick again, so Back later finds the remembered view.
+		// 2. Remembered view: where the visitor was in the block (type, view, picked entry, panel open, scroll position),
+		//    kept for this browser tab only (sessionStorage: gone with the tab, never sent anywhere). Used without
+		//    #pick: the browser's Back (at the same spot too), a reload, or coming from a page that is not a place.
+		// 3. Neither: the first visit's view.
 		var MEMORY = LIST + '_view';
 		function remember() {
 			try { sessionStorage.setItem(MEMORY, JSON.stringify({ type: current, view: view, picked: picked, open: P2.classList.contains('is-open'), y: Math.round(scrollY) })); } catch (e) {}
 		}
-		function recall() {
-			// From an entry's card This Entry (its Site Journey card, #pick=id): its galaxy, the entry picked, the panel open,
-			// the page at the block. The address loses the #pick again.
+		function arrive() {
+			// 1. #pick
 			var hp = /^#pick=(\d+)$/.exec(location.hash);
 			if (hp && byId[+hp[1]]) {
 				history.replaceState(null, '', location.pathname + location.search);
 				current = byId[+hp[1]].y; view = 'galaxy'; picked = +hp[1];
 				return { open: true, pick: true };
 			}
+			// 2. Remembered view
 			var m = null;
 			try { m = JSON.parse(sessionStorage.getItem(MEMORY)); } catch (e) {}
 			if (!m || !TYPES.some(function (t) { return t[0] === m.type; })) return null;
@@ -2027,11 +2033,12 @@ add_action( 'wp_footer', function () {
 			document.addEventListener('er:visitor', numbers); // the own country arrives after the beacon
 			if (S) {
 				S.classList.add('is-ready'); // phones: the Index's topics open with their +
-				var was = recall();
+				var was = arrive();
 				tabs(); show(); events();
 				if (was && picked && was.open) P2.classList.add('is-open');
-				// Back with the browser's Back: the same spot on the page (the block is built after the page, so the
-				// browser's own scroll restore can land elsewhere); the spot is noted as the page is left
+				// Scroll: with #pick to the block (that view is remembered at once); with the browser's Back to the
+				// remembered spot (the block is built after the page, so the browser's own scroll restore can land
+				// elsewhere). The spot is noted as the page is left
 				var nav = performance.getEntriesByType && performance.getEntriesByType('navigation')[0];
 				if (was && was.pick) { var hd = document.querySelector('.er-header'); scrollTo(0, S.getBoundingClientRect().top + scrollY - (hd ? hd.offsetHeight : 0) - 12); remember(); }
 				else if (was && nav && nav.type === 'back_forward') scrollTo(0, was.y);
@@ -2044,8 +2051,8 @@ add_action( 'wp_footer', function () {
 				window.addEventListener('resize', refit);
 
 				// Phones: the type list opens and closes with its button; a tap anywhere else or Esc closes it
-				var pickBtn = S.querySelector('.er-site-atlas-pick');
-				if (pickBtn) pickBtn.addEventListener('click', function () { drawer(!S.querySelector('.er-site-atlas-tabbar').classList.contains('is-open')); });
+				var drawerBtn = S.querySelector('.er-site-atlas-drawerbtn');
+				if (drawerBtn) drawerBtn.addEventListener('click', function () { drawer(!S.querySelector('.er-site-atlas-tabbar').classList.contains('is-open')); });
 				document.addEventListener('click', function (e) { if (!S.querySelector('.er-site-atlas-tabbar').contains(e.target)) drawer(false); });
 				document.addEventListener('keydown', function (e) { if (e.key === 'Escape') drawer(false); });
 
