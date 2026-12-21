@@ -436,7 +436,7 @@ function er_render_design_block_tracker() {
             echo '<summary class="pattern-title">'.esc_html($item['title']);
             if(!empty($item['link'])) echo '<a href="'.esc_url($item['link']).'" target="_blank" class="pattern-edit-link">Edit →</a>';
             echo '</summary>';
-            echo '<div><span class="tag">'.esc_html($item['note']).'</span></div>';
+            echo '<div><span class="tag">'.esc_html($item['note']).( ! empty( $item['id'] ) ? ' · ID '.(int) $item['id'] : '' ).'</span></div>';
             if(!empty($item['used_in'])){
 			$usage_count = count($item['used_in']);
 			echo '<div class="usage-list"><strong>Used in:</strong><ul>';
