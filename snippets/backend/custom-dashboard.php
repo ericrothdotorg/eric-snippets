@@ -39,10 +39,10 @@ function er_custom_widgets() {
 
 // Button rows and feeds: label => address. A row label groups a row ("Hostinger").
 // {site} = the home page address, filled in for the online checkers.
-// Site Notes: the private page with my notes (its slug: 'siteNotes' in Eric Companion PHP SETTINGS).
+// Site Notes: the private page with my notes (its slug: SETTINGS of the snippet Site Notes; without it 'site-notes').
 // Returns View and Edit links, or nothing if the page doesn't exist.
 function er_custom_site_notes_links() {
-	$slug = function_exists('er_companion_links') ? er_companion_links()['siteNotes'] : 'site-notes';
+	$slug = function_exists('er_notes_settings') ? er_notes_settings()['slug'] : 'site-notes';
 	$page = get_posts(['name' => $slug, 'post_type' => 'page', 'post_status' => ['private', 'publish', 'draft'], 'numberposts' => 1]);
 	if (!$page) return [];
 	return [
@@ -1322,10 +1322,9 @@ function er_custom_handle_cleanup_submission() {
 		wp_die('Unauthorized access');
 	}
 	check_admin_referer('custom_cleanup_action', 'custom_cleanup_nonce');
-	$result = er_custom_run_innodb_cleanup();
-	update_option('custom_last_cleanup', time());
-	update_option('custom_last_cleanup_result', $result['message']);
-	update_option('custom_last_cleanup_success', $result['success']);
+	if (function_exists('er_dbm_run_cleanup')) {
+		er_dbm_run_cleanup(); // Database Maintenance; it records the result itself (read in 5)
+	}
 }
 
 // --------------------------------------
@@ -1403,13 +1402,13 @@ function er_custom_get_health_status($count, $profile = 'meta') {
 // 5. HISTORY READOUT
 // --------------------------------------
 
-// Written by both triggers, so this line cannot tell you which one ran.
+// Recorded by Database Maintenance after every run, weekly or by the button, so this line cannot tell you which one ran.
 function er_custom_render_cleanup_history() {
-	$last_cleanup = get_option('custom_last_cleanup');
+	$last_cleanup = get_option('er_dbm_last_cleanup');
 	if (!$last_cleanup) return;
 
-	$last_result  = get_option('custom_last_cleanup_result');
-	$last_success = get_option('custom_last_cleanup_success', true);
+	$last_result  = get_option('er_dbm_last_cleanup_result');
+	$last_success = get_option('er_dbm_last_cleanup_success', true);
 	echo '<div class="cd-section">';
 	if ($last_result) {
 		$result_class = $last_success ? 'cd-success' : 'cd-warning';

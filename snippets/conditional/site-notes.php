@@ -6,24 +6,77 @@
 //
 // CONTENTS
 //
+//   0. SETTINGS                the page's slug and the texts: change things here
+//   0b. STYLES                 the page's look, only on this page (search "SITE NOTES STYLES")
 //   1. PLANNED ENTRIES         the block "Planned entries" (er/planned)
 //   2. TO DO                   what is up to me [er_notes_todo]
 //   2b. STANDALONE             entries without any link, for a look, not a to-do [er_notes_standalone type]
 //   3. COLOURS                 colour table [er_palette]
 //   4. VARIABLES               the other variables, by what they do [er_tokens]
 //
-// Built on Eric Companion PHP: its SETTINGS (texts, the page's slug) and building blocks
-// (connections, 1g). Priority 15, after Eric Companion PHP (5); without it, this snippet does nothing.
-// Styles: Eric Companion CSS ("Planned", "Colours", "Variables").
+// Everything the page needs is in this snippet: delete it and nothing of Site Notes is left anywhere.
+// It uses Eric Companion PHP's building blocks (collections, What counts 1d, connections 1g), so it
+// runs after it (priority 15); without it, this snippet does nothing. Custom Dashboard reads the slug
+// (SETTINGS) for its Site Notes buttons.
 // ============================================================
 
-if ( ! function_exists( 'er_companion_texts' ) ) {
+if ( ! function_exists( 'er_links_to' ) ) {
 	return;
 }
 
+// ======================================
+// 0. SETTINGS: CHANGE THINGS HERE
+// ======================================
+
+function er_notes_settings() {
+	return array(
+		'slug'  => 'site-notes',	// the private page
+		'texts' => array(
+			// Planned entries block (er/planned, 1)
+			'planNone'       => 'Nothing planned yet.',
+			'planNoTopic'    => 'no topic',				// a row whose topic is not picked or was deleted
+			// To-do list [er_notes_todo] (2)
+			'todoNone'       => 'Nothing to do.',
+			'todoPlanned'    => 'Published, delete its row below: %s',		// one title
+			'todoPlannedN'   => 'Published, delete their rows below: %s',	// more than one
+			'todoMoved'      => 'In %1$s, the link to %2$s should be %3$s (the old address does not count as a connection).',
+			'todoCard'       => 'In %1$s, the card of %2$s shows nothing (%3$s).',
+			'todoCardDraft'  => 'not published',
+			'todoCardGone'   => 'deleted',
+			'todoNoTerm'     => 'Not in The Index, no %1$s: %2$s',
+			// Standalone entries [er_notes_standalone] (2b): no Links Here, no Links Out
+			'standaloneNone' => 'Nothing standalone.',
+		),
+	);
+}
+
+// ======================================
+// 0b. STYLES: only on the page itself
+// ======================================
+
+add_action( 'wp_head', function () {
+	if ( ! is_page( er_notes_settings()['slug'] ) ) {
+		return;
+	}
+	?>
+	<style id="er-site-notes-css">
+		/* SITE NOTES STYLES */
+		/* Planned (1): a row without topic (the editor sets its own look) */
+		.er-planned-none {color: var(--color-2);}
+		/* Colours [er_palette] (3): a chip before each value; chip + value and the ratios on one line, the note wraps */
+		.er-palette td {vertical-align: middle;}
+		.er-palette td:not(:last-child) {white-space: nowrap;}
+		.er-palette td:last-child {width: 100%;}
+		.er-palette-chip {display: inline-block; width: 1.4em; height: 1.4em; margin-right: 0.6em; vertical-align: middle; border: 1px solid var(--color-5); border-radius: var(--er-radius-sm);}
+		/* Variables [er_tokens] (4): a variable's name on one line */
+		.er-tokens td:first-child {white-space: nowrap;}
+	</style>
+	<?php
+} );
+
 // ---- 1. Planned entries block (er/planned) on the private page Site Notes ----
-// Planned entries: the block "Planned entries" (er/planned) on the private page Site Notes ('siteNotes'
-// in Eric Companion PHP SETTINGS), one per collection (its taxonomy: the block's setting).
+// Planned entries: the block "Planned entries" (er/planned) on the private page Site Notes (its slug:
+// SETTINGS), one per collection (its taxonomy: the block's setting).
 // Each row: a name and a topic, picked from the existing topics and kept by its id, so a renamed
 // or moved topic follows by itself.
 // Editor and site show the same list: "Name | Topic", sorted by topic, then name, the topic linked.
@@ -36,7 +89,7 @@ function er_notes_planned() {
 	}
 	$plan = array();
 	$page = get_posts( array(
-		'name'        => er_companion_links()['siteNotes'],
+		'name'        => er_notes_settings()['slug'],
 		'post_type'   => 'page',
 		'post_status' => array( 'private', 'publish', 'draft' ),
 		'numberposts' => 1,
@@ -86,7 +139,7 @@ function er_planned_rows( $attrs ) {
 }
 
 // The block: rendered by PHP on the site (and nowhere else); the editor script below shows the same list
-// and, while the block is selected, the rows to edit. Look on the site: Eric Companion CSS ("Planned").
+// and, while the block is selected, the rows to edit. Look on the site: STYLES (0b).
 add_action( 'init', function () {
 	register_block_type( 'er/planned', array(
 		'api_version'     => 3,
@@ -96,7 +149,7 @@ add_action( 'init', function () {
 		),
 		'supports'        => array( 'html' => false ),
 		'render_callback' => function ( $attrs ) {
-			$t    = er_companion_texts();
+			$t    = er_notes_settings()['texts'];
 			$rows = er_planned_rows( $attrs );
 			if ( ! $rows ) {
 				return '<p ' . get_block_wrapper_attributes() . '><em>' . esc_html( $t['planNone'] ) . '</em></p>';
@@ -112,13 +165,13 @@ add_action( 'init', function () {
 	) );
 } );
 
-// Editor script (no build step: plain wp.element). Collections and texts from Eric Companion PHP SETTINGS.
+// Editor script (no build step: plain wp.element). Collections from Eric Companion PHP SETTINGS, texts from SETTINGS (0).
 add_action( 'enqueue_block_editor_assets', function () {
 	$collections = array();
 	foreach ( er_companion_links()['overviews'] as $taxonomy => $overview ) {
 		$collections[] = array( 'value' => $taxonomy, 'label' => $overview[1] );
 	}
-	$t = er_companion_texts();
+	$t = er_notes_settings()['texts'];
 	wp_register_script( 'er-planned-editor', false, array( 'wp-blocks', 'wp-element', 'wp-components', 'wp-block-editor', 'wp-data', 'wp-core-data', 'wp-html-entities' ), null, true );
 	wp_enqueue_script( 'er-planned-editor' );
 	wp_add_inline_script( 'er-planned-editor', 'window.erPlanned = ' . wp_json_encode( array(
@@ -199,8 +252,8 @@ JS
 } );
 
 // ---- 2. [er_notes_todo]: what is up to me, on the private page Site Notes ----
-// Only what concerns connections (Eric Companion PHP 1g) and the Index (Site Atlas); anything else broken is for the Broken Links
-// check (Custom Dashboard). Lists, each entry linked to the editor:
+// Only what concerns connections (Eric Companion PHP 1g) and the Index (Site Atlas); anything else broken is for the broken-link
+// checks. Lists, each entry linked to the editor:
 //   planned rows whose entry is published by now (delete them),
 //   links to an entry's old address (renamed or moved: often still redirected, but not a connection),
 //   cards that show nothing (their entry is not published or deleted),
@@ -263,7 +316,7 @@ function er_notes_todo_items() {
 	if ( is_array( $items ) ) {
 		return $items;
 	}
-	$t     = er_companion_texts();
+	$t     = er_notes_settings()['texts'];
 	$map   = er_taxonomy_map();
 	$items = array();
 	$edit  = function ( $id ) {
@@ -351,7 +404,7 @@ add_shortcode( 'er_notes_todo', function () {
 	$items = er_notes_todo_items();
 	return $items
 		? '<ul class="er-notes-todo"><li>' . implode( '</li><li>', $items ) . '</li></ul>'
-		: '<p class="er-notes-todo">' . esc_html( er_companion_texts()['todoNone'] ) . '</p>';
+		: '<p class="er-notes-todo">' . esc_html( er_notes_settings()['texts']['todoNone'] ) . '</p>';
 } );
 
 // ---- 2b. [er_notes_standalone type="my-interests"]: entries without any link, on the private page Site Notes ----
@@ -403,7 +456,7 @@ add_shortcode( 'er_notes_standalone', function ( $atts ) {
 	$type = sanitize_key( shortcode_atts( array( 'type' => 'post' ), $atts )['type'] );
 	$rows = er_notes_standalone_rows()[ $type ] ?? array();
 	if ( ! $rows ) {
-		return '<p><em>' . esc_html( er_companion_texts()['standaloneNone'] ) . '</em></p>';
+		return '<p><em>' . esc_html( er_notes_settings()['texts']['standaloneNone'] ) . '</em></p>';
 	}
 	$html = '';
 	foreach ( $rows as $r ) {

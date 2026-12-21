@@ -25,8 +25,6 @@
 //  10. TEMPLATES               quotes and traits shown without sidebar
 //  11. WORDPRESS CORE          /random/ switched off (/surprise/ is the site's own)
 //
-//  The private page Site Notes (planned entries, To Do, colours, variables) has its own snippet
-//  "Site Notes"; its texts and slug stay in SETTINGS below.
 //  The Index (Site Journey's Galaxy | Index) is part of the snippet "Site Atlas", with its texts and settings.
 //
 // HOW TO READ IT
@@ -63,20 +61,6 @@ function er_companion_texts() {
 		'linkedTo'     => 'Linked to',			// this entry links to the card's entry
 		'linkedFrom'   => 'Linked from',		// the card's entry links to this entry
 		'linkedBoth'   => 'Linked to / from',	// both
-		// To-do list on the private page Site Notes [er_notes_todo] (snippet Site Notes, 2)
-		'todoNone'     => 'Nothing to do.',
-		'todoPlanned'  => 'Published, delete its row below: %s',		// one title
-		'todoPlannedN' => 'Published, delete their rows below: %s',	// more than one
-		// Planned entries block on Site Notes (er/planned; snippet Site Notes, 1)
-		'planNone'     => 'Nothing planned yet.',
-		'planNoTopic'  => 'no topic',				// a row whose topic is not picked or was deleted
-		'todoMoved'    => 'In %1$s, the link to %2$s should be %3$s (the old address does not count as a connection).',
-		'todoCard'     => 'In %1$s, the card of %2$s shows nothing (%3$s).',
-		'todoCardDraft'=> 'not published',
-		'todoCardGone' => 'deleted',
-		'todoNoTerm'   => 'Not in The Index, no %1$s: %2$s',
-		// Standalone entries on Site Notes [er_notes_standalone] (snippet Site Notes, 2b): no Links Here, no Links Out
-		'standaloneNone' => 'Nothing standalone.',
 		// Below an entry or a page: This Entry (7g), share row and previous / next
 		'thisEntry'    => 'This Entry',
 		'shareThis'    => 'Share This',
@@ -118,8 +102,6 @@ function er_companion_links() {
 		'entryEnd'       => array( 'sidebar' => 123844, 'noSidebar' => 163931 ),
 		// Random at the end of every page (7f): the synced pattern's id, English and German
 		'random'         => array( 'en' => 115505, 'de' => 158478 ),
-		// The private page with my notes (snippet Site Notes) - its slug
-		'siteNotes'      => 'site-notes',
 		// Share row below an entry, in this order: label => [ address ({url}, {title}), icon ]
 		'share'       => array(
 			'Bluesky'  => array( 'https://bsky.app/intent/compose?text={title}%20{url}', 'bluesky' ),

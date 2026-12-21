@@ -320,7 +320,7 @@ function er_site_atlas_items() {
 				}
 			} elseif ( 'page' !== $type ) {
 				$groups[] = 'my-traits' === $type ? 'My Traits' : $types[ $type ][0];
-				$no_term  = true; // the Galaxy shows it under its type; the Index leaves it out (Site Notes lists it as a to-do)
+				$no_term  = true; // the Galaxy shows it under its type; the Index leaves it out
 			}
 		}
 		$item = array(
@@ -831,8 +831,8 @@ add_action( 'wp_ajax_nopriv_er_site_atlas_data', 'er_site_atlas_data' );
 //     its tilt, elongation and star pattern come from its name. The mouse shows a star's title.
 //     Key words: visited, notyet, next. Enlarge button: the whole block over the window
 //     (shared with Site Reach: Eric Companion PHP 1f).
-//     Index: the entries of the type by topic (those with a topic of their own: the others are a
-//     to-do in Site Notes), the topic's name linked to its page, read entries with a ✓. Built
+//     Index: the entries of the type by topic (only those with a topic of their own), the
+//     topic's name linked to its page, read entries with a ✓. Built
 //     into the page; without JavaScript it shows every type and is the only view.
 //     A star or an entry, clicked or tapped, is picked: the panel (phones: a sheet at the bottom)
 //     shows its Links Here and Links Out, each entry there picks that one, Open Entry opens it;
@@ -911,7 +911,7 @@ add_shortcode( 'er_site_atlas_galaxy', function ( $atts ) {
 
 // The Index: per type its entries by topic, in the topics' and the entries' alphabetical order (as the
 // Galaxy's constellations). Left out: the front page, overview pages (the Galaxy's middle) and entries
-// without a topic of their own (n; Site Notes lists them as a to-do). An entry in two topics shows in both.
+// without a topic of their own (n). An entry in two topics shows in both.
 // A topic's name links to its page where it has one, followed by "| 2 of 10 read" (the script fills it in, with the
 // read marks), and at its right "Links Here / Out" above the numbers beside each entry ("↙ 4 ↗ 1").
 function er_site_atlas_index_html() {

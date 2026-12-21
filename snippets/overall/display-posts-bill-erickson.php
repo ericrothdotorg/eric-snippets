@@ -371,7 +371,7 @@ add_shortcode( 'display-taxonomies', 'er_display_taxonomies_shortcode' );
    The cache key carries a version stamp that is bumped on every post save, trash,
    untrash or delete, so new or renamed posts appear at once and a stale list is
    impossible. Old transients are orphaned, expire on their own and get swept by
-   the Custom Dashboard's transient cleanup.
+   the weekly cleanup (Database Maintenance).
 
    Lives here (scope: everywhere) and not in Site Essentials (scope: front-end)
    because the shortcode must also exist in the admin for Editor Live Previews.
