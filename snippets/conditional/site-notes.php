@@ -906,8 +906,8 @@ function er_notes_used() {
 // ---- 5. [er_shortcodes]: every shortcode, for the private page Site Notes ----
 // Every shortcode WordPress knows, read live, so none goes missing, in a group per snippet or theme file: the one
 // whose add_shortcode names it; a tag made in the code (e.g. 'total_' . $type) is found by the line its function
-// stands on. Plugins and WordPress itself come last. The note and how to write it: SETTINGS (0); a shortcode
-// listed there that WordPress no longer knows shows in a last group, "not registered".
+// stands on. Plugins (by their own name) and WordPress itself come last. The note and how to write it: SETTINGS
+// (0); a shortcode listed there that WordPress no longer knows shows in a last group, "not registered".
 function er_notes_shortcode_rows() {
 	global $shortcode_tags;
 	$notes   = er_notes_settings()['shortcodes'];
@@ -943,7 +943,13 @@ function er_notes_shortcode_rows() {
 			if ( '' === $where ) {
 				$path    = wp_normalize_path( $file );
 				$plugins = wp_normalize_path( WP_PLUGIN_DIR ) . '/';
-				$where   = 0 === strpos( $path, $plugins ) ? 'Plugin: ' . explode( '/', substr( $path, strlen( $plugins ) ) )[0] : 'WordPress';
+				$where   = 'WordPress';
+				if ( 0 === strpos( $path, $plugins ) ) { // the plugin's own name (its Plugin Name header), else its folder
+					$folder = explode( '/', substr( $path, strlen( $plugins ) ) )[0];
+					$main   = preg_grep( '#^' . preg_quote( $folder, '#' ) . '/#', (array) get_option( 'active_plugins' ) );
+					$name   = $main ? get_file_data( $plugins . reset( $main ), array( 'Name' => 'Plugin Name' ) )['Name'] : '';
+					$where  = 'Plugin: ' . ( '' !== $name ? $name : $folder );
+				}
 				$group   = 1;
 			}
 		}
