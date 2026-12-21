@@ -101,72 +101,80 @@ function er_notes_settings() {
 			'er_shortcodes'             => array( '[er_shortcodes]', 'Site Notes: this table' ),
 			'er_classes'                => array( '[er_classes]', 'Site Notes: the CSS classes' ),
 		),
-		// Notes on the classes (6): class => [ the block it goes on, what it does ]. Only classes for
-		// Advanced → Additional CSS class, or that a script looks for. Each is looked up live in the code
-		// (where it is defined); one that is no longer there shows as "not found".
+		// Notes on the classes (6), by group: group => [ class => [ the block it goes on, what it does ] ].
+		// Only classes for Advanced → Additional CSS class, or that a script looks for. Each is looked up
+		// live in the code (where it is defined); one that is no longer there shows as "not found".
 		'classes' => array(
-			// Text
-			'br'                       => array( '<br> in a text (HTML)', 'a line break on phones only (below 600px)' ),
-			'two-columns-text'         => array( 'Paragraph, List', 'the text in 2 columns (1 below 782px)' ),
-			'three-columns-text'       => array( 'Paragraph, List', 'the text in 3 columns (1 below 782px)' ),
-			'four-columns-text'        => array( 'Paragraph, List', 'the text in 4 columns (1 below 782px)' ),
-			'left-align'               => array( 'any block', 'the text left; on a flex-container: the items left' ),
-			'emphasized-design-green'  => array( 'Paragraph', 'italic, green, a line on the left, indented' ),
-			'emphasized-design-orange' => array( 'Paragraph', 'italic, orange, a line on the left, indented' ),
-			'emphasized-design-purple' => array( 'Paragraph', 'italic, purple, a line on the left, indented' ),
-			'font-design-green'        => array( 'any text block', 'the text green' ),
-			'font-design-orange'       => array( 'any text block', 'the text orange' ),
-			'font-design-purple'       => array( 'any text block', 'the text purple' ),
-			// Boxes and cards
-			'column-highlight'         => array( 'Column', 'the card look, little padding' ),
-			'paragraph-highlight'      => array( 'Paragraph', 'the card look, large padding' ),
-			'card-highlight'           => array( 'Group, Column', 'the card look, hover, tight lines (Site Journey)' ),
-			'text-box'                 => array( 'Group', '25px padding, 25px below' ),
-			'box-background'           => array( 'Group', 'the card colours (light, dark)' ),
-			'box-shadow'               => array( 'Group', 'a shadow (dark mode: the card look)' ),
-			'resizable-box'            => array( 'Group', '350px high, scrolls, the height can be dragged' ),
-			'image-bedps'              => array( 'Image', "a card like Display Posts' (16:9, the caption as title)" ),
-			'image-bedps-figcaption'   => array( 'caption in Custom HTML (Photo Album)', 'the card title' ),
-			// Images and video
-			'zoom'                     => array( 'Image', '35% wide, full size on hover' ),
-			'zoom-x2'                  => array( 'Image', 'twice the size on hover' ),
-			'blob-animation'           => array( 'Image', 'a slowly changing blob shape, still on hover' ),
-			'profile-photo'            => array( 'Column with an Image', 'a round photo; from 782px the column a fixed width' ),
-			'caption-medium'           => array( 'Image, Embed', 'the caption in medium size (20px)' ),
-			'image-invert'             => array( 'Image', 'the colours inverted in dark mode (dark logos)' ),
-			'wp-block-video-osho'      => array( 'Video', 'the video 75% wide' ),
-			// Details, tables, lists
-			'details-accordion'        => array( 'Details', 'an accordion row (+ / −); rows in a row stack tight' ),
-			'details-left'             => array( 'Details', 'the summary larger (medium)' ),
-			'details-button'           => array( 'Details', 'the summary as a centred button' ),
-			'table-compact'            => array( 'Table', 'compact rows' ),
-			'table-roomy'              => array( 'Table', 'roomier rows' ),
-			'er-timeline'              => array( 'List', 'a timeline: a line, a dot per item, <em> as the date' ),
-			// Layout
-			'flex-container'           => array( 'Group, Custom HTML', 'its items in a row, centred, wrapping' ),
-			'flex-item-country-icons'  => array( 'item in a flex-container (Photo Album)', '60px wide' ),
-			'er-stack'                 => array( 'Group', 'its rows one below the other, 12px apart' ),
-			'er-row'                   => array( 'Group', 'things side by side, centred, 8px apart' ),
-			'hide-on-small'            => array( 'any block', 'hidden below 782px' ),
-			'er-cover-host'            => array( 'Group (front page)', 'holds [er_frontpage_cover] as its first block' ),
-			'er-social-icon-row'       => array( 'Group of linked images', 'round icons in a centred row' ),
-			'er-social-icon-link'      => array( 'the link around an icon', 'a white round chip' ),
-			'er-social-icon-fill'      => array( 'with er-social-icon-link', 'the icon fills the chip' ),
-			// Read by scripts
-			'counter-grid'             => array( 'Custom HTML holding the counter cards', "the counters' grid, with counter-discs or counter-tiles" ),
-			'counter-discs'            => array( 'with counter-grid', 'round counters, six in a row' ),
-			'counter-tiles'            => array( 'with counter-grid', 'rectangular counters, icon left, three in a row' ),
-			'tts-skip'                 => array( 'any block', 'not read aloud' ),
-			'slideshow-single-item'                => array( 'Group, Display Posts wrapper_class', 'slider: 1 at a time, slide, with controls, with dots' ),
-			'slideshow-single-item-fade'           => array( 'Group, Display Posts wrapper_class', 'slider: 1 at a time, fade, no controls, with dots' ),
-			'slideshow-single-item-no-dots'        => array( 'Group, Display Posts wrapper_class', 'slider: 1 at a time, fade, no controls, no dots' ),
-			'slideshow-single-item-chromeless'     => array( 'Group, Display Posts wrapper_class', 'slider: 1 at a time, slide, no controls, no dots' ),
-			'slideshow-multiple-items'             => array( 'Group, Display Posts wrapper_class', 'slider: 2 at a time, slide, with controls, with dots' ),
-			'slideshow-multiple-items-3'           => array( 'Group, Display Posts wrapper_class', 'slider: 3 at a time, slide, with controls, with dots' ),
-			'slideshow-multiple-items-4'           => array( 'Group, Display Posts wrapper_class', 'slider: 4 at a time, slide, with controls, with dots' ),
-			'slideshow-multiple-items-vertical'    => array( 'Group, Display Posts wrapper_class', 'slider: 3 at a time, vertical, no controls, no dots' ),
-			'slideshow-multiple-items-center-mode' => array( 'Group, Display Posts wrapper_class', 'slider: 1 centred, its neighbours showing, with controls, with dots' ),
-			'slideshow-quotes'                     => array( 'set by My Quotes', 'slider: quotes, 1 at a time, fade, no controls, with dots' ),
+			'Text' => array(
+				'br'                       => array( '<br> in a text (HTML)', 'a line break on phones only (below 600px)' ),
+				'two-columns-text'         => array( 'Paragraph, List', 'the text in 2 columns (1 below 782px)' ),
+				'three-columns-text'       => array( 'Paragraph, List', 'the text in 3 columns (1 below 782px)' ),
+				'four-columns-text'        => array( 'Paragraph, List', 'the text in 4 columns (1 below 782px)' ),
+				'left-align'               => array( 'any block', 'the text left; on a flex-container: the items left' ),
+				'emphasized-design-green'  => array( 'Paragraph', 'italic, green, a line on the left, indented' ),
+				'emphasized-design-orange' => array( 'Paragraph', 'italic, orange, a line on the left, indented' ),
+				'emphasized-design-purple' => array( 'Paragraph', 'italic, purple, a line on the left, indented' ),
+				'font-design-green'        => array( 'any text block', 'the text green' ),
+				'font-design-orange'       => array( 'any text block', 'the text orange' ),
+				'font-design-purple'       => array( 'any text block', 'the text purple' ),
+			),
+			'Boxes and cards' => array(
+				'column-highlight'         => array( 'Column', 'the card look, little padding' ),
+				'paragraph-highlight'      => array( 'Paragraph', 'the card look, large padding' ),
+				'card-highlight'           => array( 'Group, Column', 'the card look, hover, tight lines (Site Journey)' ),
+				'text-box'                 => array( 'Group', '25px padding, 25px below' ),
+				'box-background'           => array( 'Group', 'the card colours (light, dark)' ),
+				'box-shadow'               => array( 'Group', 'a shadow (dark mode: the card look)' ),
+				'resizable-box'            => array( 'Group', '350px high, scrolls, the height can be dragged' ),
+				'image-bedps'              => array( 'Image', "a card like Display Posts' (16:9, the caption as title)" ),
+				'image-bedps-figcaption'   => array( 'caption in Custom HTML (Photo Album)', 'the card title' ),
+			),
+			'Images and video' => array(
+				'zoom'                     => array( 'Image', '35% wide, full size on hover' ),
+				'zoom-x2'                  => array( 'Image', 'twice the size on hover' ),
+				'blob-animation'           => array( 'Image', 'a slowly changing blob shape, still on hover' ),
+				'profile-photo'            => array( 'Column with an Image', 'a round photo; from 782px the column a fixed width' ),
+				'caption-medium'           => array( 'Image, Embed', 'the caption in medium size (20px)' ),
+				'image-invert'             => array( 'Image', 'the colours inverted in dark mode (dark logos)' ),
+				'wp-block-video-osho'      => array( 'Video', 'the video 75% wide' ),
+			),
+			'Details, tables and lists' => array(
+				'details-accordion'        => array( 'Details', 'an accordion row (+ / −); rows in a row stack tight' ),
+				'details-left'             => array( 'Details', 'the summary larger (medium)' ),
+				'details-button'           => array( 'Details', 'the summary as a centred button' ),
+				'table-compact'            => array( 'Table', 'compact rows' ),
+				'table-roomy'              => array( 'Table', 'roomier rows' ),
+				'er-timeline'              => array( 'List', 'a timeline: a line, a dot per item, <em> as the date' ),
+			),
+			'Layout' => array(
+				'flex-container'           => array( 'Group, Custom HTML', 'its items in a row, centred, wrapping' ),
+				'flex-item-country-icons'  => array( 'item in a flex-container (Photo Album)', '60px wide' ),
+				'er-stack'                 => array( 'Group', 'its rows one below the other, 12px apart' ),
+				'er-row'                   => array( 'Group', 'things side by side, centred, 8px apart' ),
+				'hide-on-small'            => array( 'any block', 'hidden below 782px' ),
+				'er-cover-host'            => array( 'Group (front page)', 'holds [er_frontpage_cover] as its first block' ),
+				'er-social-icon-row'       => array( 'Group of linked images', 'round icons in a centred row' ),
+				'er-social-icon-link'      => array( 'the link around an icon', 'a white round chip' ),
+				'er-social-icon-fill'      => array( 'with er-social-icon-link', 'the icon fills the chip' ),
+			),
+			'Sliders' => array(
+				'slideshow-single-item'                => array( 'Group, Display Posts wrapper_class', '1 at a time, slide, with controls, with dots' ),
+				'slideshow-single-item-fade'           => array( 'Group, Display Posts wrapper_class', '1 at a time, fade, no controls, with dots' ),
+				'slideshow-single-item-no-dots'        => array( 'Group, Display Posts wrapper_class', '1 at a time, fade, no controls, no dots' ),
+				'slideshow-single-item-chromeless'     => array( 'Group, Display Posts wrapper_class', '1 at a time, slide, no controls, no dots' ),
+				'slideshow-multiple-items'             => array( 'Group, Display Posts wrapper_class', '2 at a time, slide, with controls, with dots' ),
+				'slideshow-multiple-items-3'           => array( 'Group, Display Posts wrapper_class', '3 at a time, slide, with controls, with dots' ),
+				'slideshow-multiple-items-4'           => array( 'Group, Display Posts wrapper_class', '4 at a time, slide, with controls, with dots' ),
+				'slideshow-multiple-items-vertical'    => array( 'Group, Display Posts wrapper_class', '3 at a time, vertical, no controls, no dots' ),
+				'slideshow-multiple-items-center-mode' => array( 'Group, Display Posts wrapper_class', '1 centred, its neighbours showing, with controls, with dots' ),
+				'slideshow-quotes'                     => array( 'set by My Quotes', 'quotes, 1 at a time, fade, no controls, with dots' ),
+			),
+			'Read by scripts' => array(
+				'counter-grid'             => array( 'Custom HTML holding the counter cards', "the counters' grid, with counter-discs or counter-tiles" ),
+				'counter-discs'            => array( 'with counter-grid', 'round counters, six in a row' ),
+				'counter-tiles'            => array( 'with counter-grid', 'rectangular counters, icon left, three in a row' ),
+				'tts-skip'                 => array( 'any block', 'not read aloud' ),
+			),
 		),
 	);
 }
@@ -191,7 +199,12 @@ add_action( 'wp_head', function () {
 		.er-palette-chip {display: inline-block; width: 1.4em; height: 1.4em; margin-right: 0.6em; vertical-align: middle; border: 1px solid var(--color-5); border-radius: var(--er-radius-sm);}
 		/* Variables, Shortcodes, CSS Classes [er_tokens] [er_shortcodes] [er_classes] (4-6): the name in the first column on one line */
 		.er-notes-code td:first-child {white-space: nowrap;}
-		/* Not registered, not found (5, 6) */
+		/* Shortcodes, CSS Classes (5, 6): a group's heading row; the attributes below a shortcode, small; Used to the right,
+		   a 0 (unused) in orange; not registered, not found */
+		.er-notes-group td {background: var(--er-card-bg-hover); border-top: 2px solid var(--color-9); font-weight: var(--er-fw-bold);}
+		.er-notes-attrs {display: block; margin-top: 0.2em; font-size: var(--er-fs-xs); white-space: normal;}
+		.er-notes-code .er-notes-used {text-align: right; width: 1%;}
+		.er-notes-used.is-zero {color: var(--er-orange); font-weight: var(--er-fw-bold);}
 		.er-notes-missing {color: var(--color-2); font-style: italic;}
 	</style>
 	<?php
@@ -811,7 +824,7 @@ add_shortcode( 'er_tokens', function ( $atts ) {
 // ---- 5. + 6. Shared: the code and the content that the shortcodes and classes are looked up in ----
 // The code, read at the moment of viewing: every active snippet as the site runs it (the files' own register
 // under wp-content/code-snippets/<folder>/{php,css}/index.php) and the theme's own files: its PHP, style.css and
-// the scripts and styles in assets/ (not the minified originals). label (snippet name or theme file) => code
+// the scripts and styles in assets/ (not the minified originals). label (snippet name or file name) => code
 function er_notes_sources() {
 	static $sources = null;
 	if ( null !== $sources ) {
@@ -831,7 +844,8 @@ function er_notes_sources() {
 	$files = array_merge( glob( $dir . '/*.php' ) ?: array(), array( $dir . '/style.css' ), glob( $dir . '/assets/*/*.js' ) ?: array(), glob( $dir . '/assets/*/*.css' ) ?: array() );
 	foreach ( $files as $file ) {
 		if ( false === strpos( basename( $file ), '.min.' ) && is_readable( $file ) ) {
-			$sources[ substr( $file, strlen( $dir ) + 1 ) ] = (string) file_get_contents( $file );
+			$name = basename( $file ); // e.g. style.css; an asset without its version: eric-slider-init.js
+			$sources[ preg_replace( '/-v[\d.]+(?=\.(js|css)$)/', '', $name ) ] = (string) file_get_contents( $file );
 		}
 	}
 	return $sources;
@@ -890,10 +904,10 @@ function er_notes_used() {
 }
 
 // ---- 5. [er_shortcodes]: every shortcode, for the private page Site Notes ----
-// Every shortcode WordPress knows, read live, so none goes missing. Where: the snippet or theme file whose
-// add_shortcode names it; a tag made in the code (e.g. 'total_' . $type) is found by the line its function
+// Every shortcode WordPress knows, read live, so none goes missing, in a group per snippet or theme file: the one
+// whose add_shortcode names it; a tag made in the code (e.g. 'total_' . $type) is found by the line its function
 // stands on. Plugins and WordPress itself come last. The note and how to write it: SETTINGS (0); a shortcode
-// listed there that WordPress no longer knows shows as "not registered".
+// listed there that WordPress no longer knows shows in a last group, "not registered".
 function er_notes_shortcode_rows() {
 	global $shortcode_tags;
 	$notes   = er_notes_settings()['shortcodes'];
@@ -943,42 +957,58 @@ function er_notes_shortcode_rows() {
 	} );
 	return $rows;
 }
+// How a shortcode is written, in two parts: the tag (with its closing tag, if any) and its attributes, which show
+// below it in small, so the column stays narrow. '[er_cached key="x"]…[/er_cached]' → [ '[er_cached]…[/er_cached]', 'key="x"' ]
+function er_notes_usage_parts( $usage ) {
+	return preg_match( '/^\[([\w-]+)\s+([^\]]*)\](.*)$/u', $usage, $m ) ? array( '[' . $m[1] . ']' . $m[3], $m[2] ) : array( $usage, '' );
+}
 // [er_shortcodes]
 add_shortcode( 'er_shortcodes', function () {
 	if ( ! current_user_can( 'edit_posts' ) ) {
 		return ''; // the page is private anyway
 	}
-	$used = er_notes_used()['shortcodes'];
-	$html = '';
-	foreach ( er_notes_shortcode_rows() as list( $group, $where, $usage, $note, $tag ) ) {
-		$where = 2 === $group ? '<span class="er-notes-missing">not registered</span>' : esc_html( $where );
-		$html .= '<tr><td><code>' . esc_html( $usage ) . '</code></td><td>' . $where . '</td><td>' . esc_html( $note ) . '</td><td>' . (int) ( $used[ $tag ] ?? 0 ) . '</td></tr>';
+	$used  = er_notes_used()['shortcodes'];
+	$html  = '';
+	$group = null;
+	foreach ( er_notes_shortcode_rows() as list( $kind, $where, $usage, $note, $tag ) ) {
+		$heading = 2 === $kind ? '<span class="er-notes-missing">not registered</span>' : esc_html( $where );
+		if ( $heading !== $group ) { // a group per snippet (or plugin), its name as the heading
+			$html .= '<tr class="er-notes-group"><td colspan="3">' . $heading . '</td></tr>';
+			$group = $heading;
+		}
+		list( $code, $attrs ) = er_notes_usage_parts( $usage );
+		$n     = (int) ( $used[ $tag ] ?? 0 );
+		$html .= '<tr><td><code>' . esc_html( $code ) . '</code>' . ( '' !== $attrs ? '<code class="er-notes-attrs">' . esc_html( $attrs ) . '</code>' : '' ) . '</td>'
+			. '<td>' . esc_html( $note ) . '</td><td class="er-notes-used' . ( $n ? '' : ' is-zero' ) . '">' . $n . '</td></tr>';
 	}
-	return $html ? '<figure class="wp-block-table er-notes-code"><table><thead><tr><th>Shortcode</th><th>Where</th><th>Note</th><th>Used</th></tr></thead><tbody>' . $html . '</tbody></table></figure>' : '';
+	return $html ? '<figure class="wp-block-table er-notes-code"><table><thead><tr><th>Shortcode</th><th>Note</th><th class="er-notes-used">Used</th></tr></thead><tbody>' . $html . '</tbody></table></figure>' : '';
 } );
 
 // ---- 6. [er_classes]: the classes to put on blocks, for the private page Site Notes ----
-// The classes in SETTINGS (0), sorted by name. Where: every snippet or theme file that names the class as a
-// selector (.class; without a hyphen not right after a name, as obj.zoom in a script) or, with a hyphen, also as a
-// string ('class', e.g. a slider profile); this snippet left out. None: "not found" (the class is gone, its row can go).
+// The classes in SETTINGS (0), by their groups there, sorted by name within a group. Where: every snippet or
+// theme file that names the class as a selector (.class; without a hyphen not right after a name, as obj.zoom in
+// a script) or, with a hyphen, also as a string ('class', e.g. a slider profile); this snippet left out. None:
+// "not found" (the class is gone, its row can go). Returns group => [ class => [ on, note, where (labels) ] ]
 function er_notes_class_rows() {
 	$sources = er_notes_sources();
-	$rows    = array(); // class => [ on, note, where (labels) ]
-	foreach ( er_notes_settings()['classes'] as $class => list( $on, $note ) ) {
-		$where   = array();
-		$name    = preg_quote( $class, '/' );
-		$pattern = false === strpos( $class, '-' )
-			? '/(?<![\w$)\]])\.' . $name . '(?![\w-])/'       // no hyphen: a selector not after a name (obj.zoom in a script is no class)
-			: '/(?:\.' . $name . '|[\'"]' . $name . '[\'"])(?![\w-])/'; // with one: any selector (.a.b too) or a string
-		foreach ( $sources as $label => $code ) {
-			if ( false === strpos( $code, 'function er_notes_settings' ) && preg_match( $pattern, $code ) ) {
-				$where[] = $label;
+	$groups  = array();
+	foreach ( er_notes_settings()['classes'] as $group => $classes ) {
+		foreach ( $classes as $class => list( $on, $note ) ) {
+			$where   = array();
+			$name    = preg_quote( $class, '/' );
+			$pattern = false === strpos( $class, '-' )
+				? '/(?<![\w$)\]])\.' . $name . '(?![\w-])/'       // no hyphen: a selector not after a name (obj.zoom in a script is no class)
+				: '/(?:\.' . $name . '|[\'"]' . $name . '[\'"])(?![\w-])/'; // with one: any selector (.a.b too) or a string
+			foreach ( $sources as $label => $code ) {
+				if ( false === strpos( $code, 'function er_notes_settings' ) && preg_match( $pattern, $code ) ) {
+					$where[] = $label;
+				}
 			}
+			$groups[ $group ][ $class ] = array( $on, $note, $where );
 		}
-		$rows[ $class ] = array( $on, $note, $where );
+		uksort( $groups[ $group ], 'strnatcasecmp' );
 	}
-	uksort( $rows, 'strnatcasecmp' );
-	return $rows;
+	return $groups;
 }
 // [er_classes]
 add_shortcode( 'er_classes', function () {
@@ -987,9 +1017,14 @@ add_shortcode( 'er_classes', function () {
 	}
 	$used = er_notes_used()['classes'];
 	$html = '';
-	foreach ( er_notes_class_rows() as $class => list( $on, $note, $where ) ) {
-		$where = $where ? esc_html( implode( ', ', $where ) ) : '<span class="er-notes-missing">not found</span>';
-		$html .= '<tr><td><code>' . esc_html( $class ) . '</code></td><td>' . esc_html( $on ) . '</td><td>' . esc_html( $note ) . '</td><td>' . $where . '</td><td>' . (int) ( $used[ $class ] ?? 0 ) . '</td></tr>';
+	foreach ( er_notes_class_rows() as $group => $classes ) {
+		$html .= '<tr class="er-notes-group"><td colspan="5">' . esc_html( $group ) . '</td></tr>';
+		foreach ( $classes as $class => list( $on, $note, $where ) ) {
+			$where = $where ? esc_html( implode( ', ', $where ) ) : '<span class="er-notes-missing">not found</span>';
+			$n     = (int) ( $used[ $class ] ?? 0 );
+			$html .= '<tr><td><code>' . esc_html( $class ) . '</code></td><td>' . esc_html( $on ) . '</td><td>' . esc_html( $note ) . '</td><td>' . $where . '</td>'
+				. '<td class="er-notes-used' . ( $n ? '' : ' is-zero' ) . '">' . $n . '</td></tr>';
+		}
 	}
-	return $html ? '<figure class="wp-block-table er-notes-code"><table><thead><tr><th>Class</th><th>On</th><th>Note</th><th>Where</th><th>Used</th></tr></thead><tbody>' . $html . '</tbody></table></figure>' : '';
+	return $html ? '<figure class="wp-block-table er-notes-code"><table><thead><tr><th>Class</th><th>On</th><th>Note</th><th>Where</th><th class="er-notes-used">Used</th></tr></thead><tbody>' . $html . '</tbody></table></figure>' : '';
 } );
