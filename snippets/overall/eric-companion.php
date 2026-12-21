@@ -1898,15 +1898,17 @@ function er_other_topics_row( $term ) {
 	if ( ! isset( $overviews[ $term->taxonomy ] ) ) {
 		return '';
 	}
-	$ids = get_terms( array(
+	// Whole terms, not ids: only on terms does What counts (1d) drop a topic that holds only uncounted items, as the
+	// row below does. With ids those were counted too and could turn 3 cards into a slider that repeats them.
+	$terms = get_terms( array(
 		'taxonomy'   => $term->taxonomy,
 		'hide_empty' => true,
-		'fields'     => 'ids',
 		'exclude'    => array( $term->term_id ),
 	) );
-	if ( empty( $ids ) || is_wp_error( $ids ) ) {
+	if ( empty( $terms ) || is_wp_error( $terms ) ) {
 		return '';
 	}
+	$ids = wp_list_pluck( $terms, 'term_id' );
 	list( $anchor, $label, $url ) = $overviews[ $term->taxonomy ];
 	// As Related: fewer than ER_SLIDER_FROM → a static row (a slider would only repeat them), more → the slider
 	$layout = count( $ids ) >= ER_SLIDER_FROM ? 'slideshow-multiple-items-4' : 'is-layout-grid';
