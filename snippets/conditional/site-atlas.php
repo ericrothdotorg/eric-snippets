@@ -641,11 +641,12 @@ add_action( 'wp_footer', function () {
 // THIS ENTRY: the part journey of the card (Eric Companion PHP 7g)
 // ======================================
 // On a place's own page. The entry's constellation: its type and its first topic (as its breadcrumbs), for
-// entries without a topic the type's (n). The part: Site Journey's card (er_this_entry_card), which opens the
-// Galaxy with this entry picked (#pick=, as every link to Site Journey on the page), the entries it links with in
-// and outside the constellation (both directions), how many of the constellation the visitor has read and the
-// next unread one (erSiteAtlasLib.next, as the Almost-there card). The read marks come from the browser list, so
-// the script below finishes the reading lines; they stay hidden until then.
+// entries without a topic the type's (n). A galaxy's centre that is itself of the galaxy's type (My Pages, in the
+// middle of Pages) has no topic: its constellation is the whole galaxy ("in Pages"). The part: Site Journey's card
+// (er_this_entry_card), which opens the Galaxy with this entry picked (#pick=, as every link to Site Journey on
+// the page), the entries it links with in and outside the constellation (both directions), how many of the
+// constellation the visitor has read and the next unread one (erSiteAtlasLib.next, as the Almost-there card). The
+// read marks come from the browser list, so the script below finishes the reading lines; they stay hidden until then.
 function er_site_atlas_this_entry( $id ) {
 	static $done = array();
 	if ( isset( $done[ $id ] ) ) {
@@ -656,19 +657,24 @@ function er_site_atlas_this_entry( $id ) {
 	foreach ( $items as $it ) {
 		$by[ $it['i'] ] = $it;
 	}
-	if ( ! isset( $by[ $id ] ) || empty( $by[ $id ]['g'] ) ) {
+	$me    = $by[ $id ] ?? null;
+	$whole = $me && ! $me['g'] && ( $me['h'] ?? '' ) === $me['y']; // the galaxy's centre, of its own type
+	if ( ! $me || ( ! $me['g'] && ! $whole ) ) {
 		return $done[ $id ] = null;
 	}
-	$me    = $by[ $id ];
-	$terms = get_the_terms( $id, er_site_atlas_types()[ $me['y'] ][1] );
-	$topic = $terms && ! is_wp_error( $terms ) ? html_entity_decode( $terms[0]->name, ENT_QUOTES, 'UTF-8' ) : '';
-	if ( ! in_array( $topic, $me['g'], true ) ) {
-		$topic = $me['g'][0];
+	if ( $whole ) {
+		$topic = er_site_atlas_types()[ $me['y'] ][0]; // "Pages"
+	} else {
+		$terms = get_the_terms( $id, er_site_atlas_types()[ $me['y'] ][1] );
+		$topic = $terms && ! is_wp_error( $terms ) ? html_entity_decode( $terms[0]->name, ENT_QUOTES, 'UTF-8' ) : '';
+		if ( ! in_array( $topic, $me['g'], true ) ) {
+			$topic = $me['g'][0];
+		}
 	}
 	$members = array();
 	$here    = array(); // entries linking to this one
 	foreach ( $items as $it ) {
-		if ( $it['y'] === $me['y'] && in_array( $topic, $it['g'], true ) ) {
+		if ( $it['y'] === $me['y'] && ( $whole || in_array( $topic, $it['g'], true ) ) ) {
 			$members[] = array( $it['i'], $it['t'], $it['u'] );
 		}
 		if ( in_array( $id, $it['o'] ?? array(), true ) ) {
