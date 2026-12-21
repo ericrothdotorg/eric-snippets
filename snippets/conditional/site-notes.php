@@ -134,7 +134,6 @@ function er_notes_settings() {
 				'blob-animation'           => array( 'Image', 'a slowly changing blob shape, still on hover' ),
 				'profile-photo'            => array( 'Column with an Image', 'a round photo; from 782px the column a fixed width' ),
 				'caption-medium'           => array( 'Image, Embed', 'the caption in medium size (20px)' ),
-				'image-invert'             => array( 'Image', 'the colours inverted in dark mode (dark logos)' ),
 				'wp-block-video-osho'      => array( 'Video', 'the video 75% wide' ),
 			),
 			'Details, tables and lists' => array(

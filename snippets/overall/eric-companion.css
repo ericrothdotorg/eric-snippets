@@ -201,7 +201,6 @@ body.dark-mode .wp-block-tab-list button[aria-selected="true"] {background: var(
 @media (max-width: 781px) {.profile-photo img {width: clamp(125px, 50vw, 180px); margin-inline: auto;}}
 /* Opt-in caption size: Add class "caption-medium" (20 px) to the image or embed block. */
 figure.caption-medium figcaption.wp-element-caption {font-size: var(--er-fs-md);}
-body.dark-mode .image-invert {filter: invert(1);}
 body.dark-mode .wp-image-148107 {content: url("/wp-content/uploads/2025/07/github-mark-white.png");} /* GitHub logo in Happy Coding! */
 
 /* ---- B4. "Imitate DPS - Bill Erickson" cards (.image-bedps) ---- */
