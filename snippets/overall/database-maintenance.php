@@ -27,18 +27,6 @@ add_action('init', function () {
 
 add_action('er_weekly_cleanup', 'er_dbm_run_cleanup');
 
-// ONE-TIME, remove after the first admin page view: the last-cleanup record moves from its
-// old names (custom_last_cleanup, _result, _success) to er_dbm_last_cleanup, _result, _success.
-add_action('admin_init', function () {
-	foreach (['', '_result', '_success'] as $part) {
-		$old = get_option('custom_last_cleanup' . $part, null);
-		if (null !== $old) {
-			update_option('er_dbm_last_cleanup' . $part, $old);
-			delete_option('custom_last_cleanup' . $part);
-		}
-	}
-});
-
 // Runs the cleanup, records its result and returns it: [ 'success' => bool, 'message' => string ]
 function er_dbm_run_cleanup() {
 	global $wpdb;
