@@ -6,15 +6,19 @@
 //
 // CONTENTS
 //
-//   0. SETTINGS                the page's slug and the texts: change things here
+//   0. SETTINGS                the page's slug, the texts, the notes on shortcodes and classes: change things here
 //   0b. STYLES                 the page's look, only on this page (search "SITE NOTES STYLES")
 //   1. PLANNED ENTRIES         the block "Planned entries" (er/planned)
 //   2. TO DO                   what is up to me [er_notes_todo]
 //   2b. STANDALONE             entries without any link, for a look, not a to-do [er_notes_standalone type]
 //   3. COLOURS                 colour table [er_palette]
 //   4. VARIABLES               the other variables, by what they do [er_tokens]
+//   5. SHORTCODES              every shortcode: where, what for, how often used [er_shortcodes]
+//   6. CSS CLASSES             the classes to put on blocks: on what, what for, where, how often used [er_classes]
 //
 // Everything the page needs is in this snippet: delete it and nothing of Site Notes is left anywhere.
+// SELF-CONTAINED: never put anything for this page into another file (no comments, markers, settings,
+// styles, helpers). Look things up in other code; never write into it.
 // It uses Eric Companion PHP's building blocks (collections, What counts 1d, connections 1g), so it
 // runs after it (priority 15); without it, this snippet does nothing. Custom Dashboard reads the slug
 // (SETTINGS) for its Site Notes buttons.
@@ -47,6 +51,123 @@ function er_notes_settings() {
 			// Standalone entries [er_notes_standalone] (2b): no Links Here, no Links Out
 			'standaloneNone' => 'Nothing standalone.',
 		),
+		// Notes on the shortcodes (5): tag => [ how to write it, what it does ]. The table lists every
+		// shortcode WordPress knows, read live; one missing here shows without a note, one listed here
+		// that no longer exists shows as "not registered".
+		'shortcodes' => array(
+			'er_accessibility_settings' => array( '[er_accessibility_settings]', 'the accessibility settings' ),
+			'display-taxonomies'        => array( '[display-taxonomies taxonomy="category" show_count="true" wrapper="ul"]', 'the terms of a taxonomy, counted as What counts says' ),
+			'er_cached'                 => array( '[er_cached key="blog-select" ttl="43200"]…[/er_cached]', 'keeps the output of what it wraps for ttl seconds' ),
+			'er_breadcrumbs'            => array( '[er_breadcrumbs]', 'the breadcrumb trail (hero, footer)' ),
+			'er_hero'                   => array( '[er_hero]', 'template only: the hero (title, excerpt, breadcrumbs)' ),
+			'er_cpt_archive'            => array( '[er_cpt_archive post_type="my-interests" limit="-1" orderby="rand" filtering="yes"]', 'a collection grid with filter pills (overview pages, archive templates)' ),
+			'er_related_posts'          => array( '[er_related_posts]', 'template only: Related below an entry' ),
+			'er_entry_end'              => array( '[er_entry_end sidebar="yes"]', 'template only: Entry End after the content' ),
+			'er_entry_footer'           => array( '[er_entry_footer]', 'share row and Previous / Next (in the Entry End patterns)' ),
+			'er_page_random'            => array( '[er_page_random]', 'template only: Random at the end of a page' ),
+			'er_this_entry'             => array( '[er_this_entry place="sidebar" sidebar="yes"]', 'the This Entry card (sidebar part, Entry End patterns)' ),
+			'er_frontpage_cover'        => array( '[er_frontpage_cover]', 'front page: the cover (first block of a Group with the class er-cover-host)' ),
+			'quote_text'                => array( '[quote_text id="123"]', 'the quote of an entry (id: one or several, the first with a quote; empty: this entry)' ),
+			'quote_random'              => array( '[quote_random]', 'one random quote (sidebar)' ),
+			'quotes_slider'             => array( '[quotes_slider groups="about-me"]', 'quotes in a slider (groups: slugs, empty: all)' ),
+			'quotes_slider_context'     => array( '[quotes_slider_context]', 'quotes in a slider, the groups taken from the page it is on' ),
+			'er_site_atlas_progress'    => array( '[er_site_atlas_progress]', "Site Journey: the reader's ring and bars" ),
+			'er_site_atlas_galaxy'      => array( '[er_site_atlas_galaxy label="Choose a type:" visited="read" notyet="unread" next="next"]', 'Site Journey: the Galaxy | Index' ),
+			'er_site_atlas_countries'   => array( '[er_site_atlas_countries count="20" skip="0"]', "Site Journey: the explorers' countries, most first (after skip, count of them; 0: all)" ),
+			'er_site_atlas_stat'        => array( '[er_site_atlas_stat show="percent" size="big"]', 'Site Journey: one number (show: which one; …-note: the line under a card)' ),
+			'er_site_atlas_qr_code'     => array( '[er_site_atlas_qr_code]', "Site Journey: where the personal link's QR code shows" ),
+			'reusable'                  => array( '[reusable id="123"]', 'a published synced pattern, by its id' ),
+			'total_post'                => array( '[total_post]', 'how many posts count (What counts)' ),
+			'total_page'                => array( '[total_page]', 'how many pages count' ),
+			'total_my_interests'        => array( '[total_my_interests]', 'how many My Interests entries count' ),
+			'total_my_quotes'           => array( '[total_my_quotes]', 'how many quotes count' ),
+			'total_my_traits'           => array( '[total_my_traits]', 'how many traits count' ),
+			'total_media'               => array( '[total_media]', 'Publications: a mix of pages, posts and PDFs, so counted by hand' ),
+			'post_stats'                => array( '[post_stats]', 'the statistics of this entry (sidebar: Statistics)' ),
+			'merged_tag_cloud'          => array( '[merged_tag_cloud taxonomies="things, topics, …" number="45" separator=""]', 'terms of several taxonomies in one cloud (footer)' ),
+			'er_subscribe_form'         => array( '[er_subscribe_form]', 'the subscription form' ),
+			'post_views'                => array( '[post_views id="123" after="Views"]', 'the views tile of an entry (empty id: this one)' ),
+			'like_dislike_buttons'      => array( '[like_dislike_buttons]', 'the vote tiles of this entry' ),
+			'today_total_views'         => array( '[today_total_views]', 'views today and in total, site-wide' ),
+			'today_total_likes'         => array( '[today_total_likes]', 'likes today and in total, site-wide' ),
+			'today_total_dislikes'      => array( '[today_total_dislikes]', 'dislikes today and in total, site-wide' ),
+			'live_user_map'             => array( '[live_user_map]', 'Site Reach: the map' ),
+			'currently_visited_pages'   => array( '[currently_visited_pages]', 'Site Reach: the pages read right now' ),
+			'past_visited_pages'        => array( '[past_visited_pages]', 'Site Reach: the pages read before' ),
+			'er_notes_todo'             => array( '[er_notes_todo]', 'Site Notes: what is up to me' ),
+			'er_notes_standalone'       => array( '[er_notes_standalone type="my-interests"]', 'Site Notes: entries without any link' ),
+			'er_palette'                => array( '[er_palette]', 'Site Notes: the colours, light and dark, with their contrast' ),
+			'er_tokens'                 => array( '[er_tokens group="font-size"]', 'Site Notes: the other variables (font-size, font, spacing, shape, layout, other)' ),
+			'er_shortcodes'             => array( '[er_shortcodes]', 'Site Notes: this table' ),
+			'er_classes'                => array( '[er_classes]', 'Site Notes: the CSS classes' ),
+		),
+		// Notes on the classes (6): class => [ the block it goes on, what it does ]. Only classes for
+		// Advanced → Additional CSS class, or that a script looks for. Each is looked up live in the code
+		// (where it is defined); one that is no longer there shows as "not found".
+		'classes' => array(
+			// Text
+			'br'                       => array( '<br> in a text (HTML)', 'a line break on phones only (below 600px)' ),
+			'two-columns-text'         => array( 'Paragraph, List', 'the text in 2 columns (1 below 782px)' ),
+			'three-columns-text'       => array( 'Paragraph, List', 'the text in 3 columns (1 below 782px)' ),
+			'four-columns-text'        => array( 'Paragraph, List', 'the text in 4 columns (1 below 782px)' ),
+			'left-align'               => array( 'any block', 'the text left; on a flex-container: the items left' ),
+			'emphasized-design-green'  => array( 'Paragraph', 'italic, green, a line on the left, indented' ),
+			'emphasized-design-orange' => array( 'Paragraph', 'italic, orange, a line on the left, indented' ),
+			'emphasized-design-purple' => array( 'Paragraph', 'italic, purple, a line on the left, indented' ),
+			'font-design-green'        => array( 'any text block', 'the text green' ),
+			'font-design-orange'       => array( 'any text block', 'the text orange' ),
+			'font-design-purple'       => array( 'any text block', 'the text purple' ),
+			// Boxes and cards
+			'column-highlight'         => array( 'Column', 'the card look, little padding' ),
+			'paragraph-highlight'      => array( 'Paragraph', 'the card look, large padding' ),
+			'card-highlight'           => array( 'Group, Column', 'the card look, hover, tight lines (Site Journey)' ),
+			'text-box'                 => array( 'Group', '25px padding, 25px below' ),
+			'box-background'           => array( 'Group', 'the card colours (light, dark)' ),
+			'box-shadow'               => array( 'Group', 'a shadow (dark mode: the card look)' ),
+			'resizable-box'            => array( 'Group', '350px high, scrolls, the height can be dragged' ),
+			'image-bedps'              => array( 'Image', "a card like Display Posts' (16:9, the caption as title)" ),
+			'image-bedps-figcaption'   => array( 'caption in Custom HTML (Photo Album)', 'the card title' ),
+			// Images and video
+			'zoom'                     => array( 'Image', '35% wide, full size on hover' ),
+			'zoom-x2'                  => array( 'Image', 'twice the size on hover' ),
+			'blob-animation'           => array( 'Image', 'a slowly changing blob shape, still on hover' ),
+			'profile-photo'            => array( 'Column with an Image', 'a round photo; from 782px the column a fixed width' ),
+			'caption-medium'           => array( 'Image, Embed', 'the caption in medium size (20px)' ),
+			'image-invert'             => array( 'Image', 'the colours inverted in dark mode (dark logos)' ),
+			'wp-block-video-osho'      => array( 'Video', 'the video 75% wide' ),
+			// Details, tables, lists
+			'details-accordion'        => array( 'Details', 'an accordion row (+ / −); rows in a row stack tight' ),
+			'details-left'             => array( 'Details', 'the summary larger (medium)' ),
+			'details-button'           => array( 'Details', 'the summary as a centred button' ),
+			'table-compact'            => array( 'Table', 'compact rows' ),
+			'table-roomy'              => array( 'Table', 'roomier rows' ),
+			'er-timeline'              => array( 'List', 'a timeline: a line, a dot per item, <em> as the date' ),
+			// Layout
+			'flex-container'           => array( 'Group, Custom HTML', 'its items in a row, centred, wrapping' ),
+			'flex-item-country-icons'  => array( 'item in a flex-container (Photo Album)', '60px wide' ),
+			'er-stack'                 => array( 'Group', 'its rows one below the other, 12px apart' ),
+			'er-row'                   => array( 'Group', 'things side by side, centred, 8px apart' ),
+			'hide-on-small'            => array( 'any block', 'hidden below 782px' ),
+			'er-cover-host'            => array( 'Group (front page)', 'holds [er_frontpage_cover] as its first block' ),
+			'er-social-icon-row'       => array( 'Group of linked images', 'round icons in a centred row' ),
+			'er-social-icon-link'      => array( 'the link around an icon', 'a white round chip' ),
+			'er-social-icon-fill'      => array( 'with er-social-icon-link', 'the icon fills the chip' ),
+			// Read by scripts
+			'counter-grid'             => array( 'Custom HTML holding the counter cards', "the counters' grid, with counter-discs or counter-tiles" ),
+			'counter-discs'            => array( 'with counter-grid', 'round counters, six in a row' ),
+			'counter-tiles'            => array( 'with counter-grid', 'rectangular counters, icon left, three in a row' ),
+			'tts-skip'                 => array( 'any block', 'not read aloud' ),
+			'slideshow-single-item'                => array( 'Group, Display Posts wrapper_class', 'slider: 1 at a time, slide, with controls, with dots' ),
+			'slideshow-single-item-fade'           => array( 'Group, Display Posts wrapper_class', 'slider: 1 at a time, fade, no controls, with dots' ),
+			'slideshow-single-item-no-dots'        => array( 'Group, Display Posts wrapper_class', 'slider: 1 at a time, fade, no controls, no dots' ),
+			'slideshow-single-item-chromeless'     => array( 'Group, Display Posts wrapper_class', 'slider: 1 at a time, slide, no controls, no dots' ),
+			'slideshow-multiple-items'             => array( 'Group, Display Posts wrapper_class', 'slider: 2 at a time, slide, with controls, with dots' ),
+			'slideshow-multiple-items-3'           => array( 'Group, Display Posts wrapper_class', 'slider: 3 at a time, slide, with controls, with dots' ),
+			'slideshow-multiple-items-4'           => array( 'Group, Display Posts wrapper_class', 'slider: 4 at a time, slide, with controls, with dots' ),
+			'slideshow-multiple-items-vertical'    => array( 'Group, Display Posts wrapper_class', 'slider: 3 at a time, vertical, no controls, no dots' ),
+			'slideshow-multiple-items-center-mode' => array( 'Group, Display Posts wrapper_class', 'slider: 1 centred, its neighbours showing, with controls, with dots' ),
+			'slideshow-quotes'                     => array( 'set by My Quotes', 'slider: quotes, 1 at a time, fade, no controls, with dots' ),
+		),
 	);
 }
 
@@ -68,8 +189,10 @@ add_action( 'wp_head', function () {
 		.er-palette td:not(:last-child) {white-space: nowrap;}
 		.er-palette td:last-child {width: 100%;}
 		.er-palette-chip {display: inline-block; width: 1.4em; height: 1.4em; margin-right: 0.6em; vertical-align: middle; border: 1px solid var(--color-5); border-radius: var(--er-radius-sm);}
-		/* Variables [er_tokens] (4): a variable's name on one line */
-		.er-tokens td:first-child {white-space: nowrap;}
+		/* Variables, Shortcodes, CSS Classes [er_tokens] [er_shortcodes] [er_classes] (4-6): the name in the first column on one line */
+		.er-notes-code td:first-child {white-space: nowrap;}
+		/* Not registered, not found (5, 6) */
+		.er-notes-missing {color: var(--color-2); font-style: italic;}
 	</style>
 	<?php
 } );
@@ -682,5 +805,191 @@ add_shortcode( 'er_tokens', function ( $atts ) {
 			$html .= '<tr><td><code>var(--' . esc_html( $name ) . ')</code></td><td><code>' . esc_html( $value ) . '</code></td><td>' . esc_html( $note ) . '</td></tr>';
 		}
 	}
-	return $html ? '<figure class="wp-block-table er-tokens"><table><thead><tr><th>Variable</th><th>Value</th><th>Note</th></tr></thead><tbody>' . $html . '</tbody></table></figure>' : '';
+	return $html ? '<figure class="wp-block-table er-notes-code"><table><thead><tr><th>Variable</th><th>Value</th><th>Note</th></tr></thead><tbody>' . $html . '</tbody></table></figure>' : '';
+} );
+
+// ---- 5. + 6. Shared: the code and the content that the shortcodes and classes are looked up in ----
+// The code, read at the moment of viewing: every active snippet as the site runs it (the files' own register
+// under wp-content/code-snippets/<folder>/{php,css}/index.php) and the theme's own files: its PHP, style.css and
+// the scripts and styles in assets/ (not the minified originals). label (snippet name or theme file) => code
+function er_notes_sources() {
+	static $sources = null;
+	if ( null !== $sources ) {
+		return $sources;
+	}
+	$sources = array();
+	$indexes = array_merge( glob( WP_CONTENT_DIR . '/code-snippets/*/php/index.php' ) ?: array(), glob( WP_CONTENT_DIR . '/code-snippets/*/css/index.php' ) ?: array() );
+	foreach ( $indexes as $index ) {
+		$register = include $index;
+		foreach ( is_array( $register ) ? $register : array() as $snip ) {
+			if ( empty( $snip['trashed'] ) && ! empty( $snip['active'] ) ) {
+				$sources[ (string) ( $snip['name'] ?? '' ) ] = (string) ( $snip['code'] ?? '' );
+			}
+		}
+	}
+	$dir   = get_stylesheet_directory();
+	$files = array_merge( glob( $dir . '/*.php' ) ?: array(), array( $dir . '/style.css' ), glob( $dir . '/assets/*/*.js' ) ?: array(), glob( $dir . '/assets/*/*.css' ) ?: array() );
+	foreach ( $files as $file ) {
+		if ( false === strpos( basename( $file ), '.min.' ) && is_readable( $file ) ) {
+			$sources[ substr( $file, strlen( $dir ) + 1 ) ] = (string) file_get_contents( $file );
+		}
+	}
+	return $sources;
+}
+
+// Column "Used": in how many places each shortcode and class is used. A place is an entry in any state but trash
+// (posts, pages, the collections, synced patterns …) or a template, part or pattern of the theme. A shortcode
+// counts where its tag stands in the content ([tag …], not [[tag]]); a class where it is set: class="…" in the
+// saved HTML, "className" in a block's settings (blocks that save no HTML) or wrapper_class="…" of a Display Posts
+// shortcode. The entries are read when the page opens, then kept until anything is saved (transient
+// er_notes_used); the theme's files are read each time. Returns [ 'shortcodes' => tag => n, 'classes' => class => n ]
+foreach ( array( 'save_post', 'deleted_post' ) as $er_hook ) {
+	add_action( $er_hook, function () { delete_transient( 'er_notes_used' ); } );
+}
+unset( $er_hook );
+function er_notes_used() {
+	static $used = null;
+	if ( null !== $used ) {
+		return $used;
+	}
+	$add = function ( $content, &$into ) {
+		if ( preg_match_all( '/(?<!\[)\[([\w-]+)/', $content, $m ) ) {
+			foreach ( array_unique( $m[1] ) as $tag ) {
+				$into['shortcodes'][ $tag ] = ( $into['shortcodes'][ $tag ] ?? 0 ) + 1;
+			}
+		}
+		if ( preg_match_all( '/(?:\bclass="|"className":"|wrapper_class=")([^"]*)"/', $content, $m ) ) {
+			foreach ( array_unique( preg_split( '/\s+/', implode( ' ', $m[1] ), -1, PREG_SPLIT_NO_EMPTY ) ) as $class ) {
+				$into['classes'][ $class ] = ( $into['classes'][ $class ] ?? 0 ) + 1;
+			}
+		}
+	};
+	$used = get_transient( 'er_notes_used' );
+	if ( ! is_array( $used ) ) {
+		global $wpdb;
+		$used = array( 'shortcodes' => array(), 'classes' => array() );
+		$last = 0;
+		do { // 200 entries at a time: never every entry's content in memory at once
+			$rows = $wpdb->get_results( $wpdb->prepare(
+				"SELECT ID, post_content FROM {$wpdb->posts} WHERE ID > %d AND post_status NOT IN ('trash', 'auto-draft', 'inherit')
+				AND post_type NOT IN ('revision', 'attachment', 'customize_changeset', 'oembed_cache') ORDER BY ID LIMIT 200",
+				$last
+			) );
+			foreach ( $rows as $row ) {
+				$add( (string) $row->post_content, $used );
+				$last = (int) $row->ID;
+			}
+		} while ( 200 === count( $rows ) );
+		set_transient( 'er_notes_used', $used, WEEK_IN_SECONDS );
+	}
+	$dir = get_stylesheet_directory();
+	foreach ( array_merge( glob( $dir . '/templates/*.html' ) ?: array(), glob( $dir . '/parts/*.html' ) ?: array(), glob( $dir . '/patterns/*.php' ) ?: array() ) as $file ) {
+		$add( (string) file_get_contents( $file ), $used );
+	}
+	return $used;
+}
+
+// ---- 5. [er_shortcodes]: every shortcode, for the private page Site Notes ----
+// Every shortcode WordPress knows, read live, so none goes missing. Where: the snippet or theme file whose
+// add_shortcode names it; a tag made in the code (e.g. 'total_' . $type) is found by the line its function
+// stands on. Plugins and WordPress itself come last. The note and how to write it: SETTINGS (0); a shortcode
+// listed there that WordPress no longer knows shows as "not registered".
+function er_notes_shortcode_rows() {
+	global $shortcode_tags;
+	$notes   = er_notes_settings()['shortcodes'];
+	$sources = er_notes_sources();
+	$found   = array(); // tag => where
+	foreach ( $sources as $label => $code ) {
+		preg_match_all( '/^[ \t]*add_shortcode\(\s*[\'"]([\w-]+)[\'"]/m', $code, $all );
+		foreach ( $all[1] as $tag ) {
+			$found += array( $tag => $label );
+		}
+	}
+	$rows = array(); // [ 0 ours / 1 plugin or WordPress / 2 not registered, where, how to write it, note, tag ]
+	foreach ( (array) $shortcode_tags as $tag => $callback ) {
+		$where = $found[ $tag ] ?? '';
+		$group = 0;
+		if ( '' === $where ) {
+			try {
+				$ref  = is_array( $callback ) ? new ReflectionMethod( $callback[0], $callback[1] ) : new ReflectionFunction( $callback );
+				$file = (string) $ref->getFileName();
+				$line = (int) $ref->getStartLine();
+			} catch ( Throwable $e ) {
+				$file = '';
+				$line = 0;
+			}
+			$lines = ( $file && is_readable( $file ) ) ? file( $file, FILE_IGNORE_NEW_LINES ) : array();
+			$own   = isset( $lines[ $line - 1 ] ) && false !== strpos( $lines[ $line - 1 ], 'add_shortcode' ) ? trim( $lines[ $line - 1 ] ) : '';
+			foreach ( $own ? $sources : array() as $label => $code ) {
+				if ( false !== strpos( $code, $own ) ) {
+					$where = $label;
+					break;
+				}
+			}
+			if ( '' === $where ) {
+				$path    = wp_normalize_path( $file );
+				$plugins = wp_normalize_path( WP_PLUGIN_DIR ) . '/';
+				$where   = 0 === strpos( $path, $plugins ) ? 'Plugin: ' . explode( '/', substr( $path, strlen( $plugins ) ) )[0] : 'WordPress';
+				$group   = 1;
+			}
+		}
+		$rows[] = array( $group, $where, $notes[ $tag ][0] ?? '[' . $tag . ']', $notes[ $tag ][1] ?? '', $tag );
+	}
+	foreach ( array_diff_key( $notes, (array) $shortcode_tags ) as $tag => $note ) {
+		$rows[] = array( 2, '', $note[0], $note[1], $tag );
+	}
+	usort( $rows, function ( $a, $b ) {
+		return $a[0] <=> $b[0] ?: strnatcasecmp( $a[1], $b[1] ) ?: strnatcasecmp( $a[4], $b[4] ); // ours first, by where, then tag
+	} );
+	return $rows;
+}
+// [er_shortcodes]
+add_shortcode( 'er_shortcodes', function () {
+	if ( ! current_user_can( 'edit_posts' ) ) {
+		return ''; // the page is private anyway
+	}
+	$used = er_notes_used()['shortcodes'];
+	$html = '';
+	foreach ( er_notes_shortcode_rows() as list( $group, $where, $usage, $note, $tag ) ) {
+		$where = 2 === $group ? '<span class="er-notes-missing">not registered</span>' : esc_html( $where );
+		$html .= '<tr><td><code>' . esc_html( $usage ) . '</code></td><td>' . $where . '</td><td>' . esc_html( $note ) . '</td><td>' . (int) ( $used[ $tag ] ?? 0 ) . '</td></tr>';
+	}
+	return $html ? '<figure class="wp-block-table er-notes-code"><table><thead><tr><th>Shortcode</th><th>Where</th><th>Note</th><th>Used</th></tr></thead><tbody>' . $html . '</tbody></table></figure>' : '';
+} );
+
+// ---- 6. [er_classes]: the classes to put on blocks, for the private page Site Notes ----
+// The classes in SETTINGS (0), sorted by name. Where: every snippet or theme file that names the class as a
+// selector (.class; without a hyphen not right after a name, as obj.zoom in a script) or, with a hyphen, also as a
+// string ('class', e.g. a slider profile); this snippet left out. None: "not found" (the class is gone, its row can go).
+function er_notes_class_rows() {
+	$sources = er_notes_sources();
+	$rows    = array(); // class => [ on, note, where (labels) ]
+	foreach ( er_notes_settings()['classes'] as $class => list( $on, $note ) ) {
+		$where   = array();
+		$name    = preg_quote( $class, '/' );
+		$pattern = false === strpos( $class, '-' )
+			? '/(?<![\w$)\]])\.' . $name . '(?![\w-])/'       // no hyphen: a selector not after a name (obj.zoom in a script is no class)
+			: '/(?:\.' . $name . '|[\'"]' . $name . '[\'"])(?![\w-])/'; // with one: any selector (.a.b too) or a string
+		foreach ( $sources as $label => $code ) {
+			if ( false === strpos( $code, 'function er_notes_settings' ) && preg_match( $pattern, $code ) ) {
+				$where[] = $label;
+			}
+		}
+		$rows[ $class ] = array( $on, $note, $where );
+	}
+	uksort( $rows, 'strnatcasecmp' );
+	return $rows;
+}
+// [er_classes]
+add_shortcode( 'er_classes', function () {
+	if ( ! current_user_can( 'edit_posts' ) ) {
+		return ''; // the page is private anyway
+	}
+	$used = er_notes_used()['classes'];
+	$html = '';
+	foreach ( er_notes_class_rows() as $class => list( $on, $note, $where ) ) {
+		$where = $where ? esc_html( implode( ', ', $where ) ) : '<span class="er-notes-missing">not found</span>';
+		$html .= '<tr><td><code>' . esc_html( $class ) . '</code></td><td>' . esc_html( $on ) . '</td><td>' . esc_html( $note ) . '</td><td>' . $where . '</td><td>' . (int) ( $used[ $class ] ?? 0 ) . '</td></tr>';
+	}
+	return $html ? '<figure class="wp-block-table er-notes-code"><table><thead><tr><th>Class</th><th>On</th><th>Note</th><th>Where</th><th>Used</th></tr></thead><tbody>' . $html . '</tbody></table></figure>' : '';
 } );

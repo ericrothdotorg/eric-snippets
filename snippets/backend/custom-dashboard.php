@@ -3,6 +3,9 @@
 
 /* ============================================================================
  * CUSTOM DASHBOARD — the admin dashboard's own widgets (admin only)
+ * SELF-CONTAINED: everything the dashboard needs lives in this snippet. Never put
+ * anything for it into another file (no comments, markers, settings, styles,
+ * helpers). Read from other snippets behind function_exists(); never write into them.
  * ----------------------------------------------------------------------------
  * SECTIONS
  *   Settings ............ numbers, widgets, links, feeds, thresholds, exceptions:
