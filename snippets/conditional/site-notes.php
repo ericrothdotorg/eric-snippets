@@ -106,7 +106,6 @@ function er_notes_settings() {
 		// live in the code (where it is defined); one that is no longer there shows as "not found".
 		'classes' => array(
 			'Text' => array(
-				'br'                       => array( '<br> in a text (HTML)', 'a line break on phones only (below 600px)' ),
 				'two-columns-text'         => array( 'Paragraph, List', 'the text in 2 columns (1 below 782px)' ),
 				'three-columns-text'       => array( 'Paragraph, List', 'the text in 3 columns (1 below 782px)' ),
 				'four-columns-text'        => array( 'Paragraph, List', 'the text in 4 columns (1 below 782px)' ),

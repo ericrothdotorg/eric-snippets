@@ -29,7 +29,7 @@
      where used).
    ------------------------------------------------------------
    CONTENTS
-     A. TYPOGRAPHY & TEXT HELPERS   line-break / colour, text-columns, design blocks
+     A. TYPOGRAPHY & TEXT HELPERS   colour, text-columns, design blocks
      B. COMPONENTS                  details / accordion, pills (tag cloud, core tabs), image effects,
                                     bedps cards, embeds / video, buttons, boxes, social-icon rows,
                                     enlarge (full-window view)
@@ -45,10 +45,6 @@
 /* ============================================================
    A. TYPOGRAPHY & TEXT HELPERS
    ============================================================ */
-
-/* ---- Line-break helper ---- */
-.br {display: none;}
-@media (max-width: 599px) {.br {display: block;}}
 
 /* ---- Text as columns (also lists: the class on the List block). The line between the columns only
    for text: a list's bullets already separate its columns. ---- */
