@@ -1125,7 +1125,7 @@ add_action( 'wp_head', function () {
 		.er-site-atlas-qrcode .er-site-atlas-link {margin-top: 16px;}
 		.er-site-atlas-stat.is-big {display: block; font-size: var(--er-fs-xl); font-weight: var(--er-fw-bold); line-height: 1.2; color: var(--color-4);} /* xl: long constellation names wrap between words */
 		body.dark-mode .er-site-atlas-stat.is-big {color: var(--color-7);}
-		:is(body, body.dark-mode) .er-site-atlas-stat.is-big.is-num {color: var(--er-purple);} /* a number: the site's number purple (as the counters), counts up */
+		:is(body, body.dark-mode) .er-site-atlas-stat.is-big.is-num {color: var(--er-purple);} /* a number: the site's number purple (as the counters) */
 		.er-site-atlas-stat.is-note {display: block; font-style: italic; text-align: left;} /* the note under a card's value: no justified gaps */
 		.er-site-atlas-msg {margin: 0.5rem 0 0; font-size: var(--er-fs-sm); color: var(--site-atlas-head);}
 		.er-site-atlas-msg:empty {display: none;}
@@ -1374,10 +1374,10 @@ add_action( 'wp_footer', function () {
 			return s;
 		}
 		// A number on its own line (size="big"): purple, counting up (Number Counter's erCountUp; without it the
-		// value shows at once). "<1%" stays as it is. The ring's percentage is purple too, but does not count:
-		// it sits at the top, a visitor would scroll past before it ends.
+		// value shows at once). "<1%" stays as it is. The ring's percentage and the constellations completed are
+		// purple too, but do not count: they sit at the top, a visitor would scroll past before they end.
 		function countUp(e, v) {
-			if (window.erCountUp && /^[\d,]+%?$/.test(v)) window.erCountUp(e, v); else e.textContent = v;
+			if (window.erCountUp && e.getAttribute('data-site-atlas-stat') !== 'completed' && /^[\d,]+%?$/.test(v)) window.erCountUp(e, v); else e.textContent = v;
 		}
 		function isNumber(v) { return typeof v === 'string' && /^(<1|[\d,]+)%?$/.test(v); }
 		function numbers() {
