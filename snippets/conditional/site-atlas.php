@@ -13,38 +13,34 @@
  *   One list of all entries (the places, section "The places") on the Site Journey page:
  *   progress, achievement and explorer cards, the Galaxy | Index block, the explorers'
  *   countries, and a personal link / QR code to continue on another device. Built in the
- *   editor from normal blocks plus the building blocks below ([er_site_atlas_progress],
- *   [er_site_atlas_galaxy], [er_site_atlas_countries], [er_site_atlas_stat],
- *   [er_site_atlas_qr_code]); the live values load after the page (admin-ajax
- *   er_site_atlas_data). The Galaxy | Index block shows one type at a time, two ways:
+ *   editor from normal blocks plus the building blocks below ([er_site_atlas_galaxy],
+ *   [er_site_atlas_countries], [er_site_atlas_stat], [er_site_atlas_qr_code]); the live values
+ *   load after the page (admin-ajax er_site_atlas_data). The Galaxy | Index block shows one type at a time, two ways:
  *   - Galaxy: one constellation per topic (the front page above all), a star per entry.
  *   - Index: the same entries as a list by topic; built into the page, so it is plain
  *     HTML: also the way to every entry for keyboard and screen reader users.
  *   Picking a star or an entry shows, in the panel beside, how it links: Links Here (entries
  *   that link to it), Links Out (entries it links to), and in the Galaxy as lines.
  *   Every place a visitor opens adds its id to a list in the browser (localStorage
- *   "er_site_atlas"; logged-in users too, counted like everyone else). Only the number
- *   of places read is sent (own request, after load, bots skipped) and kept per visitor
- *   for the levels; which places, only once the visitor asks for a personal link (Copy
- *   Personal Link / Show QR Code). That link holds a random code; the server keeps the
- *   places read under it, kept up to date as the visitor reads, so opening the link
+ *   "er_site_atlas"; logged-in users too). It stays there: something is only sent
+ *   once the visitor asks for a personal link (Copy Personal Link / Show QR Code). That
+ *   link holds a random code; the server keeps the places read under it, kept up to date as the visitor reads, so opening the link
  *   brings the progress back in any browser (the browser keeps the code in localStorage
  *   "er_site_atlas_link"). The explorer figures (how many visitors, from where) are Site
  *   Reach's: every visitor of the last 90 days, read from Visitor Tracking's table.
  *
  * OWNS
- *   Table er_site_atlas (visitor_id, explored, link_code, ids, updated_at): created and
- *   updated here (dbDelta), cleaned here (ER_SITE_ATLAS_DAYS, links ER_SITE_ATLAS_LINK_DAYS,
- *   daily cron er_site_atlas_daily_cleanup).
+ *   Table er_site_atlas (link_code, ids, updated_at): the personal links. Created and
+ *   updated here (dbDelta), cleaned here (ER_SITE_ATLAS_LINK_DAYS, daily cron
+ *   er_site_atlas_daily_cleanup).
  *
  * READS (behind function_exists, never writes)
  *   Eric Companion PHP: er_uncounted_ids() (1d), er_things_hub_id(), connections
  *   er_links_to() (1g), enlarge (1f)
  *   Number Counter: window.erCountUp(), the count-up of the purple numbers (without it,
  *   the numbers just appear)
- *   Visitor Tracking: er_trk_visitor_id(), er_trk_is_bot(), er_trk_is_datacenter(),
- *   er_trk_get_client_ip(), er_trk_anonymize_ip(); er_live_visitors: the explorer figures
- *   (every visitor, as on Site Reach)
+ *   Visitor Tracking: er_trk_is_bot(), er_trk_get_client_ip(), er_trk_anonymize_ip();
+ *   er_live_visitors: the explorer figures (every visitor, as on Site Reach)
  *
  * COUNTED
  *   Every published page, post, interest, quote and trait, except the German
@@ -55,7 +51,7 @@
  *   Settings              numbers, constellation colours, all wording
  *   Helpers               the browser list's name, shared JS rules, types, hubs
  *   The places            all places (cached 12 h), constellation links
- *   Table & progress      er_site_atlas table, the progress request, personal links, daily cleanup
+ *   Table & progress      er_site_atlas table, the personal links, daily cleanup
  *   Recording             every place adds itself to the browser list (wp_footer 20)
  *   Data for the page     admin-ajax er_site_atlas_data: places + what the visitors add up to
  *   The page              Site Journey's shortcodes, its CSS (wp_head) and JS (wp_footer 21)
@@ -64,6 +60,7 @@
  * COMMON CHANGES (where to make them)
  *   In the editor, no code:
  *     Headings, intro texts, cards, buttons   normal blocks on the Site Journey page
+ *     Reading discs (icons, links, words)     the Custom HTML block under Your Reading So Far
  *     Galaxy key words, tab label             [er_site_atlas_galaxy label visited notyet next]
  *     Button order / position                 move the Button blocks freely
  *     Where the QR code appears               a Shortcode block with [er_site_atlas_qr_code];
@@ -71,6 +68,7 @@
  *   In this snippet: everything in SETTINGS, right below this header
  *     Numbers (90-day window)                 ER_SITE_ATLAS_DAYS
  *     Personal links (kept, made per hour)    ER_SITE_ATLAS_LINK_DAYS, ER_SITE_ATLAS_LINKS_PER_HOUR
+ *     Levels (from how many entries)          er_site_atlas_texts()       (levels, levelsAt)
  *     Colours of the constellations           er_site_atlas_hues()
  *     Wording the scripts write               er_site_atlas_texts()       (keep %d / %s)
  *     Sizes, spacing, other colours           search "SITE ATLAS STYLES"
@@ -84,7 +82,7 @@
 // Styles (sizes, spacing, other colours): search for "SITE ATLAS STYLES".
 
 defined( 'ER_SITE_ATLAS_DAYS' ) || define( 'ER_SITE_ATLAS_DAYS', 90 ); // same window as Visitor Tracking
-defined( 'ER_SITE_ATLAS_REQUESTS' ) || define( 'ER_SITE_ATLAS_REQUESTS', 30 ); // progress requests per IP and minute, at most (as Visitor Tracking's beacon)
+defined( 'ER_SITE_ATLAS_REQUESTS' ) || define( 'ER_SITE_ATLAS_REQUESTS', 30 ); // personal link requests per IP and minute, at most (as Visitor Tracking's beacon)
 defined( 'ER_SITE_ATLAS_LINK_DAYS' ) || define( 'ER_SITE_ATLAS_LINK_DAYS', 365 ); // a personal link not used for this long is deleted
 defined( 'ER_SITE_ATLAS_PAGE' ) || define( 'ER_SITE_ATLAS_PAGE', '/this-site/site-journey/' ); // the Site Journey page: the card This Entry links there
 defined( 'ER_SITE_ATLAS_LINKS_PER_HOUR' ) || define( 'ER_SITE_ATLAS_LINKS_PER_HOUR', 5 ); // new personal links per IP and hour, at most
@@ -98,13 +96,12 @@ function er_site_atlas_hues() {
 // here only. %d / %1$d / %2$d / %s are filled in by the script: keep them.
 function er_site_atlas_texts() {
 	return array(
-		// [er_site_atlas_progress] and [er_site_atlas_galaxy]: type names, "42 of 350"
+		// [er_site_atlas_galaxy]: type names
 		'pages'        => 'Pages',
 		'posts'        => 'Posts',
 		'interests'    => 'Interests',
 		'quotes'       => 'Quotes',
 		'traits'       => 'Traits',
-		'of'           => '%1$d of %2$d',
 
 		// [er_site_atlas_galaxy]: the switch, the panel, the Index
 		'galaxy'       => 'Galaxy',
@@ -136,34 +133,34 @@ function er_site_atlas_texts() {
 		'close'        => 'Close enlarged galaxy',
 		'reset'        => 'Reset view',
 
-		// [er_site_atlas_stat show="level"] and "level-note" (card: level)
-		// Levels by where a visitor stands among all visitors of the last 90 days
+		// The achievement cards: each card's title is in the editor, here is the line under its value
+		// Level: by the number of entries read. The sentence below the cards (editor) names these numbers too
 		'levels'       => array( 'Newcomer', 'Explorer', 'Pathfinder', 'Voyager', 'Legend' ),
-		'lvTop'        => 'Among the top %s of visitors',	// "Among the top 25% of visitors · "
-		'lvIn1'        => 'in 1 more entry',	// after the next level in bold: "Pathfinder in 1 more entry"
-		'lvInN'        => 'in %d more entries',	// "Pathfinder in 3 more entries"
-		'lvLegend'     => 'You\'ve read more than anyone',	// the top level, Legend
+		'levelsAt'     => array( 1, 5, 25, 100 ),	// read at least this many; the last level: every entry
+		'lvIn1'        => '1 more entry',	// in bold, then lvTo: "1 more entry to Pathfinder"
+		'lvInN'        => '%d more entries',	// "4 more entries to Legend"
+		'lvTo'         => 'to %s',
+		'lvLegend'     => 'You’ve read every entry',	// the top level, Legend
 
-		// [er_site_atlas_stat show="completed-note"] (card: constellations completed; the value is the number)
+		// Constellations completed: "3 of 36"
 		// A constellation = one term of a type's taxonomy (Pages: things, Posts: category, …): its entries, drawn together in the Galaxy
-		'done0'        => 'Constellations completed – your first one is waiting',	// 0
-		'done1'        => 'Constellation completed',	// 1
-		'doneN'        => 'Constellations completed',	// 2 or more
+		'doneOf'       => '%1$d of %2$d',
+		'done0'        => 'Your first one is waiting',	// 0
+		'done1'        => 'You’ve read every entry in it',	// 1
+		'doneN'        => 'You’ve read every entry in them',	// 2 or more
 
-		// [er_site_atlas_stat show="favourite-note"] (card: favourite constellation; the value is its name)
-		'fav1'         => 'Your favourite constellation · 1 entry',
-		'favN'         => 'Your favourite constellation · %d entries',
-		'favNone'      => 'Your favourite constellation shows up here',	// nothing read yet
+		// Favourite constellation: its name
+		'favRead'      => 'You’ve read %1$d of its %2$d entries',
+		'favNone'      => 'Shows up once you start reading',	// nothing read yet
+
+		// Read this next: an entry of the constellation closest to done; the constellation follows as a link
+		'nextLeft'     => 'Then %d left in',	// "Then 1 left in Professional"
+		'nextLast'     => 'Completes',	// its last unread entry: "Completes Professional"
+		'nextNone'     => 'You’ve read them all!',	// every constellation finished
 
 		// [er_site_atlas_stat show="my-country-note"] (card: explorers from the visitor's country; the value is their number)
 		'countryNote'  => 'Explorers from %s, you included',	// %s: the country, in bold
 		'countryNone'  => 'Explorers from your country, you included',	// the country is not known (yet)
-
-		// [er_site_atlas_stat show="almost-note"] (card: almost there; the value is the constellation's name)
-		// The next unread entry follows as a link: "… · next: Deeds"
-		'near1'        => 'Almost there: 1 entry to go · next:',
-		'nearN'        => 'Almost there: %d entries to go · next:',
-		'nearAll'      => 'You\'ve read them all!',	// every constellation finished
 
 		// Buttons #site-atlas-new, #site-atlas-link, #site-atlas-qr (feedback on the button, 3 s)
 		'everywhere'   => 'You\'ve read them all!',	// #site-atlas-new with nothing left unread
@@ -207,7 +204,7 @@ function er_site_atlas_js_lib() {
 		// The browser list of read entries (ids); empty if missing or unreadable
 		. 'load: function (key) { var v = []; try { v = JSON.parse(localStorage.getItem(key)) || []; } catch (e) {} return Array.isArray(v) ? v : []; },'
 		// The next unread entry of a constellation (ids in site order): the first unread one after
-		// "self", wrapping around; from the start if self is not in it. The Almost-there card
+		// "self", wrapping around; from the start if self is not in it. The card Read this next
 		// uses it (and the Galaxy's pulsing star shows the same entry).
 		. 'next: function (ids, self, isRead) { var at = ids.indexOf(self); for (var k = 1; k <= ids.length; k++) { var id = ids[(at + k + ids.length) % ids.length]; if (!isRead(id)) return id; } return 0; }'
 		. '};' . "\n";
@@ -366,24 +363,17 @@ add_action( 'delete_term', 'er_site_atlas_flush' );
 // TABLE & PROGRESS NUMBERS
 // ======================================
 
-// One row per reader: visitor_id (the visitor Visitor Tracking knows: its cookie after Accept, else a
-// hash of the anonymised IP and browser), explored (how many places read), updated_at. A reader who
-// made a personal link also has link_code (the random code in the link) and ids (the places read,
-// comma-separated), so the link can bring the progress back in any browser. Such a row follows its
-// reader: when the link is used in another browser, the row takes that browser's visitor id, so the
-// reader is counted once, not once per browser. Created and later changed with dbDelta (WordPress's
-// own table update: adds what is missing, never removes). Raise the schema number when it changes.
+// One row per personal link: link_code (the random code in the link), ids (the places read,
+// comma-separated), updated_at (last use). Created and later changed with dbDelta (WordPress's own
+// table update: adds what is missing, never removes). Raise the schema number when it changes.
 function er_site_atlas_install_table() {
 	global $wpdb;
 	require_once ABSPATH . 'wp-admin/includes/upgrade.php';
 	dbDelta( "CREATE TABLE {$wpdb->prefix}er_site_atlas (
-  visitor_id varchar(64) NOT NULL,
-  explored smallint(5) unsigned NOT NULL DEFAULT 0,
-  link_code varchar(32) DEFAULT NULL,
+  link_code varchar(32) NOT NULL,
   ids text DEFAULT NULL,
   updated_at datetime NOT NULL,
-  PRIMARY KEY  (visitor_id),
-  UNIQUE KEY link_code (link_code),
+  PRIMARY KEY  (link_code),
   KEY updated_at (updated_at)
 ) {$wpdb->get_charset_collate()};" );
 }
@@ -422,11 +412,6 @@ function er_site_atlas_guard( $per_hour = 0 ) {
 	}
 }
 
-// The visitor Visitor Tracking knows, or '' without it
-function er_site_atlas_visitor() {
-	return function_exists( 'er_trk_visitor_id' ) ? (string) er_trk_visitor_id() : '';
-}
-
 // A link code as sent by the browser, or '' if it is not one (22 characters: 16 random bytes, base64url)
 function er_site_atlas_code( $raw ) {
 	$raw = is_string( $raw ) ? $raw : '';
@@ -445,89 +430,33 @@ function er_site_atlas_ids( $csv ) {
 	return $ids;
 }
 
-// A visitor id that is about to be taken over by a link's row: if it has a row of its own, that row
-// goes. Without a link code its progress came from the same browser, which now sends it with the
-// link; with another link's code (another reader on the same id, e.g. same network and browser
-// without cookie) the row is kept under an id of its own, "l_" + its code.
-function er_site_atlas_free( $visitor_id, $keep_code ) {
-	global $wpdb;
-	$t   = $wpdb->prefix . 'er_site_atlas';
-	$row = $wpdb->get_row( $wpdb->prepare( "SELECT link_code FROM $t WHERE visitor_id = %s", $visitor_id ) );
-	if ( ! $row || $row->link_code === $keep_code ) {
-		return;
-	}
-	if ( $row->link_code ) {
-		$wpdb->update( $t, array( 'visitor_id' => 'l_' . $row->link_code ), array( 'visitor_id' => $visitor_id ) );
-	} else {
-		$wpdb->delete( $t, array( 'visitor_id' => $visitor_id ) );
-	}
-}
-
-// The progress, sent by the recording script (below) after load from every place a visitor opens,
-// and by the Site Journey page after a personal link was opened. Rows are in site time.
-//   Without a link: explored, the number of places read. It comes from the browser, so it is capped
-//   at the number of places; it never goes down. Needs Visitor Tracking (the visitor's id).
-//   With a link (link + ids): the places read are added to the link's row, which takes this visitor's
-//   id. A link that no longer exists answers 410: the browser forgets it.
-// Logged-in users count like everyone else; visits from server centres don't count (Visitor Tracking's
-// check, as on Site Reach).
+// A personal link kept up to date: sent by the recording script (below) after load from every place a
+// visitor with a link opens, and by the Site Journey page after a link was opened. The places read are
+// added to the link's row (site time). A link that no longer exists answers 410: the browser forgets it.
 function er_site_atlas_store() {
 	er_site_atlas_guard();
-	if ( function_exists( 'er_trk_is_datacenter' ) && er_trk_is_datacenter() ) {
-		wp_die( '', '', array( 'response' => 204 ) );
-	}
 	global $wpdb;
-	$t       = $wpdb->prefix . 'er_site_atlas';
-	$visitor = er_site_atlas_visitor();
-	$code    = er_site_atlas_code( wp_unslash( $_POST['link'] ?? '' ) );
-	if ( $code ) {
-		$row = $wpdb->get_row( $wpdb->prepare( "SELECT visitor_id, explored, ids FROM $t WHERE link_code = %s", $code ) );
-		if ( ! $row ) {
-			wp_die( '', '', array( 'response' => 410 ) );
-		}
-		$ids = er_site_atlas_ids( $row->ids . ',' . sanitize_text_field( wp_unslash( $_POST['ids'] ?? '' ) ) );
-		$vid = '' !== $visitor ? $visitor : $row->visitor_id;
-		if ( $vid !== $row->visitor_id ) {
-			er_site_atlas_free( $vid, $code );
-		}
-		$wpdb->update( $t, array(
-			'visitor_id' => $vid,
-			'explored'   => max( (int) $row->explored, count( $ids ) ),
-			'ids'        => implode( ',', $ids ),
-			'updated_at' => current_time( 'mysql' ),
-		), array( 'link_code' => $code ) );
-		wp_die( '', '', array( 'response' => 204 ) );
+	$t    = $wpdb->prefix . 'er_site_atlas';
+	$code = er_site_atlas_code( wp_unslash( $_POST['link'] ?? '' ) );
+	$old  = $code ? $wpdb->get_row( $wpdb->prepare( "SELECT ids FROM $t WHERE link_code = %s", $code ) ) : null;
+	if ( ! $old ) {
+		wp_die( '', '', array( 'response' => 410 ) );
 	}
-	$count = min( absint( $_POST['explored'] ?? 0 ), count( er_site_atlas_items() ) );
-	if ( '' !== $visitor && $count > 0 ) {
-		$wpdb->query( $wpdb->prepare(
-			"INSERT INTO $t (visitor_id, explored, updated_at) VALUES (%s, %d, %s)
-			ON DUPLICATE KEY UPDATE explored = GREATEST(explored, VALUES(explored)), updated_at = VALUES(updated_at)",
-			$visitor, $count, current_time( 'mysql' )
-		) );
-	}
+	$ids = er_site_atlas_ids( $old->ids . ',' . sanitize_text_field( wp_unslash( $_POST['ids'] ?? '' ) ) );
+	$wpdb->update( $t, array( 'ids' => implode( ',', $ids ), 'updated_at' => current_time( 'mysql' ) ), array( 'link_code' => $code ) );
 	wp_die( '', '', array( 'response' => 204 ) );
 }
 add_action( 'wp_ajax_er_site_atlas_store', 'er_site_atlas_store' );
 add_action( 'wp_ajax_nopriv_er_site_atlas_store', 'er_site_atlas_store' );
 
 // A new personal link, only when the visitor asks for it (Copy Personal Link / Show QR Code): a new
-// random code for this visitor's row, with the places read so far (ids). Always a new code: one is
-// never handed out again to whoever shares a visitor id. At most ER_SITE_ATLAS_LINKS_PER_HOUR per IP.
+// random code with the places read so far (ids). At most ER_SITE_ATLAS_LINKS_PER_HOUR per IP.
 function er_site_atlas_link_create() {
 	er_site_atlas_guard( ER_SITE_ATLAS_LINKS_PER_HOUR );
 	global $wpdb;
-	$t    = $wpdb->prefix . 'er_site_atlas';
 	$code = rtrim( strtr( base64_encode( random_bytes( 16 ) ), '+/', '-_' ), '=' );
 	$ids  = er_site_atlas_ids( sanitize_text_field( wp_unslash( $_POST['ids'] ?? '' ) ) );
-	$vid  = er_site_atlas_visitor();
-	$vid  = '' !== $vid ? $vid : 'l_' . $code;
-	er_site_atlas_free( $vid, '' );
-	$wpdb->query( $wpdb->prepare(
-		"INSERT INTO $t (visitor_id, explored, link_code, ids, updated_at) VALUES (%s, %d, %s, %s, %s)
-		ON DUPLICATE KEY UPDATE explored = GREATEST(explored, VALUES(explored)), link_code = VALUES(link_code), ids = VALUES(ids), updated_at = VALUES(updated_at)",
-		$vid, count( $ids ), $code, implode( ',', $ids ), current_time( 'mysql' )
-	) );
+	$wpdb->insert( $wpdb->prefix . 'er_site_atlas', array( 'link_code' => $code, 'ids' => implode( ',', $ids ), 'updated_at' => current_time( 'mysql' ) ) );
 	wp_send_json_success( array( 'link' => $code ) );
 }
 add_action( 'wp_ajax_er_site_atlas_link_create', 'er_site_atlas_link_create' );
@@ -548,14 +477,12 @@ function er_site_atlas_link_load() {
 add_action( 'wp_ajax_er_site_atlas_link_load', 'er_site_atlas_link_load' );
 add_action( 'wp_ajax_nopriv_er_site_atlas_link_load', 'er_site_atlas_link_load' );
 
-// Daily: rows without a link after ER_SITE_ATLAS_DAYS, rows with one after ER_SITE_ATLAS_LINK_DAYS,
-// both since their last use. Rows are stored in site time, so the cutoffs are in site time too.
+// Daily: links not used for ER_SITE_ATLAS_LINK_DAYS. Rows are stored in site time, so the cutoff is too.
 add_action( 'er_site_atlas_daily_cleanup', function () {
 	global $wpdb;
 	er_site_atlas_install_table(); // safety net after a partial restore
 	$wpdb->query( $wpdb->prepare(
-		"DELETE FROM {$wpdb->prefix}er_site_atlas WHERE (link_code IS NULL AND updated_at < %s) OR updated_at < %s",
-		wp_date( 'Y-m-d H:i:s', time() - ER_SITE_ATLAS_DAYS * DAY_IN_SECONDS ),
+		"DELETE FROM {$wpdb->prefix}er_site_atlas WHERE updated_at < %s",
 		wp_date( 'Y-m-d H:i:s', time() - ER_SITE_ATLAS_LINK_DAYS * DAY_IN_SECONDS )
 	) );
 } );
@@ -587,11 +514,11 @@ function er_site_atlas_place() {
 // One script, two jobs, as both need this place's id:
 // 1. #pick (selected entry): every link on the page to Site Journey (This Entry card in the sidebar or at the entry's
 //    end, footer, menu, the text) gets #pick=this place; Site Journey then opens on it (arrive() there).
-// 2. Recording: the place adds itself to the browser list, then the list's length goes to er_site_atlas_store()
-// after load, when the browser is idle (at most 2 s), as Visitor Tracking's beacon does; with a
-// personal link in this browser, the link's code and the list itself too (the link stays up to date).
-// A link that no longer exists (410) is forgotten. Bots are skipped here as there (navigator.webdriver,
-// the same words in the browser name), and again on the server.
+// 2. Recording: the place adds itself to the browser list. With a personal link in this browser, the
+// link's code and the list then go to er_site_atlas_store() after load, when the browser is idle (at
+// most 2 s), so the link stays up to date; without one, nothing is sent. A link that no longer exists
+// (410) is forgotten. Bots are skipped here (navigator.webdriver, Visitor Tracking's words in the
+// browser name), and again on the server.
 add_action( 'wp_footer', function () {
 	$id = er_site_atlas_place();
 	if ( ! $id ) {
@@ -601,8 +528,8 @@ add_action( 'wp_footer', function () {
 		. 'var id=' . $id . ';if(v.indexOf(id)<0){v.push(id);try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}'
 		. 'document.querySelectorAll("a[href]").forEach(function(a){if(a.origin===location.origin&&a.pathname===' . wp_json_encode( ER_SITE_ATLAS_PAGE ) . '&&!a.hash)a.hash="pick="+id});'
 		. 'if(navigator.webdriver||/(bot|crawl|spider|slurp|lighthouse|headlesschrome)/i.test(navigator.userAgent))return;'
-		. 'var n="' . er_site_atlas_link_name() . '",l="";try{l=localStorage.getItem(n)||""}catch(e){}'
-		. 'function send(){var b=new URLSearchParams();b.set("action","er_site_atlas_store");b.set("explored",String(v.length));if(l){b.set("link",l);b.set("ids",v.join(","))}'
+		. 'var n="' . er_site_atlas_link_name() . '",l="";try{l=localStorage.getItem(n)||""}catch(e){}if(!l)return;'
+		. 'function send(){var b=new URLSearchParams();b.set("action","er_site_atlas_store");b.set("link",l);b.set("ids",v.join(","));'
 		. 'fetch("' . esc_url( admin_url( 'admin-ajax.php' ) ) . '",{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:b.toString(),keepalive:true,credentials:"same-origin"})'
 		. '.then(function(r){if(r.status===410)try{localStorage.removeItem(n)}catch(e){}}).catch(function(){})}'
 		. 'function idle(){"requestIdleCallback" in window?requestIdleCallback(send,{timeout:2000}):setTimeout(send,0)}'
@@ -618,7 +545,7 @@ add_action( 'wp_footer', function () {
 // middle of Pages) has no topic: its constellation is the whole galaxy ("in Pages"). The part: Site Journey's card
 // (er_this_entry_card), which opens the Galaxy with this entry picked (#pick=, as every link to Site Journey on
 // the page), the entries it links with in and outside the constellation (both directions), how many of the
-// constellation the visitor has read and the next unread one (erSiteAtlasLib.next, as the Almost-there card). The
+// constellation the visitor has read and the next unread one (erSiteAtlasLib.next, as the card Read this next). The
 // read marks come from the browser list, so the script below finishes the reading lines; they stay hidden until then.
 function er_site_atlas_this_entry( $id ) {
 	static $done = array();
@@ -696,7 +623,7 @@ add_action( 'wp_head', function () {
 		. '.er-te-num {color: var(--er-purple); font-weight: var(--er-fw-bold);}' // the link numbers: the site's number purple, as Site Reach's
 		. '.er-te-bar {display: block; height: 6px; margin: 8px 0; border-radius: 3px; background: var(--color-5); overflow: hidden;}'
 		. 'body.dark-mode .er-te-bar {background: var(--color-3);}'
-		. '.er-te-bar i {display: block; height: 100%; width: 0; border-radius: 3px; background: var(--color-1);}' // as the progress bars on Site Journey
+		. '.er-te-bar i {display: block; height: 100%; width: 0; border-radius: 3px; background: var(--color-1);}'
 		. '</style>' . "\n";
 }, 20 );
 
@@ -736,7 +663,6 @@ add_action( 'wp_footer', function () {
 // ======================================
 
 // What the visitors of the last 90 days add up to, cached for 15 minutes:
-//   hist      { explored: readers } - the levels: how much readers have read (this snippet's table)
 //   explorers every visitor, as on Site Reach (Visitor Tracking's table er_live_visitors)
 //   week      the visitors of the last 7 days (same table)
 //   countries [[country code, visitors], …], most first (same table)
@@ -747,15 +673,8 @@ function er_site_atlas_crowd() {
 		return $crowd;
 	}
 	global $wpdb;
-	$crowd = array( 'hist' => array(), 'explorers' => 0, 'week' => 0, 'countries' => array() );
-	$since = wp_date( 'Y-m-d H:i:s', time() - ER_SITE_ATLAS_DAYS * DAY_IN_SECONDS ); // rows with a personal link stay longer
-	$rows  = $wpdb->get_results( $wpdb->prepare(
-		"SELECT explored, COUNT(*) AS n FROM {$wpdb->prefix}er_site_atlas WHERE updated_at >= %s GROUP BY explored",
-		$since
-	), ARRAY_A );
-	foreach ( (array) $rows as $r ) {
-		$crowd['hist'][ (int) $r['explored'] ] = (int) $r['n'];
-	}
+	$crowd = array( 'explorers' => 0, 'week' => 0, 'countries' => array() );
+	$since = wp_date( 'Y-m-d H:i:s', time() - ER_SITE_ATLAS_DAYS * DAY_IN_SECONDS );
 	if ( function_exists( 'er_trk_visitor_id' ) ) { // owner of er_live_visitors: Visitor Tracking
 		$lv  = $wpdb->prefix . 'er_live_visitors';
 		$row = $wpdb->get_row( $wpdb->prepare(
@@ -782,7 +701,6 @@ function er_site_atlas_data() {
 	wp_send_json_success( array(
 		'items'     => er_site_atlas_items(),
 		'links'     => (object) er_site_atlas_constellation_links(),
-		'hist'      => (object) $crowd['hist'],
 		'explorers' => $crowd['explorers'],
 		'week'      => $crowd['week'],
 		'countries' => $crowd['countries'],
@@ -798,13 +716,11 @@ add_action( 'wp_ajax_nopriv_er_site_atlas_data', 'er_site_atlas_data' );
 // provides the live parts. Each one is optional: its script part runs only where
 // the block is on the page.
 //
-// [er_site_atlas_progress]
-//     Ring and bars.
 // [er_site_atlas_galaxy label="…" visited="…" notyet="…" next="…"]
 //     One dark block (both colour modes): the bar (types; phones: in a drawer behind one button;
 //     the switch Galaxy | Index), the view, the panel. Stays under the header while it scrolls.
 //     Galaxy: read stars shine white, lines between two read stars light up, a completed
-//     constellation shines with a ✓, the "next" entry (the Almost-there card's) pulses, a
+//     constellation shines with a ✓, the "next" entry (on the card Read this next) pulses, a
 //     constellation's name opens its page (site link style, dark pair; so do the names of the
 //     overview and front page stars). A constellation's size follows its number of entries;
 //     its tilt, elongation and star pattern come from its name. The mouse shows a star's title.
@@ -822,8 +738,10 @@ add_action( 'wp_ajax_nopriv_er_site_atlas_data', 'er_site_atlas_data' );
 //     block, which hides when nothing is left for it).
 // [er_site_atlas_stat show="…" size="big"]
 //     One live value, usable inside any text. size="big": large, on its own line.
-//     show = percent, explored, total
-//          achievement cards: level, completed, favourite, almost
+//     In a Custom HTML block no shortcode is needed: any element with data-site-atlas-stat="…" is filled.
+//     show = explored, total (entries read so far, all entries)
+//          reading discs:     pages, posts, interests, quotes, traits (read so far)
+//          achievement cards: level, completed, favourite, next
 //                             (each also as …-note: the line under the value)
 //          explorer cards:    explorers, active-week, countries,
 //                             my-country-n (explorers there, the visitor included)
@@ -836,23 +754,22 @@ add_action( 'wp_ajax_nopriv_er_site_atlas_data', 'er_site_atlas_data' );
 // Buttons: any Button block linking to #site-atlas-new (random unread place),
 // #site-atlas-link (copy the personal link) or #site-atlas-qr (show / hide the QR code).
 // Feedback such as "Link copied ✓" shows on the button itself for 3 seconds.
-// Cards: the columns holding the four achievement cards carry the class
-// card-highlight (Advanced → Additional CSS class), styled in Eric Companion CSS.
+// Reading discs: Custom HTML with Number Counter's discs (counter-grid counter-discs) plus the class
+// er-site-atlas-discs. A disc's counter-value (read so far) also fills its rim.
+// Achievement cards: Custom HTML, class er-site-atlas-cards around four card-highlight boxes (Eric Companion CSS), each with
+// its title, a live value (is-big) and its …-note (is-note). The explorer cards: columns with card-highlight.
 //
 // Rule for every value about other visitors: it never shows how little they read.
-// The level only says where a visitor stands ("among the top 5%"), the explorer
-// values count people.
+// The explorer values count people.
 
 function er_site_atlas_mark() { $GLOBALS['er_site_atlas_journey'] = true; } // style (head) and script (footer) on this page only
 
-add_shortcode( 'er_site_atlas_progress', function () {
-	er_site_atlas_mark();
-	return '<div class="er-site-atlas-progress"><div class="er-site-atlas-ringbox">'
-		. '<svg class="er-site-atlas-ring" viewBox="0 0 112 112" aria-hidden="true">'
-		. '<circle cx="56" cy="56" r="46" fill="none" stroke-width="10" class="er-site-atlas-track"/>'
-		. '<circle cx="56" cy="56" r="46" fill="none" stroke-width="10" stroke-linecap="round" stroke-dasharray="0 289" transform="rotate(-90 56 56)" class="er-site-atlas-arc"/>'
-		. '</svg><div class="er-site-atlas-ringtxt"><b class="er-site-atlas-pct">0%</b><span class="er-site-atlas-of"></span></div></div>'
-		. '<div class="er-site-atlas-bars"></div></div>';
+// Live values written straight into a Custom HTML block (data-site-atlas-stat) mark the page too
+add_filter( 'render_block', function ( $html ) {
+	if ( strpos( $html, 'data-site-atlas-stat' ) !== false ) {
+		er_site_atlas_mark();
+	}
+	return $html;
 } );
 
 add_shortcode( 'er_site_atlas_galaxy', function ( $atts ) {
@@ -957,7 +874,7 @@ add_shortcode( 'er_site_atlas_countries', function ( $atts ) {
 
 add_shortcode( 'er_site_atlas_stat', function ( $atts ) {
 	er_site_atlas_mark();
-	$a = shortcode_atts( array( 'show' => 'percent', 'size' => '' ), $atts );
+	$a = shortcode_atts( array( 'show' => 'explored', 'size' => '' ), $atts );
 	$cls = 'big' === $a['size'] ? 'er-site-atlas-stat is-big' : 'er-site-atlas-stat'; // size="big": a large number on its own line
 	if ( '-note' === substr( $a['show'], -5 ) ) {
 		$cls .= ' is-note'; // the line under a card's value: its own line, italic
@@ -980,20 +897,13 @@ add_action( 'wp_head', function () {
 	?>
 	<style id="er-site-atlas-journey-css">
 		/* SITE ATLAS STYLES: sizes, spacing and colours of the Site Journey page's building blocks */
-		:is(.er-site-atlas-progress, .er-site-atlas-msg) {--site-atlas-line: var(--color-5); --site-atlas-head: var(--color-4);}
-		body.dark-mode :is(.er-site-atlas-progress, .er-site-atlas-msg) {--site-atlas-line: var(--color-3); --site-atlas-head: var(--color-7);}
 		.er-site-atlas-galaxy [hidden] {display: none !important;}
-		.er-site-atlas-progress {display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px;}
-		.er-site-atlas-ringbox {position: relative; flex: 0 0 132px; width: 132px; height: 132px;}
-		.er-site-atlas-ring {display: block; width: 100%; height: 100%;}
-		.er-site-atlas-track {stroke: var(--site-atlas-line);}
-		.er-site-atlas-arc {stroke: var(--color-1); transition: stroke-dasharray 0.8s ease;}
-		.er-site-atlas-ringtxt {position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;}
-		.er-site-atlas-ringtxt b {font-size: var(--er-fs-xl); color: var(--er-purple); line-height: 1.1;} /* the site's number purple (as the counters) */
-		.er-site-atlas-ringtxt span {font-size: var(--er-fs-sm);}
-		.er-site-atlas-bars {flex: 1 1 280px; display: grid; grid-template-columns: max-content 1fr max-content; gap: 8px 12px; align-items: center; font-size: var(--er-fs-sm);}
-		.er-site-atlas-bar {height: 8px; border-radius: 4px; background: var(--site-atlas-line); overflow: hidden;}
-		.er-site-atlas-bar i {display: block; height: 100%; background: var(--color-1); border-radius: 4px; transition: width 0.8s ease;}
+		/* READING DISCS: Number Counter's discs, their rim filled by the share read (--site-atlas-read: 0 to 1, set by the script) */
+		@property --site-atlas-read {syntax: "<number>"; inherits: true; initial-value: 0;} /* registered: the rim can fill smoothly */
+		.er-site-atlas-discs {--site-atlas-line: var(--color-5);}
+		body.dark-mode .er-site-atlas-discs {--site-atlas-line: var(--color-3);}
+		.er-site-atlas-discs .counter-card {position: relative;}
+		.er-site-atlas-discs .counter-card::before {content: ""; position: absolute; inset: -1px; border-radius: 50%; pointer-events: none; background: conic-gradient(var(--color-1) calc(var(--site-atlas-read) * 100%), var(--site-atlas-line) 0); -webkit-mask: radial-gradient(closest-side, transparent calc(100% - 8px), #000 calc(100% - 7px)); mask: radial-gradient(closest-side, transparent calc(100% - 8px), #000 calc(100% - 7px)); transition: --site-atlas-read 0.8s ease;}
 
 		/* GALAXY | INDEX: one dark block in both colour modes (galaxy colours: --color-6 and the dark link pair,
 		   style.css, ≥ 4.9:1 on --color-6). The bar stays under the header while the block scrolls (Posts, Interests).
@@ -1127,9 +1037,15 @@ add_action( 'wp_head', function () {
 		body.dark-mode .er-site-atlas-stat.is-big {color: var(--color-7);}
 		:is(body, body.dark-mode) .er-site-atlas-stat.is-big.is-num {color: var(--er-purple);} /* a number: the site's number purple (as the counters) */
 		.er-site-atlas-stat.is-note {display: block; font-style: italic; text-align: left;} /* the note under a card's value: no justified gaps */
-		.er-site-atlas-msg {margin: 0.5rem 0 0; font-size: var(--er-fs-sm); color: var(--site-atlas-head);}
+		/* ACHIEVEMENT CARDS: four in a row, equally high; the value a step smaller, so that nearly every title fits on one line */
+		.er-site-atlas-cards {display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--er-para-gap);} /* the gap of the columns with the explorer cards */
+		.er-site-atlas-cards .er-site-atlas-stat.is-big {font-size: var(--er-fs-lg);}
+		@media (max-width: 959px) {.er-site-atlas-cards {grid-template-columns: repeat(2, 1fr);}}
+		@media (max-width: 599px) {.er-site-atlas-cards {grid-template-columns: 1fr;}}
+		.er-site-atlas-msg {margin: 0.5rem 0 0; font-size: var(--er-fs-sm); color: var(--color-4);}
+		body.dark-mode .er-site-atlas-msg {color: var(--color-7);}
 		.er-site-atlas-msg:empty {display: none;}
-		@media (prefers-reduced-motion: reduce) {.er-site-atlas-arc, .er-site-atlas-bar i {transition: none;} .er-site-atlas-next {animation: none; transform: scale(1.6); opacity: 0.8;}}
+		@media (prefers-reduced-motion: reduce) {.er-site-atlas-discs .counter-card::before {transition: none;} .er-site-atlas-next {animation: none; transform: scale(1.6); opacity: 0.8;}}
 	</style>
 	<noscript><style id="er-site-atlas-noscript-css">
 		/* Without JavaScript: the Index of every type is the whole block (no Galaxy, no bar, no panel) */
@@ -1155,20 +1071,19 @@ add_action( 'wp_footer', function () {
 		var CFG = window.erSiteAtlas || {};
 		var T = CFG.texts || {};
 		var LIST = CFG.list, LINK = CFG.link; // the browser list's name, the personal link code's name
-		var TYPES = [['page', T.pages], ['post', T.posts], ['my-interests', T.interests], ['my-quotes', T.quotes], ['my-traits', T.traits]];
+		var TYPES = [['page', T.pages, 'pages'], ['post', T.posts, 'posts'], ['my-interests', T.interests, 'interests'], ['my-quotes', T.quotes, 'quotes'], ['my-traits', T.traits, 'traits']]; // type, name, its live value (data-site-atlas-stat)
 		var HUES = CFG.hues; // er_site_atlas_hues() in SETTINGS
 		var NS = 'http://www.w3.org/2000/svg';
 		var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-		var items = [], byId = {}, seen = {}, hist = {}, links = {}, here = {}, current = 'page';
+		var items = [], byId = {}, seen = {}, links = {}, here = {}, current = 'page';
 		var explorers = 0, week = 0, countries = [];
-		var nextId = 0; // the Almost-there card's next entry: it pulses in the Galaxy
+		var nextId = 0; // the entry on the card Read this next: it pulses in the Galaxy
 
 		// The building blocks are optional: each part only runs where its block is on the page
-		var P = document.querySelector('.er-site-atlas-progress');
 		var S = document.querySelector('.er-site-atlas-galaxy');
 		var Q = document.querySelector('.er-site-atlas-qrcode');
 		var C = document.querySelectorAll('.er-site-atlas-countries');
-		var first = document.querySelector('.er-site-atlas-progress, .er-site-atlas-galaxy, .er-site-atlas-countries, .er-site-atlas-qrcode, [data-site-atlas-stat]');
+		var first = document.querySelector('.er-site-atlas-galaxy, .er-site-atlas-countries, .er-site-atlas-qrcode, [data-site-atlas-stat]');
 		if (!first) return;
 
 		function el(tag, attrs, parent) {
@@ -1179,7 +1094,7 @@ add_action( 'wp_footer', function () {
 		}
 		// A visible note only where the visitor arrives (welcome back, loading failed)
 		function say(text) {
-			var spot = first.closest('p, h1, h2, h3, h4, h5, h6') || first, note = spot.__note;
+			var spot = first.closest('.counter-grid, .er-site-atlas-cards, p, h1, h2, h3, h4, h5, h6') || first, note = spot.__note;
 			if (!note) {
 				note = spot.__note = document.createElement('p');
 				note.className = 'er-site-atlas-msg';
@@ -1253,7 +1168,7 @@ add_action( 'wp_footer', function () {
 					j.data.ids.forEach(function (id) { if (byId[id] && list.indexOf(id) < 0) { list.push(id); added++; } });
 					save(list);
 					code(m[1]);
-					post('er_site_atlas_store', { link: m[1], ids: list.join(','), explored: list.length }).catch(function () {});
+					post('er_site_atlas_store', { link: m[1], ids: list.join(',') }).catch(function () {});
 					say(added ? T.restored.replace('%d', added) : T.restoredNone);
 				})
 				.catch(function () { say(T.failed); });
@@ -1271,39 +1186,19 @@ add_action( 'wp_footer', function () {
 		}
 
 		// ---- Numbers ----
-		function pct(n, of) {
-			if (!of) return '0%';
-			var p = n / of * 100;
-			return (p > 0 && p < 1) ? '<1%' : Math.floor(p) + '%';
-		}
 		function counts() {
 			var c = {}, all = 0, done = 0;
 			TYPES.forEach(function (t) { c[t[0]] = [0, 0]; });
 			items.forEach(function (it) { c[it.y][1]++; all++; if (seen[it.i]) { c[it.y][0]++; done++; } });
 			return { per: c, all: all, done: done };
 		}
-		// Level: where this visitor stands among the visitors of the last 90 days. Only the
-		// standing is shown ("among the top 5%"), never a number about the others.
-		function level(own) {
-			var names = T.levels, visitors = 0, max = 0;
-			Object.keys(hist).forEach(function (k) { visitors += hist[k]; max = Math.max(max, +k); });
-			function share(n) { // share of visitors who read fewer than n entries, in %
-				var below = 0;
-				Object.keys(hist).forEach(function (k) { if (+k < n) below += hist[k]; });
-				return visitors ? below / visitors * 100 : 100;
-			}
-			function rank(n) { // 0 Newcomer … 4 Legend
-				var p = share(n);
-				return p < 50 ? 0 : (p >= 99 && n >= max ? 4 : (p >= 99 ? 3 : (p >= 90 ? 2 : 1)));
-			}
-			var now = rank(own), need = own + 1;
-			while (need <= max + 1 && rank(need) <= now) need++;
-			var more = need - own, up = rank(need);
-			if (now === 4) return [names[4], T.lvLegend];
-			var next = [{ b: names[up] }, ' ' + (more === 1 ? T.lvIn1 : T.lvInN.replace('%d', more))]; // "Explorer in 1 more entry"
-			if (now === 0) return [names[0], next];
-			var top = [1, 2, 5, 10, 25, 50].filter(function (x) { return x >= 100 - share(own); })[0];
-			return [names[now], [T.lvTop.replace('%s', top + '%') + ' · '].concat(next)];
+		// Level: by the entries read (levelsAt in SETTINGS), the last one with every entry; [name, the line under it]
+		function level(c) {
+			var at = T.levelsAt.concat(c.all), now = 0;
+			at.forEach(function (n, i) { if (c.done >= n) now = i; });
+			if (now === at.length - 1) return [T.levels[now], T.lvLegend];
+			var more = at[now + 1] - c.done;
+			return [T.levels[now], [{ b: more === 1 ? T.lvIn1 : T.lvInN.replace('%d', more) }, ' ' + T.lvTo.replace('%s', T.levels[now + 1])]]; // "4 more entries to Explorer"
 		}
 		// Constellations: one per type and term (Personal pages and Personal quotes are two). In site
 		// order: pages along the page tree, the rest by publication.
@@ -1326,7 +1221,7 @@ add_action( 'wp_footer', function () {
 		// A constellation name links to the constellation's own page; a quote constellation carries the quote ring
 		function constellationPart(t) { return { a: [t.url || '', t.name], q: t.quote }; }
 		function achievements(c) {
-			var lv = level(c.done), all = constellations(), done = 0, fav = null, near = null;
+			var lv = level(c), all = constellations(), done = 0, fav = null, near = null;
 			all.forEach(function (t) {
 				if (!t.left) done++;
 				if (t.read && (!fav || t.read > fav.read || (t.read === fav.read && t.left < fav.left))) fav = t;
@@ -1337,10 +1232,10 @@ add_action( 'wp_footer', function () {
 			nextId = next ? next.i : 0;
 			return {
 				level: lv[0], 'level-note': lv[1],
-				completed: String(done), 'completed-note': done ? (done === 1 ? T.done1 : T.doneN) : T.done0,
-				favourite: fav ? [constellationPart(fav)] : '—', 'favourite-note': fav ? (fav.read === 1 ? T.fav1 : T.favN.replace('%d', fav.read)) : T.favNone,
-				almost: near ? [constellationPart(near)] : '✓',
-				'almost-note': near ? [(near.left === 1 ? T.near1 : T.nearN.replace('%d', near.left)) + ' ', { a: [next.u, next.t] }] : T.nearAll
+				completed: T.doneOf.replace('%1$d', done).replace('%2$d', all.length), 'completed-note': done ? (done === 1 ? T.done1 : T.doneN) : T.done0,
+				favourite: fav ? [constellationPart(fav)] : '—', 'favourite-note': fav ? T.favRead.replace('%1$d', fav.read).replace('%2$d', fav.list.length) : T.favNone,
+				next: near ? [{ a: [next.u, next.t] }] : '✓',
+				'next-note': near ? [(near.left === 1 ? T.nextLast : T.nextLeft.replace('%d', near.left - 1)) + ' ', constellationPart(near)] : T.nextNone
 			};
 		}
 		// Country names in English, from the codes (as World Map does)
@@ -1367,19 +1262,19 @@ add_action( 'wp_footer', function () {
 		}
 		function stats(c) {
 			var s = achievements(c);
-			s.percent = pct(c.done, c.all);
 			s.explored = String(c.done);
 			s.total = String(c.all);
+			TYPES.forEach(function (t) { s[t[2]] = String(c.per[t[0]][0]); });
 			crowd(s);
 			return s;
 		}
 		// A number on its own line (size="big"): purple, counting up (Number Counter's erCountUp; without it the
-		// value shows at once). "<1%" stays as it is. The ring's percentage and the constellations completed are
-		// purple too, but do not count: they sit at the top, a visitor would scroll past before they end.
+		// value shows at once). The reading discs and the constellations completed ("3 of 36")
+		// are purple too, but do not count: they sit at the top, a visitor would scroll past before they end.
 		function countUp(e, v) {
-			if (window.erCountUp && e.getAttribute('data-site-atlas-stat') !== 'completed' && /^[\d,]+%?$/.test(v)) window.erCountUp(e, v); else e.textContent = v;
+			if (window.erCountUp && /^[\d,]+$/.test(v)) window.erCountUp(e, v); else e.textContent = v;
 		}
-		function isNumber(v) { return typeof v === 'string' && /^(<1|[\d,]+)%?$/.test(v); }
+		function isNumber(v) { return typeof v === 'string' && /^[\d,]+( of \d+)?$/.test(v); }
 		function numbers() {
 			var c = counts(), s = stats(c);
 			document.querySelectorAll('[data-site-atlas-stat]').forEach(function (e) {
@@ -1402,31 +1297,11 @@ add_action( 'wp_footer', function () {
 					e.append(node);
 				});
 			});
-			if (P) progress(c);
-			return c;
-		}
-
-		// ---- [er_site_atlas_progress]: ring and bars ----
-		function progress(c) {
-			var len = 2 * Math.PI * 46;
-			P.querySelector('.er-site-atlas-arc').setAttribute('stroke-dasharray', (c.all ? c.done / c.all * len : 0) + ' ' + len);
-			P.querySelector('.er-site-atlas-pct').textContent = pct(c.done, c.all);
-			P.querySelector('.er-site-atlas-of').textContent = T.of.replace('%1$d', c.done).replace('%2$d', c.all);
-			var bars = P.querySelector('.er-site-atlas-bars');
-			bars.textContent = '';
-			TYPES.forEach(function (t) {
-				var v = c.per[t[0]];
-				var name = document.createElement('span'); name.textContent = t[1];
-				var bar = document.createElement('span'); bar.className = 'er-site-atlas-bar';
-				var fill = document.createElement('i'); fill.style.width = (v[1] ? v[0] / v[1] * 100 : 0) + '%';
-				bar.appendChild(fill);
-				bar.setAttribute('role', 'progressbar');
-				bar.setAttribute('aria-label', t[1]);
-				bar.setAttribute('aria-valuemin', '0');
-				bar.setAttribute('aria-valuemax', String(v[1]));
-				bar.setAttribute('aria-valuenow', String(v[0]));
-				var num = document.createElement('span'); num.textContent = v[0] + '/' + v[1];
-				bars.append(name, bar, num);
+			// The reading discs: each rim fills by the share read of its type (All Entries: of all)
+			document.querySelectorAll('.er-site-atlas-discs .counter-value').forEach(function (e) {
+				var show = e.getAttribute('data-site-atlas-stat'), t = TYPES.filter(function (t) { return t[2] === show; })[0];
+				var v = t ? c.per[t[0]] : [c.done, c.all];
+				e.closest('.counter-card').style.setProperty('--site-atlas-read', v[1] ? v[0] / v[1] : 0);
 			});
 		}
 
@@ -1761,7 +1636,7 @@ add_action( 'wp_footer', function () {
 			} else {
 				el('circle', { cx: x, cy: y, r: big ? 4.6 : 2.9, fill: '#070c12', stroke: hue, 'stroke-width': big ? 1.6 : 1.2 }, a);
 			}
-			// The next entry (the Almost-there card's) pulses
+			// The next entry (on the card Read this next) pulses
 			if (it.i === nextId) el('circle', { cx: x, cy: y, r: big ? 6 : 4.5, 'class': 'er-site-atlas-next' }, a);
 		}
 
@@ -1985,7 +1860,6 @@ add_action( 'wp_footer', function () {
 		// ---- Start ----
 		function start(data) {
 			items = data.items || [];
-			hist = data.hist || {};
 			links = data.links || {};
 			explorers = data.explorers || 0;
 			week = data.week || 0;
