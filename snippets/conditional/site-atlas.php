@@ -1042,9 +1042,6 @@ add_action( 'wp_head', function () {
 		.er-site-atlas-cards .er-site-atlas-stat.is-big {font-size: var(--er-fs-lg);}
 		@media (max-width: 959px) {.er-site-atlas-cards {grid-template-columns: repeat(2, 1fr);}}
 		@media (max-width: 599px) {.er-site-atlas-cards {grid-template-columns: 1fr;}}
-		.er-site-atlas-msg {margin: 0.5rem 0 0; font-size: var(--er-fs-sm); color: var(--color-4);}
-		body.dark-mode .er-site-atlas-msg {color: var(--color-7);}
-		.er-site-atlas-msg:empty {display: none;}
 		@media (prefers-reduced-motion: reduce) {.er-site-atlas-discs .counter-card::before {transition: none;} .er-site-atlas-next {animation: none; transform: scale(1.6); opacity: 0.8;}}
 	</style>
 	<noscript><style id="er-site-atlas-noscript-css">
@@ -1097,7 +1094,6 @@ add_action( 'wp_footer', function () {
 			var spot = first.closest('.counter-grid, .er-site-atlas-cards, p, h1, h2, h3, h4, h5, h6') || first, note = spot.__note;
 			if (!note) {
 				note = spot.__note = document.createElement('p');
-				note.className = 'er-site-atlas-msg';
 				note.setAttribute('role', 'status');
 				spot.before(note);
 			}
