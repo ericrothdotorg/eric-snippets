@@ -13,7 +13,7 @@
 // PROVIDES
 //   er_track_post_views( $post_id )  counts a real page view (Visitor Tracking)
 //   er_stats_counts( $post_id )      view / like / dislike totals of one post (Voting)
-//   er_stats_snapshot()              site-wide figures (Voting, Custom Dashboard)
+//   er_stats_snapshot()              site-wide figures (Voting)
 //   er_today_start()                 start of today in site time
 //   AJAX action er_vote              like / dislike buttons (Voting)
 // ============================================================================

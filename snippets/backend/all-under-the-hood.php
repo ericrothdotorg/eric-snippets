@@ -5,22 +5,6 @@
 // WORDPRESS CORE OPTIMIZATIONS
 // ======================================
 
-// Editor: Content and post title at 90% width, centred
-add_action( 'enqueue_block_assets', function() {
-    if ( is_admin() ) {
-        wp_add_inline_style(
-            'wp-block-library',
-            '.editor-styles-wrapper .block-editor-block-list__layout.is-root-container > :where(:not(.alignleft):not(.alignright):not(.alignfull)),
-             .editor-styles-wrapper .edit-post-visual-editor__post-title-wrapper > :where(:not(.alignleft):not(.alignright):not(.alignfull)) {
-                max-width: 90% !important;
-                margin-left: auto !important;
-                margin-right: auto !important;
-            }'
-        );
-    }
-} );
-
-
 // Captions: Strip leading / trailing line breaks on save
 add_filter( 'wp_insert_post_data', function ( $data ) {
 	$data['post_content'] = preg_replace(
@@ -98,79 +82,6 @@ add_action( 'upgrader_process_complete', function( $upgrader, $options ) {
         do_action( 'litespeed_purge_all_object' );
     }
 }, 10, 2 );
-
-// ======================================
-// EDITOR (THIS ONE HERE) INTERFACE
-// ======================================
-
-add_action('admin_head', function () {
-    echo '<style id="er-hood-codemirror-css">
-        .CodeMirror .cm-matchhighlight,
-        .CodeMirror .CodeMirror-selectedtext {
-            background-color: rgba(255, 255, 0, 0.5) !important;
-            color: inherit !important; /* Keep original Font Color */
-        }
-        /* Snippets list: titles bold again (lost in a Code Snippets update) */
-        .toplevel_page_snippets .column-name > a:first-child,
-        .toplevel_page_snippets .snippet-name {font-weight: 600;}
-        /* Snippet editor: Save buttons stay at the bottom of the screen instead of scrolling out of view */
-        .snippet-editor-sidebar > p.submit {position: sticky; bottom: 0; z-index: 10; margin-block-start: 5px; padding-block: 15px; background: #f0f0f1;}
-    </style>';
-});
-
-// ======================================
-// ADMIN INTERFACE CUSTOMIZATION
-// ======================================
-
-// Style Gutenberg UI
-function er_gutenberg_admin_styles() {
-    echo '<style id="er-hood-editor-css" type="text/css">
-        .wp-block { max-width: 1024px !important; }
-        .blocks-widgets-container .editor-styles-wrapper { max-width: 1024px; }
-        .block-editor-block-list__block.wp-block:hover { background-color: #e6f2ff; }
-        .wp-block-group.block-editor-block-list__block.wp-block:hover { background-color: #e6f2ff; }
-        .components-button:not(.is-primary):hover,
-        .components-button:not(.is-primary):focus,
-        .components-button:not(.is-primary):active {
-            background-color: #f2f2f2;
-        }
-    </style>';
-}
-add_action("admin_head", "er_gutenberg_admin_styles");
-
-// Keep old Widgets Editor
-add_filter('use_widgets_block_editor', '__return_false');
-
-// Custom Admin-Menu Order
-add_filter('custom_menu_order', '__return_true');
-add_filter('menu_order', function ($menu_order) {
-    return [
-        'hostinger',
-        'index.php',
-        'edit.php?post_type=page',
-        'edit.php',
-        'edit.php?post_type=my-interests',
-        'edit.php?post_type=my-traits',
-		'edit.php?post_type=my-quotes',
-        'upload.php',
-        'themes.php',
-        'plugins.php',
-        'users.php',
-        'tools.php',
-        'options-general.php',
-        'contact-form',
-		'er-subscribers',
-        'theseoframework-settings',
-		'snippets',
-        'litespeed',
-    ];
-});
-
-// Remove Comments from Menu
-function er_remove_comments_menu() {
-    remove_menu_page('edit-comments.php');
-}
-add_action('admin_menu', 'er_remove_comments_menu');
 
 // ======================================
 // OWNER-ONLY UI CLEANUP

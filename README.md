@@ -32,7 +32,7 @@ All snippets are in [snippets](snippets), grouped by where they run:
 |---|---|---|
 | [overall](snippets/overall) | On every page | Eric Companion (hero, breadcrumbs, archives, related posts), custom post types and taxonomies, stats engine, views and likes, visitor tracking, subscriptions, structured data, language switcher, text-to-speech, database maintenance |
 | [conditional](snippets/conditional) | Only on the pages that need them | Front-page cover, contact form, quotes, world map of visitors, number counters, accessibility widget, video placeholders |
-| [backend](snippets/backend) | In the admin and the block editor | Custom dashboard, admin columns, block usage tracker, live shortcode previews in the editor, core optimizations and security |
+| [backend](snippets/backend) | In the admin and the block editor | Custom dashboard, admin interface and columns, term image field, block usage tracker, live shortcode previews in the editor, core optimizations and security |
 
 Some snippets build on others: The views and likes display reads from the *Stats Engine*, and the world map reads from *Visitor Tracking*.
 

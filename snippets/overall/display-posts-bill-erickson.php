@@ -373,8 +373,8 @@ add_shortcode( 'display-taxonomies', 'er_display_taxonomies_shortcode' );
    impossible. Old transients are orphaned, expire on their own and get swept by
    the weekly cleanup (Database Maintenance).
 
-   Lives here (scope: everywhere) and not in Site Essentials (scope: front-end)
-   because the shortcode must also exist in the admin for Editor Live Previews.
+   Lives here, next to the [display-posts] shortcode it wraps, so it exists
+   wherever that one does.
 
    Usage:  [er_cached key="blog-select"][display-posts ...][/er_cached] */
 

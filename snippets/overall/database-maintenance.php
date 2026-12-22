@@ -4,16 +4,14 @@
 // ============================================================================
 // DATABASE MAINTENANCE (meta, transients, logs, OPTIMIZE TABLE)
 // ============================================================================
-// Weekly via wp-cron (er_weekly_cleanup) and on demand via the "InnoDB
-// Cleanup" button in the Custom Dashboard, which calls er_dbm_run_cleanup()
-// from here. Every run records its result (options er_dbm_last_cleanup,
+// Weekly via wp-cron (er_weekly_cleanup); er_dbm_run_cleanup() can also be
+// called on demand. Every run records its result (options er_dbm_last_cleanup,
 // _result, _success), whoever started it.
 //
 // Scope "Run snippet everywhere" is mandatory. wp-cron.php runs with
 // is_admin() === false, so a callback registered from an admin-only snippet
 // is invisible to the scheduler: the event fires, finds no callback,
-// reschedules itself and deletes nothing. So it stays here, not in the
-// admin-only Custom Dashboard.
+// reschedules itself and deletes nothing.
 //
 // Moved here from the Stats Engine unchanged, except: only expired transients
 // are deleted, and the rules for tables that clean themselves are gone.

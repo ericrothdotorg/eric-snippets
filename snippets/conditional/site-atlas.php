@@ -52,7 +52,7 @@
  *   every counter on the site; private pages never count.
  *
  * SECTIONS (in this order)
- *   Settings              numbers, constellation colours, all wording, preview samples
+ *   Settings              numbers, constellation colours, all wording
  *   Helpers               the browser list's name, shared JS rules, types, hubs
  *   The places            all places (cached 12 h), constellation links
  *   Table & progress      er_site_atlas table, the progress request, personal links, daily cleanup
@@ -73,15 +73,14 @@
  *     Personal links (kept, made per hour)    ER_SITE_ATLAS_LINK_DAYS, ER_SITE_ATLAS_LINKS_PER_HOUR
  *     Colours of the constellations           er_site_atlas_hues()
  *     Wording the scripts write               er_site_atlas_texts()       (keep %d / %s)
- *     Sample values in the editor preview     er_site_atlas_stat_sample()
  *     Sizes, spacing, other colours           search "SITE ATLAS STYLES"
- *   Afterwards: purge LiteSpeed; in the editor, ↻ Refresh in the shortcode preview.
+ *   Afterwards: purge LiteSpeed.
  * ========================================================================== */
 
 // ======================================
 // SETTINGS: CHANGE THINGS HERE
 // ======================================
-// Numbers, colours, wording and the editor preview's samples, all in one place.
+// Numbers, colours and wording, all in one place.
 // Styles (sizes, spacing, other colours): search for "SITE ATLAS STYLES".
 
 defined( 'ER_SITE_ATLAS_DAYS' ) || define( 'ER_SITE_ATLAS_DAYS', 90 ); // same window as Visitor Tracking
@@ -183,32 +182,6 @@ function er_site_atlas_texts() {
 		'linkFailed'   => 'Your personal link could not be created right now. Please try again later.',
 		'failed'       => 'Your progress could not be loaded right now. Please try again later.',
 	);
-}
-
-// Sample values for the editor preview only, built from the real texts so the wording
-// always matches what visitors see. Numbers and constellation names are made up.
-function er_site_atlas_stat_sample( $show ) {
-	$t     = er_site_atlas_texts();
-	$constellation = '<a href="#">Karma</a>';
-	$samples = array(
-		'percent'        => '12%',
-		'explored'       => '42',
-		'total'          => '350',
-		'level'          => esc_html( $t['levels'][1] ),
-		'level-note'     => esc_html( sprintf( $t['lvTop'], '25%' ) ) . ' · <b>' . esc_html( $t['levels'][2] ) . '</b> ' . esc_html( sprintf( $t['lvInN'], 3 ) ),
-		'completed'      => '2',
-		'completed-note' => esc_html( $t['doneN'] ),
-		'favourite'      => $constellation,
-		'favourite-note' => esc_html( sprintf( $t['favN'], 7 ) ),
-		'almost'         => $constellation,
-		'almost-note'    => esc_html( sprintf( $t['nearN'], 3 ) ) . ' <a href="#">Deeds</a>',
-		'explorers'      => '1,234',
-		'active-week'    => '56',
-		'countries'      => '40',
-		'my-country-note'=> str_replace( '%s', '<b>Switzerland</b>', esc_html( $t['countryNote'] ) ),
-		'my-country-n'   => '12',
-	);
-	return isset( $samples[ $show ] ) ? $samples[ $show ] : '—';
 }
 
 // ======================================
@@ -855,8 +828,6 @@ add_action( 'wp_ajax_nopriv_er_site_atlas_data', 'er_site_atlas_data' );
 //          explorer cards:    explorers, active-week, countries,
 //                             my-country-n (explorers there, the visitor included)
 //                             with my-country-note (the line under it, the country in bold)
-//     The editor preview (Editor Live Previews) shows sample values: er_site_atlas_stat_sample().
-//     It is recognised by its route, er_site_atlas_is_editor_preview(); Editor Live Previews needs no change.
 // [er_site_atlas_qr_code]
 //     Where the QR code appears: place it in the editor (e.g. right below the buttons; for
 //     right or centred, put the Shortcode block in a Row group and set its justification).
@@ -991,18 +962,9 @@ add_shortcode( 'er_site_atlas_stat', function ( $atts ) {
 	if ( '-note' === substr( $a['show'], -5 ) ) {
 		$cls .= ' is-note'; // the line under a card's value: its own line, italic
 	}
-	// In the editor preview a sample instead of "—"; visitors get the live value
-	$value = er_site_atlas_is_editor_preview() ? er_site_atlas_stat_sample( $a['show'] ) : '—';
-	return '<span class="' . $cls . '" data-site-atlas-stat="' . esc_attr( $a['show'] ) . '">' . $value . '</span>';
+	// "—" until the script fills in the live value
+	return '<span class="' . $cls . '" data-site-atlas-stat="' . esc_attr( $a['show'] ) . '">—</span>';
 } );
-
-// The editor preview (Editor Live Previews) renders a shortcode in a REST request to its
-// route custom/v1/shortcode-preview. If that route is ever renamed there, rename it here
-// too, or the editor shows "—" again (visitors are never affected).
-function er_site_atlas_is_editor_preview() {
-	$route = isset( $GLOBALS['wp']->query_vars['rest_route'] ) ? (string) $GLOBALS['wp']->query_vars['rest_route'] : '';
-	return '/custom/v1/shortcode-preview' === untrailingslashit( $route );
-}
 
 add_shortcode( 'er_site_atlas_qr_code', function () {
 	er_site_atlas_mark();

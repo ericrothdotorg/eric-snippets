@@ -71,7 +71,6 @@ function er_language_register_taxonomy() {
         'show_ui'            => true,
         'show_in_menu'       => false, // the one term is created here; nothing to manage
         'show_in_rest'       => true,  // needed for the panel in the block editor
-        'show_admin_column'  => false, // Admin Columns shows it
         'show_in_nav_menus'  => false,
         'show_tagcloud'      => false,
     ) );

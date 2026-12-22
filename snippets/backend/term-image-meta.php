@@ -1,6 +1,13 @@
 <?php
 // NOTE: When in mu-plugins, add: defined('ABSPATH') || exit;
 
+// ======================================
+// TERM IMAGE META (scope: administration area only)
+// ======================================
+// The field on the category / tag screens to pick a term's image. Pages read the
+// image themselves (term meta er_term_image_id), so deleting this snippet keeps
+// every image; only picking or changing one goes.
+
 // =====================================
 // REGISTER TERM META
 // =====================================
