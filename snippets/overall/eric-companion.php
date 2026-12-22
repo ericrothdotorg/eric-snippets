@@ -913,7 +913,7 @@ add_action( 'wp_head', function() {
 	</script>
 
 	<?php
-	// Term Image Meta - Inject paired with registered er_term_image_id
+	// Term image (term meta er_term_image_id): injected into the hero
 	// NOTE: This intentionally uses two Strategies and reflects two genuinely different Page Contexts with different DOM States
 	// Valid taxonomy filter params = the taxonomies in er_taxonomy_map() (single
 	// source of truth). The filter-tab URL uses the taxonomy slug as the GET param
@@ -964,7 +964,7 @@ add_action( 'wp_head', function() {
 			?>
 			<?php else : ?>
 	<style id="er-companion-term-image-css">
-		/* Term Image Meta — override background on the cover span */
+		/* Term image — override background on the cover span */
 		.er-hero-section[data-type] .er-hero-bg {background-image: url('<?php echo esc_url($er_img_url); ?>') !important;}
 	</style>
 			<?php endif;
@@ -1011,7 +1011,7 @@ function er_hero_shortcode() {
 		$full = wp_get_attachment_image_url( $img_id, 'full' );
 		if ( ! $full ) return '';
 		$mobile = wp_get_attachment_image_url( $img_id, 'large' );
-		// Phones get 'large' (matches the preload). Term Image Meta overrides this
+		// Phones get 'large' (matches the preload). The term image overrides this
 		// on filter pages via the more specific [data-type] selector.
 		$css = ( $mobile && $mobile !== $full )
 			? '<style id="er-companion-hero-mobile-css">@media (max-width:781px){.er-hero-section .er-hero-bg{background-image:url(' . esc_url( $mobile ) . ') !important;}}</style>'
