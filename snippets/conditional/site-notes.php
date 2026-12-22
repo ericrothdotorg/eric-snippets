@@ -2,7 +2,8 @@
 // NOTE: When in mu-plugins, add: defined('ABSPATH') || exit;
 
 // ============================================================
-// SITE NOTES: the private page Site Notes (admin only). Nothing here shows on visitors' pages.
+// SITE NOTES: the private page Site Notes (admin only), and the same as data for AI (7).
+// Nothing here shows on visitors' pages.
 //
 // CONTENTS
 //
@@ -15,6 +16,7 @@
 //   4. VARIABLES               the other variables, by what they do [er_tokens]
 //   5. SHORTCODES              every shortcode: where, what for, how often used [er_shortcodes]
 //   6. CSS CLASSES             the classes to put on blocks: on what, what for, where, how often used [er_classes]
+//   7. SNAPSHOT                all of the above as data, read-only: /wp-json/er-notes/v1/snapshot
 //
 // Everything the page needs is in this snippet: delete it and nothing of Site Notes is left anywhere.
 // SELF-CONTAINED: never put anything for this page into another file (no comments, markers, settings,
@@ -453,8 +455,8 @@ function er_notes_todo_items() {
 	$t     = er_notes_settings()['texts'];
 	$map   = er_taxonomy_map();
 	$items = array();
-	$edit  = function ( $id ) {
-		return '<a href="' . esc_url( get_edit_post_link( $id ) ) . '">' . esc_html( get_the_title( $id ) ) . '</a>';
+	$edit  = function ( $id ) { // not get_edit_post_link(): empty for a visitor, and the list is kept for everyone (7)
+		return '<a href="' . esc_url( admin_url( 'post.php?post=' . (int) $id . '&action=edit' ) ) . '">' . esc_html( get_the_title( $id ) ) . '</a>';
 	};
 
 	// 1. Planned rows whose entry is published by now
@@ -849,14 +851,16 @@ function er_notes_sources() {
 	return $sources;
 }
 
-// Column "Used": in how many places each shortcode and class is used. A place is an entry in any state but trash
-// (posts, pages, the collections, synced patterns …) or a template, part or pattern of the theme. A shortcode
+// Column "Used": the places each shortcode and class is used in (the page shows how many, the snapshot which ones).
+// A place is an entry in any state but trash (posts, pages, the collections, synced patterns …), by its id, or a
+// template, part or pattern of the theme, by its file (e.g. templates/single.html). A shortcode
 // counts where its tag stands in the content ([tag …], not [[tag]]); a class where it is set: class="…" in the
 // saved HTML, "className" in a block's settings (blocks that save no HTML) or wrapper_class="…" of a Display Posts
 // shortcode. The entries are read when the page opens, then kept until anything is saved (transient
-// er_notes_used); the theme's files are read each time. Returns [ 'shortcodes' => tag => n, 'classes' => class => n ]
+// er_notes_used_in); the theme's files are read each time.
+// Returns [ 'shortcodes' => tag => [ places ], 'classes' => class => [ places ] ]
 foreach ( array( 'save_post', 'deleted_post' ) as $er_hook ) {
-	add_action( $er_hook, function () { delete_transient( 'er_notes_used' ); } );
+	add_action( $er_hook, function () { delete_transient( 'er_notes_used_in' ); delete_transient( 'er_notes_snapshot' ); } );
 }
 unset( $er_hook );
 function er_notes_used() {
@@ -864,19 +868,19 @@ function er_notes_used() {
 	if ( null !== $used ) {
 		return $used;
 	}
-	$add = function ( $content, &$into ) {
+	$add = function ( $content, $place, &$into ) {
 		if ( preg_match_all( '/(?<!\[)\[([\w-]+)/', $content, $m ) ) {
 			foreach ( array_unique( $m[1] ) as $tag ) {
-				$into['shortcodes'][ $tag ] = ( $into['shortcodes'][ $tag ] ?? 0 ) + 1;
+				$into['shortcodes'][ $tag ][] = $place;
 			}
 		}
 		if ( preg_match_all( '/(?:\bclass="|"className":"|wrapper_class=")([^"]*)"/', $content, $m ) ) {
 			foreach ( array_unique( preg_split( '/\s+/', implode( ' ', $m[1] ), -1, PREG_SPLIT_NO_EMPTY ) ) as $class ) {
-				$into['classes'][ $class ] = ( $into['classes'][ $class ] ?? 0 ) + 1;
+				$into['classes'][ $class ][] = $place;
 			}
 		}
 	};
-	$used = get_transient( 'er_notes_used' );
+	$used = get_transient( 'er_notes_used_in' );
 	if ( ! is_array( $used ) ) {
 		global $wpdb;
 		$used = array( 'shortcodes' => array(), 'classes' => array() );
@@ -888,15 +892,15 @@ function er_notes_used() {
 				$last
 			) );
 			foreach ( $rows as $row ) {
-				$add( (string) $row->post_content, $used );
+				$add( (string) $row->post_content, (int) $row->ID, $used );
 				$last = (int) $row->ID;
 			}
 		} while ( 200 === count( $rows ) );
-		set_transient( 'er_notes_used', $used, WEEK_IN_SECONDS );
+		set_transient( 'er_notes_used_in', $used, WEEK_IN_SECONDS );
 	}
 	$dir = get_stylesheet_directory();
 	foreach ( array_merge( glob( $dir . '/templates/*.html' ) ?: array(), glob( $dir . '/parts/*.html' ) ?: array(), glob( $dir . '/patterns/*.php' ) ?: array() ) as $file ) {
-		$add( (string) file_get_contents( $file ), $used );
+		$add( (string) file_get_contents( $file ), basename( dirname( $file ) ) . '/' . basename( $file ), $used );
 	}
 	return $used;
 }
@@ -981,7 +985,7 @@ add_shortcode( 'er_shortcodes', function () {
 			$group = $heading;
 		}
 		list( $code, $attrs ) = er_notes_usage_parts( $usage );
-		$n     = (int) ( $used[ $tag ] ?? 0 );
+		$n     = count( $used[ $tag ] ?? array() );
 		$html .= '<tr><td><code>' . esc_html( $code ) . '</code>' . ( '' !== $attrs ? '<code class="er-notes-attrs">' . esc_html( $attrs ) . '</code>' : '' ) . '</td>'
 			. '<td>' . esc_html( $note ) . '</td><td class="er-notes-used' . ( $n ? '' : ' is-zero' ) . '">' . $n . '</td></tr>';
 	}
@@ -1025,10 +1029,77 @@ add_shortcode( 'er_classes', function () {
 		$html .= '<tr class="er-notes-group"><td colspan="5">' . esc_html( $group ) . '</td></tr>';
 		foreach ( $classes as $class => list( $on, $note, $where ) ) {
 			$where = $where ? esc_html( implode( ', ', $where ) ) : '<span class="er-notes-missing">not found</span>';
-			$n     = (int) ( $used[ $class ] ?? 0 );
+			$n     = count( $used[ $class ] ?? array() );
 			$html .= '<tr><td><code>' . esc_html( $class ) . '</code></td><td>' . esc_html( $on ) . '</td><td>' . esc_html( $note ) . '</td><td>' . $where . '</td>'
 				. '<td class="er-notes-used' . ( $n ? '' : ' is-zero' ) . '">' . $n . '</td></tr>';
 		}
 	}
 	return $html ? '<figure class="wp-block-table er-notes-code"><table><thead><tr><th>Class</th><th>On</th><th>Note</th><th>Where</th><th class="er-notes-used">Used</th></tr></thead><tbody>' . $html . '</tbody></table></figure>' : '';
 } );
+
+// ======================================
+// 7. SNAPSHOT: everything above as data, for AI
+// ======================================
+// GET /wp-json/er-notes/v1/snapshot, read-only, no login: nothing here is secret. Titles only, never an entry's
+// content, no edit links. Adds what the page doesn't show: the places each shortcode and class is used in (5, 6).
+// Kept 5 minutes (transient er_notes_snapshot, emptied on save); not cached by LiteSpeed, not indexed.
+add_action( 'rest_api_init', function () {
+	register_rest_route( 'er-notes/v1', '/snapshot', array(
+		'methods'             => 'GET',
+		'permission_callback' => '__return_true',
+		'callback'            => function () {
+			do_action( 'litespeed_control_set_nocache', 'site notes snapshot' );
+			$data = get_transient( 'er_notes_snapshot' );
+			if ( ! is_array( $data ) ) {
+				$data = er_notes_snapshot();
+				set_transient( 'er_notes_snapshot', $data, 5 * MINUTE_IN_SECONDS );
+			}
+			$response = rest_ensure_response( $data );
+			$response->header( 'X-Robots-Tag', 'noindex' );
+			return $response;
+		},
+	) );
+} );
+
+function er_notes_snapshot() {
+	$used   = er_notes_used();
+	$text   = function ( $html ) { return trim( html_entity_decode( wp_strip_all_tags( $html ), ENT_QUOTES, 'UTF-8' ) ); };
+	$places = function ( $list ) use ( $text ) { // entry id => title, type, status; theme file as it is
+		$out = array();
+		foreach ( array_unique( $list ) as $place ) {
+			$post  = is_int( $place ) ? get_post( $place ) : null;
+			$out[] = is_int( $place )
+				? array( 'id' => $place, 'title' => $post ? $text( get_the_title( $post ) ) : '', 'type' => $post ? $post->post_type : '', 'status' => $post ? $post->post_status : '' )
+				: array( 'file' => $place );
+		}
+		return $out;
+	};
+	$data = array(
+		'generated'  => wp_date( 'c' ),
+		'todo'       => array_map( $text, er_notes_todo_items() ),
+		'planned'    => er_notes_planned(),
+		'standalone' => array_map( function ( $rows ) { return array_map( function ( $r ) { return $r[0] . ' | ' . $r[1]; }, $rows ); }, er_notes_standalone_rows() ),
+		'colours'    => array(),
+		'variables'  => array(),
+		'shortcodes' => array(),
+		'classes'    => array(),
+	);
+	$vars = er_notes_css_vars();
+	foreach ( $vars['root'] as $name => $value ) {
+		if ( er_notes_is_colour( $value ) ) {
+			$data['colours'][ '--' . $name ] = array( 'value' => $value, 'is' => er_notes_resolve( $value ), 'dark' => $vars['dark'][ $name ] ?? '', 'note' => $vars['notes'][ $name ] ?? '' );
+		}
+	}
+	foreach ( er_notes_tokens() as $name => list( $value, $note ) ) {
+		$data['variables'][ '--' . $name ] = array( 'value' => $value, 'note' => $note );
+	}
+	foreach ( er_notes_shortcode_rows() as list( $kind, $where, $usage, $note, $tag ) ) {
+		$data['shortcodes'][ $tag ] = array( 'where' => 2 === $kind ? 'not registered' : $where, 'usage' => $usage, 'note' => $note, 'used_in' => $places( $used['shortcodes'][ $tag ] ?? array() ) );
+	}
+	foreach ( er_notes_class_rows() as $group => $classes ) {
+		foreach ( $classes as $class => list( $on, $note, $where ) ) {
+			$data['classes'][ $group ][ $class ] = array( 'on' => $on, 'note' => $note, 'where' => $where ?: 'not found', 'used_in' => $places( $used['classes'][ $class ] ?? array() ) );
+		}
+	}
+	return $data;
+}
