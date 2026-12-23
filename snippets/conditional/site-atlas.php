@@ -82,7 +82,7 @@
 defined( 'ER_SITE_ATLAS_DAYS' ) || define( 'ER_SITE_ATLAS_DAYS', 90 ); // same window as Visitor Tracking
 defined( 'ER_SITE_ATLAS_REQUESTS' ) || define( 'ER_SITE_ATLAS_REQUESTS', 30 ); // personal link requests per IP and minute, at most (as Visitor Tracking's beacon)
 defined( 'ER_SITE_ATLAS_LINK_DAYS' ) || define( 'ER_SITE_ATLAS_LINK_DAYS', 365 ); // a personal link not used for this long is deleted
-defined( 'ER_SITE_ATLAS_PAGE' ) || define( 'ER_SITE_ATLAS_PAGE', '/this-site/site-journey/' ); // the Site Journey page: the card This Entry links there
+defined( 'ER_SITE_ATLAS_PAGE' ) || define( 'ER_SITE_ATLAS_PAGE', '/this-site/site-journey/' ); // the Site Journey page: This Entry links there
 defined( 'ER_SITE_ATLAS_LINKS_PER_HOUR' ) || define( 'ER_SITE_ATLAS_LINKS_PER_HOUR', 5 ); // new personal links per IP and hour, at most
 
 // Every text the snippet writes itself, grouped by where it shows. Change the wording
@@ -101,7 +101,7 @@ function er_site_atlas_texts() {
 		'goOnN'        => 'Continue here: %d entries left',
 		'nextRead'     => 'next',	// the mark on the entry of the card Read this next
 
-		// The card This Entry below an entry and in the sidebar (Eric Companion PHP 7g): its part journey
+		// This Entry (Eric Companion PHP 7g): the part journey in the sidebar
 		'teLinks'      => 'Linked with %1$s %2$s in %3$s and %4$s elsewhere',	// links inside the constellation, entry / entries, the constellation, links outside
 		'teLinksIn'    => 'Linked with %1$s %2$s in %3$s',	// only inside
 		'teLinksOut'   => 'Linked with %1$s %2$s, none in %3$s',	// only outside (%1$s: those)
@@ -110,7 +110,19 @@ function er_site_atlas_texts() {
 		'teNoLinks'    => 'No links yet',
 		'teRead'       => 'You’ve read %2$s of %3$s in %1$s',	// constellation, read (a number), all
 		'teNext'       => 'Next unread:',
-		'teAllRead'    => 'All read ✓',
+		'teAllRead'    => 'All read ✓',	// the tile Read this next too
+
+		// This Entry: the tiles below an entry (%s: the constellation) and the visitor's level below them
+		'tileRead'     => 'You’ve read',	// then doneOf
+		'tileIn'       => 'in %s',
+		'tileNext'     => 'Read this next',	// the line under it: nextLeft / nextLast
+		'tileMore'     => 'Find the next one on %s',	// everything in the constellation read; %s: the link to Site Journey
+		'tileLinks'    => 'Linked with',	// then "3 entries" (teEntry / teEntries)
+		'tileBoth'     => '%1$d in %2$s, %3$d elsewhere',	// links inside the constellation and outside
+		'tileAll'      => 'All in %s',	// only inside
+		'tileNone'     => 'None in %s',	// only outside
+		'levelOn'      => 'Your level on %s:',	// %s: the link to Site Journey
+		'journey'      => 'Site Journey',
 
 		// The achievement cards: each card's title is in the editor, here is the line under its value
 		// Level: by the number of entries read; [er_site_atlas_levels] shows them all
@@ -124,6 +136,7 @@ function er_site_atlas_texts() {
 		'lvAtN'        => '%d entries',
 		'lvAtAll'      => 'all entries',
 		'lvHere'       => 'You are here: %d',	// below the visitor's level: the entries read
+		'lvHereAt'     => 'You are here: %1$s, %2$s',	// below the compact path on phones: the level, "64 entries"
 
 		// Constellations completed: "3 of 36"
 		// A constellation = one term of a type's taxonomy (Pages: things, Posts: category, …): its entries
@@ -178,8 +191,8 @@ function er_site_atlas_link_name() {
 	return 'er_site_atlas_link';
 }
 
-// The two rules every script on the page shares, written once: how the browser list is read,
-// and which entry is "next". Printed at the top of each script that needs them (recording,
+// What every script on the page shares, written once: how the browser list is read, which entry is
+// "next", and the visitor's level with its path. Printed at the top of each script that needs them (recording,
 // Site Journey page); the first one defines window.erSiteAtlasLib, the others reuse it.
 function er_site_atlas_js_lib() {
 	return 'window.erSiteAtlasLib = window.erSiteAtlasLib || {'
@@ -188,7 +201,13 @@ function er_site_atlas_js_lib() {
 		// The next unread entry of a constellation (ids in the order of its card): the first unread one after
 		// "self", wrapping around; from the start if self is not in it. Used by the cards Read this
 		// next and This Entry.
-		. 'next: function (ids, self, isRead) { var at = ids.indexOf(self); for (var k = 1; k <= ids.length; k++) { var id = ids[(at + k + ids.length) % ids.length]; if (!isRead(id)) return id; } return 0; }'
+		. 'next: function (ids, self, isRead) { var at = ids.indexOf(self); for (var k = 1; k <= ids.length; k++) { var id = ids[(at + k + ids.length) % ids.length]; if (!isRead(id)) return id; } return 0; },'
+		// Level: by the entries read (levelsAt in SETTINGS), the last one with every entry
+		. 'level: function (done, all) { var at = ' . wp_json_encode( er_site_atlas_texts()['levelsAt'] ) . '.concat(all), now = 0; at.forEach(function (n, i) { if (done >= n) now = i; }); return { at: at, now: now }; },'
+		// The path of the levels (er_site_atlas_levels): the stops reached, how far the line to the next one is done, "You are here"
+		. 'path: function (box, done, all) { var lv = this.level(done, all), stops = box.children, here = box.querySelector(".er-site-atlas-goon");'
+		. 'for (var i = 0; i <= lv.now; i++) { stops[i].classList.add("is-reached"); stops[i].style.setProperty("--site-atlas-read", i < lv.now ? 1 : (done - lv.at[i]) / (lv.at[i + 1] - lv.at[i]) || 0); }'
+		. 'stops[lv.now].setAttribute("aria-current", "step"); stops[lv.now].append(here); here.textContent = ' . wp_json_encode( er_site_atlas_texts()['lvHere'] ) . '.replace("%d", done); }'
 		. '};' . "\n";
 }
 
@@ -493,18 +512,18 @@ add_action( 'wp_footer', function () {
 }, 20 );
 
 // ======================================
-// THIS ENTRY: the part journey of the card (Eric Companion PHP 7g)
+// THIS ENTRY: what the visitor has read (Eric Companion PHP 7g)
 // ======================================
 // On a place's own page. The entry's constellation: its type and its first topic (as its breadcrumbs), for entries
 // without a topic the type's (n). My Pages, the overview of all pages, has no topic: its constellation is all
-// pages ("in Pages"). The part: Site Journey's card (er_this_entry_card), the entries it links with in and outside the
-// constellation (both directions), how many of the constellation the visitor has read and the next unread one
-// (erSiteAtlasLib.next, as the card Read this next). The read marks come from the browser list, so the script
-// below finishes the reading lines; they stay hidden until then.
+// pages ("in Pages"). What shows: the entries it links with in and outside the constellation (both directions), how many
+// of the constellation the visitor has read and the next unread one (erSiteAtlasLib.next, as the card Read this next).
+// In the sidebar as the part journey, with Site Journey's card (er_this_entry_card); below the entry as tiles, and below
+// them the visitor's level. The read marks come from the browser list, so the script below fills in what depends on them.
 function er_site_atlas_this_entry( $id ) {
 	static $done = array();
 	if ( isset( $done[ $id ] ) ) {
-		return $done[ $id ]; // the card can be on the page twice (sidebar, end), worked out once
+		return $done[ $id ]; // on the page twice (sidebar, end), worked out once
 	}
 	$items = er_site_atlas_items();
 	$by    = array();
@@ -542,13 +561,25 @@ function er_site_atlas_this_entry( $id ) {
 	return $done[ $id ] = array( 'type' => $me['y'], 'topic' => $topic, 'members' => $members, 'inside' => $inside, 'outside' => count( $linked ) - count( $inside ) );
 }
 
-add_filter( 'er_this_entry_parts', function ( $parts, $post_id ) {
+// This page's constellation for the filters below, or null; marks the page for the script. topicLink: its name, linked to
+// its own page, as on Site Journey
+function er_site_atlas_this_page() {
 	$id = er_site_atlas_place();
 	$c  = $id ? er_site_atlas_this_entry( $id ) : null;
+	if ( $c ) {
+		$GLOBALS['er_site_atlas_card'] = $id;
+		$url            = er_site_atlas_constellation_links()[ $c['type'] . '|' . $c['topic'] ] ?? '';
+		$c['topicLink'] = $url ? '<a href="' . esc_url( $url ) . '">' . esc_html( $c['topic'] ) . '</a>' : esc_html( $c['topic'] );
+	}
+	return $c;
+}
+
+// Sidebar: the reading lines stay hidden until the script has filled them
+add_filter( 'er_this_entry_parts', function ( $parts ) {
+	$c = er_site_atlas_this_page();
 	if ( ! $c ) {
 		return $parts;
 	}
-	$GLOBALS['er_site_atlas_card'] = $id; // the script below finishes the reading lines
 	$t     = er_site_atlas_texts();
 	$num   = function ( $n ) { return '<span class="er-te-num">' . (int) $n . '</span>'; };
 	$word  = function ( $n ) use ( $t ) { return esc_html( 1 === $n ? $t['teEntry'] : $t['teEntries'] ); };
@@ -558,57 +589,133 @@ add_filter( 'er_this_entry_parts', function ( $parts, $post_id ) {
 	$links = $in && $out ? sprintf( esc_html( $t['teLinks'] ), $num( $in ), $word( $in ), $name, $num( $out ) )
 		: ( $in ? sprintf( esc_html( $t['teLinksIn'] ), $num( $in ), $word( $in ), $name )
 		: ( $out ? sprintf( esc_html( $t['teLinksOut'] ), $num( $out ), $word( $out ), $name ) : esc_html( $t['teNoLinks'] ) ) );
-	$url   = er_site_atlas_constellation_links()[ $c['type'] . '|' . $c['topic'] ] ?? ''; // the constellation's own page, as on Site Journey
-	$topic = $url ? '<a href="' . esc_url( $url ) . '">' . $name . '</a>' : $name;
 	$parts['journey'] = '<div class="er-this-entry-part">'
 		. ( function_exists( 'er_this_entry_card' ) ? er_this_entry_card( ER_SITE_ATLAS_PAGE ) : '' )
 		. '<div class="er-this-entry-text"><p>' . $links . '</p>'
-		. '<div class="er-te-journey" hidden data-members="' . esc_attr( wp_json_encode( $c['members'] ) ) . '">'
-		. '<p>' . sprintf( esc_html( $t['teRead'] ), $topic, '<span class="er-te-num er-te-count">0</span>', '<b>' . count( $c['members'] ) . '</b>' ) . '</p>'
+		. '<div class="er-te-journey" hidden>'
+		. '<p>' . sprintf( esc_html( $t['teRead'] ), $c['topicLink'], '<span class="er-te-num er-te-count">0</span>', '<b>' . count( $c['members'] ) . '</b>' ) . '</p>'
 		. '<span class="er-te-bar"><i></i></span><p class="er-te-next"></p></div></div></div>';
 	return $parts;
+} );
+
+// Below the entry: three tiles ("—" until the script has filled them) …
+add_filter( 'er_this_entry_tiles', function ( $tiles ) {
+	$c = er_site_atlas_this_page();
+	if ( ! $c ) {
+		return $tiles;
+	}
+	$t     = er_site_atlas_texts();
+	$topic = $c['topicLink'];
+	$in    = count( $c['inside'] );
+	$out   = $c['outside'];
+	$all   = $in + $out;
+	$tiles[] = array( $t['tileRead'], sprintf( esc_html( $t['doneOf'] ), '<b class="er-te-count">—</b>', '<b>' . count( $c['members'] ) . '</b>' ), sprintf( esc_html( $t['tileIn'] ), $topic ) );
+	$tiles[] = array( $t['tileNext'], '<span class="er-te-tile-next">—</span>', '<span class="er-te-tile-left"></span> ' . $topic );
+	$tiles[] = $all
+		? array( $t['tileLinks'], '<b>' . $all . '</b> ' . esc_html( 1 === $all ? $t['teEntry'] : $t['teEntries'] ), $in && $out ? sprintf( esc_html( $t['tileBoth'] ), $in, $topic, $out ) : sprintf( esc_html( $in ? $t['tileAll'] : $t['tileNone'] ), $topic ) )
+		: array( $t['tileLinks'], esc_html( $t['teNoLinks'] ), '' );
+	return $tiles;
+} );
+
+// … and the visitor's level, except on Site Journey, which shows it itself
+add_filter( 'er_this_entry_below', function ( $html, $post_id ) {
+	if ( empty( $GLOBALS['er_site_atlas_card'] ) || home_url( ER_SITE_ATLAS_PAGE ) === get_permalink( $post_id ) ) {
+		return $html;
+	}
+	$t = er_site_atlas_texts();
+	return $html . '<p class="er-te-level">' . sprintf( esc_html( $t['levelOn'] ), '<a href="' . esc_url( home_url( ER_SITE_ATLAS_PAGE ) ) . '">' . esc_html( $t['journey'] ) . '</a>' ) . '</p>'
+		. er_site_atlas_levels( true ) . '<p class="er-site-atlas-goon er-te-here">&nbsp;</p>';
 }, 10, 2 );
 
-// Styles of the parts, on every place's page (in the head: the card is in the page itself)
+// Styles on every place's page (in the head: This Entry is in the page itself) and wherever a building block stands
 add_action( 'wp_head', function () {
-	if ( ! er_site_atlas_place() ) {
+	if ( ! er_site_atlas_place() && empty( $GLOBALS['er_site_atlas_journey'] ) ) {
 		return;
 	}
-	echo '<style id="er-site-atlas-this-entry-css">'
-		. '.er-te-num {color: var(--er-purple); font-weight: var(--er-fw-bold);}' // the link numbers and the number read: the site's number purple, as Site Reach's
-		. '.er-te-journey b {font-weight: var(--er-fw-bold);}' // all entries of the constellation, as bold as the number read
-		. '.er-te-bar {display: block; height: 6px; margin: 8px 0; border-radius: 3px; background: var(--color-5); overflow: hidden;}'
-		. 'body.dark-mode .er-te-bar {background: var(--color-3);}'
-		. '.er-te-bar i {display: block; height: 100%; width: 0; border-radius: 3px; background: var(--color-1);}'
-		. '</style>' . "\n";
+	?>
+	<style id="er-site-atlas-css">
+		/* The share read, on the discs' rims, the path of the levels and the constellations' bars: --site-atlas-read (0 to 1, set by the script) */
+		:is(.er-site-atlas-discs, .er-site-atlas-levels, .er-site-atlas-constellations) {--site-atlas-line: var(--color-5);}
+		body.dark-mode :is(.er-site-atlas-discs, .er-site-atlas-levels, .er-site-atlas-constellations) {--site-atlas-line: var(--color-3);}
+		@property --site-atlas-read {syntax: "<number>"; inherits: true; initial-value: 0;} /* registered: it can fill smoothly */
+		.er-site-atlas-goon {grid-column: 1 / -1; font-weight: var(--er-fw-normal); color: var(--er-orange);} /* Continue here; You are here */
+
+		/* LEVELS: a path with a stop per level (::before) and the line to the next one (::after). Below 960px from top to
+		   bottom; is-compact (This Entry): only the stops, "You are here" below them (er-te-here) */
+		.er-site-atlas-levels {--dot: 20px; display: flex;}
+		.er-site-atlas-levels > div {flex: 1; position: relative; padding-top: 30px;}
+		.er-site-atlas-levels > div:last-child {flex: none;} /* as wide as its text: the path ends with the tiles */
+		.er-site-atlas-levels > div > * {display: block;}
+		.er-site-atlas-levels > div::before {content: ""; position: absolute; left: 0; top: 0; width: var(--dot); height: var(--dot); box-sizing: border-box; border: 3px solid var(--site-atlas-line); border-radius: 50%;}
+		.er-site-atlas-levels > .is-reached::before {border-color: var(--color-1); background: var(--color-1);}
+		.er-site-atlas-levels > div:not(:last-child)::after {content: ""; position: absolute; left: var(--dot); right: 0; top: calc(var(--dot) / 2 - 2px); height: 4px; background: linear-gradient(var(--to, to right), var(--color-1) calc(var(--site-atlas-read) * 100%), var(--site-atlas-line) 0); transition: --site-atlas-read 0.8s ease;}
+		@media (max-width: 959px) {
+			.er-site-atlas-levels:not(.is-compact) {--to: to bottom; display: block;}
+			.er-site-atlas-levels:not(.is-compact) > div {padding: 0 0 18px 34px;}
+			.er-site-atlas-levels:not(.is-compact) > div:last-child {padding-bottom: 0;}
+			.er-site-atlas-levels:not(.is-compact) > div::before {top: 2px;}
+			.er-site-atlas-levels:not(.is-compact) > div:not(:last-child)::after {left: calc(var(--dot) / 2 - 2px); right: auto; top: calc(var(--dot) + 2px); bottom: -2px; width: 4px; height: auto;}
+			.er-site-atlas-levels.is-compact > div {padding-top: var(--dot);}
+			.er-site-atlas-levels.is-compact > div:last-child {width: var(--dot);}
+			.er-site-atlas-levels.is-compact > div > * {display: none;}
+		}
+		@media (prefers-reduced-motion: reduce) {.er-site-atlas-levels > div::after {transition: none;}}
+
+		/* THIS ENTRY: the visitor's level below the tiles, then the sidebar's reading lines */
+		.er-te-level {margin: var(--er-para-gap) 0 16px;}
+		.er-te-here {margin: 10px 0 0;}
+		@media (min-width: 960px) {.er-te-here {display: none;}}
+		.er-te-num {color: var(--er-purple); font-weight: var(--er-fw-bold);} /* the link numbers and the number read: the site's number purple, as Site Reach's */
+		.er-te-journey b {font-weight: var(--er-fw-bold);} /* all entries of the constellation, as bold as the number read */
+		.er-te-bar {display: block; height: 6px; margin: 8px 0; border-radius: 3px; background: var(--color-5); overflow: hidden;}
+		body.dark-mode .er-te-bar {background: var(--color-3);}
+		.er-te-bar i {display: block; height: 100%; width: 0; border-radius: 3px; background: var(--color-1);}
+	</style>
+	<?php
 }, 20 );
 
-// The reading lines of the part journey, after the place has added itself to the list (wp_footer 20)
+// What depends on the read marks, after the place has added itself to the list (wp_footer 20)
 add_action( 'wp_footer', function () {
 	if ( empty( $GLOBALS['er_site_atlas_card'] ) ) {
 		return;
 	}
-	$t = er_site_atlas_texts();
+	$id  = $GLOBALS['er_site_atlas_card'];
+	$cfg = array(
+		'list'    => er_site_atlas_list_name(),
+		'self'    => $id,
+		'members' => er_site_atlas_this_entry( $id )['members'], // the constellation: [id, title, url]
+		'places'  => wp_list_pluck( er_site_atlas_items(), 'i' ), // for the level: every entry
+		'journey' => home_url( ER_SITE_ATLAS_PAGE ),
+		'texts'   => array_intersect_key( er_site_atlas_texts(), array_flip( array( 'teNext', 'teAllRead', 'nextLeft', 'nextLast', 'tileMore', 'journey', 'levels', 'lvAt1', 'lvAtN', 'lvHereAt', 'lvLegend' ) ) ),
+	);
 	?>
 	<script id="er-site-atlas-this-entry-js">
 	(function () {
-		var seen = erSiteAtlasLib.load(<?php echo wp_json_encode( er_site_atlas_list_name() ); ?>), self = <?php echo (int) $GLOBALS['er_site_atlas_card']; ?>;
-		var T = <?php echo wp_json_encode( array( 'next' => $t['teNext'], 'all' => $t['teAllRead'] ) ); ?>;
-		function read(id) { return seen.indexOf(id) >= 0; }
-		document.querySelectorAll('.er-te-journey').forEach(function (j) {
-			var m = JSON.parse(j.getAttribute('data-members')), ids = m.map(function (x) { return x[0]; });
-			var n = ids.filter(read).length, next = erSiteAtlasLib.next(ids, self, read), p = j.querySelector('.er-te-next');
-			j.querySelector('.er-te-count').textContent = n;
-			j.querySelector('.er-te-bar i').style.width = (ids.length ? 100 * n / ids.length : 0) + '%';
-			if (next) {
-				var e = m[ids.indexOf(next)], a = document.createElement('a');
-				a.href = e[2]; a.textContent = e[1];
-				p.append(T.next + ' ', a);
-			} else {
-				p.textContent = T.all;
-			}
-			j.hidden = false;
+		var CFG = <?php echo wp_json_encode( $cfg ); ?>, T = CFG.texts, LIB = erSiteAtlasLib;
+		var seen = new Set(LIB.load(CFG.list));
+		function read(id) { return seen.has(id); }
+		function all(sel, fn) { document.querySelectorAll(sel).forEach(fn); }
+		function link(url, text) { var a = document.createElement('a'); a.href = url; a.textContent = text; return a; }
+		var ids = CFG.members.map(function (m) { return m[0]; }), n = ids.filter(read).length;
+		var next = CFG.members[ids.indexOf(LIB.next(ids, CFG.self, read))]; // undefined: all read
+		var done = CFG.places.filter(read).length, total = CFG.places.length;
+
+		all('.er-te-count', function (e) { e.textContent = n; });
+		// Sidebar
+		all('.er-te-bar i', function (e) { e.style.width = 100 * n / ids.length + '%'; });
+		all('.er-te-next', function (e) { if (next) e.append(T.teNext + ' ', link(next[2], next[1])); else e.textContent = T.teAllRead; });
+		all('.er-te-journey', function (e) { e.hidden = false; });
+		// Tile Read this next
+		all('.er-te-tile-next', function (e) { e.replaceChildren(next ? link(next[2], next[1]) : T.teAllRead); });
+		all('.er-te-tile-left', function (e) {
+			var left = ids.length - n, more = T.tileMore.split('%s');
+			if (next) e.textContent = left === 1 ? T.nextLast : T.nextLeft.replace('%d', left - 1);
+			else if (done === total) e.parentElement.textContent = T.lvLegend;
+			else e.parentElement.replaceChildren(more[0], link(CFG.journey, T.journey), more[1]);
 		});
+		// The level
+		all('.er-site-atlas-levels.is-compact', function (e) { LIB.path(e, done, total); });
+		all('.er-te-here', function (e) { e.textContent = T.lvHereAt.replace('%1$s', T.levels[LIB.level(done, total).now]).replace('%2$s', done === 1 ? T.lvAt1 : T.lvAtN.replace('%d', done)); });
 	})();
 	</script>
 	<?php
@@ -706,8 +813,8 @@ add_action( 'wp_ajax_nopriv_er_site_atlas_data', 'er_site_atlas_data' );
 // Feedback such as "Link copied ✓" shows on the button itself for 3 seconds.
 // Reading discs: Custom HTML with Number Counter's discs (counter-grid counter-discs) plus the class
 // er-site-atlas-discs. A disc's counter-value (read so far) also fills its rim.
-// Achievement cards: Custom HTML, class er-site-atlas-cards around four card-highlight boxes (Eric Companion CSS), each with
-// its title, a live value (is-big) and its …-note (is-note). The explorer cards: columns with card-highlight.
+// Achievement cards: Custom HTML, tiles (er-tiles, Eric Companion CSS), each with its title, a live value (er-tile-value)
+// and its …-note (er-tile-note). The explorer cards: columns with card-highlight.
 //
 // Rule for every value about other visitors: it never shows how little they read.
 // The explorer values count people.
@@ -724,8 +831,8 @@ add_filter( 'render_block', function ( $html ) {
 
 // Each level is a stop with the line to the next one. "You are here" is written by the script; until then its line is
 // kept free below the first level, so nothing moves.
-add_shortcode( 'er_site_atlas_levels', function () {
-	er_site_atlas_mark();
+// $compact: This Entry, only the stops on small screens.
+function er_site_atlas_levels( $compact = false ) {
 	$t     = er_site_atlas_texts();
 	$stops = '';
 	foreach ( $t['levels'] as $i => $name ) {
@@ -733,7 +840,11 @@ add_shortcode( 'er_site_atlas_levels', function () {
 		$stops .= '<div role="listitem"><b>' . esc_html( $name ) . '</b><span>' . esc_html( $at ? ( 1 === $at ? $t['lvAt1'] : sprintf( $t['lvAtN'], $at ) ) : $t['lvAtAll'] ) . '</span>'
 			. ( $i ? '' : '<span class="er-site-atlas-goon">&nbsp;</span>' ) . '</div>';
 	}
-	return '<div class="er-site-atlas-levels" role="list">' . $stops . '</div>';
+	return '<div class="er-site-atlas-levels' . ( $compact ? ' is-compact' : '' ) . '" role="list">' . $stops . '</div>';
+}
+add_shortcode( 'er_site_atlas_levels', function () {
+	er_site_atlas_mark();
+	return er_site_atlas_levels();
 } );
 
 // Per type its constellations in alphabetical order, their entries too (as the overview pages' lists). Left out:
@@ -800,12 +911,10 @@ add_shortcode( 'er_site_atlas_countries', function ( $atts ) {
 add_shortcode( 'er_site_atlas_stat', function ( $atts ) {
 	er_site_atlas_mark();
 	$a = shortcode_atts( array( 'show' => 'explored', 'size' => '' ), $atts );
-	$cls = 'big' === $a['size'] ? 'er-site-atlas-stat is-big' : 'er-site-atlas-stat'; // size="big": a large number on its own line
-	if ( '-note' === substr( $a['show'], -5 ) ) {
-		$cls .= ' is-note'; // the line under a card's value: its own line, italic
-	}
+	// size="big": a large value on its own line; …-note: the line under a value (Eric Companion CSS, Tiles)
+	$cls = 'big' === $a['size'] ? ' class="er-tile-value"' : ( '-note' === substr( $a['show'], -5 ) ? ' class="er-tile-note"' : '' );
 	// "—" until the script fills in the live value
-	return '<span class="' . $cls . '" data-site-atlas-stat="' . esc_attr( $a['show'] ) . '">—</span>';
+	return '<span' . $cls . ' data-site-atlas-stat="' . esc_attr( $a['show'] ) . '">—</span>';
 } );
 
 add_shortcode( 'er_site_atlas_qr_code', function () {
@@ -821,11 +930,7 @@ add_action( 'wp_head', function () {
 	}
 	?>
 	<style id="er-site-atlas-journey-css">
-		/* SITE ATLAS STYLES: sizes, spacing and colours of the Site Journey page's building blocks */
-		/* The share read, on the discs' rims, the path of the levels and the constellations' bars: --site-atlas-read (0 to 1, set by the script) */
-		:is(.er-site-atlas-discs, .er-site-atlas-levels, .er-site-atlas-constellations) {--site-atlas-line: var(--color-5);}
-		body.dark-mode :is(.er-site-atlas-discs, .er-site-atlas-levels, .er-site-atlas-constellations) {--site-atlas-line: var(--color-3);}
-		@property --site-atlas-read {syntax: "<number>"; inherits: true; initial-value: 0;} /* registered: it can fill smoothly */
+		/* SITE ATLAS STYLES: sizes, spacing and colours of the Site Journey page's building blocks (the levels, the share read: er-site-atlas-css, THIS ENTRY) */
 		/* READING DISCS: Number Counter's discs, their rim filled by the share read */
 		.er-site-atlas-discs .counter-card {position: relative;}
 		.counter-discs.er-site-atlas-discs :is(.counter-value, .counter-label) {font-size: var(--er-fs-lg);} /* "31 of 32" as "3 of 36" on the achievement card */
@@ -833,22 +938,6 @@ add_action( 'wp_head', function () {
 		body.dark-mode .er-site-atlas-discs .counter-label {color: var(--color-7);}
 		.er-site-atlas-discs .counter-label strong {font-weight: var(--er-fw-bold);}
 		.er-site-atlas-discs .counter-card::before {content: ""; position: absolute; inset: -1px; border-radius: 50%; pointer-events: none; background: conic-gradient(var(--color-1) calc(var(--site-atlas-read) * 100%), var(--site-atlas-line) 0); -webkit-mask: radial-gradient(closest-side, transparent calc(100% - 8px), #000 calc(100% - 7px)); mask: radial-gradient(closest-side, transparent calc(100% - 8px), #000 calc(100% - 7px)); transition: --site-atlas-read 0.8s ease;}
-
-		/* LEVELS: a path with a stop per level (::before) and the line to the next one (::after); below 960px from top to bottom */
-		.er-site-atlas-levels {--dot: 20px; display: flex;}
-		.er-site-atlas-levels > div {flex: 1; position: relative; padding-top: 30px;}
-		.er-site-atlas-levels > div:last-child {flex: none;} /* as wide as its text: the path ends with the tiles */
-		.er-site-atlas-levels > div > * {display: block;}
-		.er-site-atlas-levels > div::before {content: ""; position: absolute; left: 0; top: 0; width: var(--dot); height: var(--dot); box-sizing: border-box; border: 3px solid var(--site-atlas-line); border-radius: 50%;}
-		.er-site-atlas-levels > .is-reached::before {border-color: var(--color-1); background: var(--color-1);}
-		.er-site-atlas-levels > div:not(:last-child)::after {content: ""; position: absolute; left: var(--dot); right: 0; top: calc(var(--dot) / 2 - 2px); height: 4px; background: linear-gradient(var(--to, to right), var(--color-1) calc(var(--site-atlas-read) * 100%), var(--site-atlas-line) 0); transition: --site-atlas-read 0.8s ease;}
-		@media (max-width: 959px) {
-			.er-site-atlas-levels {--to: to bottom; display: block;}
-			.er-site-atlas-levels > div {padding: 0 0 18px 34px;}
-			.er-site-atlas-levels > div:last-child {padding-bottom: 0;}
-			.er-site-atlas-levels > div::before {top: 2px;}
-			.er-site-atlas-levels > div:not(:last-child)::after {left: calc(var(--dot) / 2 - 2px); right: auto; top: calc(var(--dot) + 2px); bottom: -2px; width: 4px; height: auto;}
-		}
 
 		/* CONSTELLATIONS: the type buttons (the site's pills: Eric Companion CSS B2), then the cards (card-highlight) */
 		.er-site-atlas-types {display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: var(--er-para-gap);}
@@ -858,7 +947,6 @@ add_action( 'wp_head', function () {
 		.er-site-atlas-topic {--er-list-indent: 0px; margin-bottom: var(--er-para-gap);} /* the site's list indent: none here, the marks stand under the name */
 		.er-site-atlas-topic > summary {display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 8px 12px; list-style: none; color: inherit;}
 		.er-site-atlas-topic > summary::-webkit-details-marker {display: none;}
-		.er-site-atlas-goon {grid-column: 1 / -1; font-weight: var(--er-fw-normal); color: var(--er-orange);} /* Continue here; You are here */
 		.er-site-atlas-name {font-size: var(--er-fs-lg); line-height: 1.2; color: var(--color-4);}
 		body.dark-mode .er-site-atlas-name {color: var(--color-7);}
 		.er-site-atlas-name::after {content: "▾"; margin-left: 8px; font-size: var(--er-fs-body); color: var(--er-link);}
@@ -887,19 +975,7 @@ add_action( 'wp_head', function () {
 		.er-site-atlas-qrcode:empty {display: none;} /* until it shows something: no space, no gap, even inside a Row */
 		.er-site-atlas-qrcode svg {display: block; width: 100%; height: auto;}
 		.er-site-atlas-qrcode .er-site-atlas-link {margin-top: 16px;}
-		.er-site-atlas-stat.is-big {display: block; font-size: var(--er-fs-xl); font-weight: var(--er-fw-bold); line-height: 1.2; color: var(--color-4);} /* xl: long constellation names wrap between words */
-		body.dark-mode .er-site-atlas-stat.is-big {color: var(--color-7);}
-		:is(body, body.dark-mode) .er-site-atlas-stat.is-big.is-num {color: var(--er-purple);} /* a number: the site's number purple (as the counters) */
-		.er-site-atlas-stat.is-big:has(> b) {font-weight: var(--er-fw-normal);} /* "3 of 36": the numbers bold, the first one purple */
-		.er-site-atlas-stat.is-big > b {font-weight: var(--er-fw-bold);}
-		.er-site-atlas-stat.is-big > b:first-child {color: var(--er-purple);}
-		.er-site-atlas-stat.is-note {display: block; font-style: italic; text-align: left;} /* the note under a card's value: no justified gaps */
-		/* ACHIEVEMENT CARDS: four in a row, equally high; the value a step smaller, so that nearly every title fits on one line */
-		.er-site-atlas-cards {display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--er-para-gap);} /* the gap of the columns with the explorer cards */
-		.er-site-atlas-cards .er-site-atlas-stat.is-big {font-size: var(--er-fs-lg);}
-		@media (max-width: 959px) {.er-site-atlas-cards {grid-template-columns: repeat(2, 1fr);}}
-		@media (max-width: 599px) {.er-site-atlas-cards {grid-template-columns: 1fr;}}
-		@media (prefers-reduced-motion: reduce) {.er-site-atlas-discs .counter-card::before, .er-site-atlas-levels > div::after, .er-site-atlas-bar {transition: none;}}
+		@media (prefers-reduced-motion: reduce) {.er-site-atlas-discs .counter-card::before, .er-site-atlas-bar {transition: none;}}
 	</style>
 	<noscript><style id="er-site-atlas-noscript-css">
 		/* Without JavaScript: the constellations of every type, one type below the other; no numbers, no links lists */
@@ -938,7 +1014,7 @@ add_action( 'wp_footer', function () {
 
 		// A visible note only where the visitor arrives (welcome back, loading failed)
 		function say(text) {
-			var spot = first.closest('.counter-grid, .er-site-atlas-cards, p, h1, h2, h3, h4, h5, h6') || first, note = spot.__note;
+			var spot = first.closest('.counter-grid, .er-tiles, p, h1, h2, h3, h4, h5, h6') || first, note = spot.__note;
 			if (!note) {
 				note = spot.__note = document.createElement('p');
 				note.setAttribute('role', 'status');
@@ -1024,14 +1100,8 @@ add_action( 'wp_footer', function () {
 			items.forEach(function (it) { c[it.y][1]++; all++; if (seen[it.i]) { c[it.y][0]++; done++; } });
 			return { per: c, all: all, done: done };
 		}
-		// Level: by the entries read (levelsAt in SETTINGS), the last one with every entry
-		function level(c) {
-			var at = T.levelsAt.concat(c.all), now = 0;
-			at.forEach(function (n, i) { if (c.done >= n) now = i; });
-			return { at: at, now: now };
-		}
 		function levelCard(c) { // [name, the line under it: "4 more entries to Explorer"]
-			var lv = level(c), next = lv.now + 1, more = lv.at[next] - c.done;
+			var lv = erSiteAtlasLib.level(c.done, c.all), next = lv.now + 1, more = lv.at[next] - c.done;
 			if (next === lv.at.length) return [T.levels[lv.now], T.lvLegend];
 			return [T.levels[lv.now], [{ b: more === 1 ? T.lvIn1 : T.lvInN.replace('%d', more) }, ' ' + T.lvTo.replace('%s', T.levels[next])]];
 		}
@@ -1127,7 +1197,7 @@ add_action( 'wp_footer', function () {
 			document.querySelectorAll('[data-site-atlas-stat]').forEach(function (e) {
 				var v = s[e.getAttribute('data-site-atlas-stat')];
 				if (v === undefined) return;
-				var num = e.classList.contains('is-big') && isNumber(v);
+				var num = e.classList.contains('er-tile-value') && isNumber(v);
 				e.classList.toggle('is-num', num);
 				if (num) { countUp(e, v); return; }
 				e.textContent = '';
@@ -1173,19 +1243,6 @@ add_action( 'wp_footer', function () {
 				box.hidden = !part.length;
 				if (box.parentElement.matches('details')) box.parentElement.hidden = !part.length;
 			});
-		}
-
-		// ---- [er_site_atlas_levels] ----
-		// The stops reached, how far the line to the next one is done, and "You are here"
-		function path() {
-			var c = counts(), lv = level(c), stops = L.children, here = L.querySelector('.er-site-atlas-goon');
-			for (var i = 0; i <= lv.now; i++) {
-				stops[i].classList.add('is-reached');
-				stops[i].style.setProperty('--site-atlas-read', i < lv.now ? 1 : (c.done - lv.at[i]) / (lv.at[i + 1] - lv.at[i]) || 0);
-			}
-			stops[lv.now].setAttribute('aria-current', 'step');
-			stops[lv.now].append(here);
-			here.textContent = T.lvHere.replace('%d', c.done);
 		}
 
 		// ---- [er_site_atlas_constellations] ----
@@ -1345,9 +1402,9 @@ add_action( 'wp_footer', function () {
 		function draw() {
 			load().forEach(function (id) { if (byId[id]) seen[id] = true; });
 			numbers();
+			if (L) { var c = counts(); erSiteAtlasLib.path(L, c.done, c.all); }
 			countryList();
 			document.addEventListener('er:visitor', numbers); // the own country arrives after the beacon
-			if (L) path();
 			if (!S) return;
 			cards();
 			S.addEventListener('click', function (e) {

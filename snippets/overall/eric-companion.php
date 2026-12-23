@@ -1564,7 +1564,7 @@ add_shortcode( 'er_related_posts', function() {
 // ======================================
 // 7. ENTRY END (entries and pages)
 // ======================================
-// On the site: below an entry or a published page, the synced pattern Entry End: What's More (entries), the card
+// On the site: below an entry or a published page, the synced pattern Entry End: What's More (entries),
 // This Entry (7g), then the share buttons and the links to the previous / next one (7a).
 // Entries: previous / next within the same topic. Pages: the page tour (7e), in a circle. Nothing on private
 // pages, among them the 404 and search pages (snippet 404 & Search Results shows them through the page template).
@@ -1854,15 +1854,18 @@ add_shortcode( 'er_page_random', function () {
 	return '<div class="er-page-random">' . er_synced_pattern( $id ) . '</div>';
 } );
 
-// ---- 7g. [er_this_entry place="sidebar|end" sidebar="yes"]: the card This Entry ----
-// Where the entry stands in the whole: the frame is here, its parts come from other snippets through the filter
-// er_this_entry_parts ( $parts, $post_id ): Site Atlas adds journey (Site Journey), World Map adds reach (Site
-// Reach). Each part is one <div class="er-this-entry-part">: the page's card (er_this_entry_card), then its text
-// in <div class="er-this-entry-text">; without parts (those snippets off) no card at all. Layout: Eric Companion
-// CSS (This Entry).
-// place="sidebar": in the theme's sidebar part (screens 1440px and wider, posts and interests). place="end" (the
-// default): in Entry End, before the share row; sidebar="yes" in "Entry End - With Sidebar", where it shows only
-// while the sidebar is hidden (below 1440px), so the card never shows twice. Not on German pages (outside Site Journey).
+// ---- 7g. [er_this_entry place="sidebar|end" sidebar="yes"]: This Entry ----
+// Where the entry stands in the whole: the frame is here, the content comes from other snippets through filters. Site
+// Atlas adds what the visitor has read (Site Journey), World Map where the entry is read (Site Reach); with those
+// snippets off nothing shows. Layout: Eric Companion CSS (This Entry, Tiles).
+// place="sidebar": in the theme's sidebar part (screens 1440px and wider, posts and interests).
+//   er_this_entry_parts ( $parts, $post_id ): each part one <div class="er-this-entry-part">, the page's card
+//   (er_this_entry_card), then its text in <div class="er-this-entry-text">.
+// place="end" (the default): in Entry End, before the share row; sidebar="yes" in "Entry End - With Sidebar", where it
+// shows only while the sidebar is hidden (below 1440px), so it never shows twice.
+//   er_this_entry_tiles ( $tiles, $post_id ): each tile array( title, value, note ), value and note as HTML.
+//   er_this_entry_below ( $html, $post_id ): what stands below the tiles.
+// Not on German pages (outside Site Journey).
 // A part's card: the page it stands for ($path, as home_url() takes it) as a Display Posts card, its featured image
 // and title, as every card on the site.
 function er_this_entry_card( $path ) {
@@ -1875,16 +1878,18 @@ add_shortcode( 'er_this_entry', function ( $atts ) {
 	if ( ! er_entry_end_shown() || er_is_german( get_queried_object_id() ) ) {
 		return '';
 	}
-	$parts = apply_filters( 'er_this_entry_parts', array(), get_queried_object_id() );
-	if ( ! $parts ) {
-		return '';
-	}
+	$id    = get_queried_object_id();
 	$title = esc_html( er_companion_texts()['thisEntry'] );
 	if ( 'sidebar' === $a['place'] ) {
-		return '<section class="er-this-entry is-sidebar"><h2 class="widget-title">' . $title . '</h2><div class="er-stack er-this-entry-parts">' . implode( '', $parts ) . '</div></section>';
+		$parts = apply_filters( 'er_this_entry_parts', array(), $id );
+		return $parts ? '<section class="er-this-entry is-sidebar"><h2 class="widget-title">' . $title . '</h2><div class="er-stack er-this-entry-parts">' . implode( '', $parts ) . '</div></section>' : '';
 	}
-	return '<section class="er-this-entry is-end' . ( 'yes' === $a['sidebar'] ? ' is-beside-sidebar' : '' ) . '" aria-labelledby="This-Entry">' // a heading like What's More, Related and Random
-		. '<h3 id="This-Entry" class="wp-block-heading er-this-entry-title">' . $title . '</h3><div class="er-this-entry-parts">' . implode( '', $parts ) . '</div></section>';
+	$tiles = '';
+	foreach ( apply_filters( 'er_this_entry_tiles', array(), $id ) as list( $name, $value, $note ) ) {
+		$tiles .= '<div class="card-highlight"><p><strong>' . esc_html( $name ) . '</strong></p><span class="er-tile-value">' . $value . '</span><span class="er-tile-note">' . $note . '</span></div>';
+	}
+	return $tiles ? '<section class="er-this-entry is-end' . ( 'yes' === $a['sidebar'] ? ' is-beside-sidebar' : '' ) . '" aria-labelledby="This-Entry">' // a heading like What's More, Related and Random
+		. '<h3 id="This-Entry" class="wp-block-heading er-this-entry-title">' . $title . '</h3><div class="er-tiles">' . $tiles . '</div>' . apply_filters( 'er_this_entry_below', '', $id ) . '</section>' : '';
 } );
 
 // ---- 7h. The row of the other topics: the end of a filtered list ----

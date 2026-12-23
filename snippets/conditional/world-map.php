@@ -17,9 +17,8 @@
  *   3  Site Reach .... [live_user_map]                 (map)
  *                      [currently_visited_pages]       (table)
  *                      [past_visited_pages]            (table)
- *   4  This Entry .... the part reach of the card This Entry (Eric Companion
- *                      PHP 7g): in how many cities and countries an entry was read,
- *                      its last read and where it is read most
+ *   4  This Entry .... where an entry was read (Eric Companion PHP 7g): a tile
+ *                      below it, the part reach in the sidebar
  *
  * THE VIEWER
  *   The map draws the viewer at once from the answer of its own tracking
@@ -96,7 +95,13 @@ function er_map_texts() {
 		'thLocation'  => 'Location',
 		'location1'   => 'location',	// "1 location"
 		'locationN'   => 'locations',	// "3 locations"
-		// The part reach of the card This Entry (module 4)
+		// This Entry (module 4): the tile below an entry
+		'tileTop'     => 'Most read in',	// then the country
+		'tileReach1'  => '%1$d country on %2$s',	// %2$s: the link to Site Reach
+		'tileReach'   => '%1$d countries on %2$s',
+		'tileNew'     => 'Read around the world',	// no country yet: the link stands in its place
+		'tilePage'    => 'Site Reach',
+		// This Entry: the part reach in the sidebar
 		'entryReach'  => 'Read in %1$s cities, %2$s countries, last %3$d days',	// %1$s, %2$s: the numbers (purple); also 0 cities, 0 countries
 		'entryReach1' => 'Read in %1$s cities, %2$s country, last %3$d days',
 		'entryReachCity' => 'Read in %1$s city, %2$s country, last %3$d days',	// 1 city
@@ -1163,15 +1168,16 @@ JS;
 
 
 /* ============================================================================
- * 4  THIS ENTRY — the part reach of the card This Entry (Eric Companion PHP 7g)
- *    Where this entry or page was read, the last ER_MAP_DAYS days (Visitor
- *    Tracking: er_trk_page_reach): Site Reach's card, the number of cities and
+ * 4  THIS ENTRY — where this entry or page is read (Eric Companion PHP 7g)
+ *    The last ER_MAP_DAYS days (Visitor Tracking: er_trk_page_reach). Written into
+ *    the page, so it shows at once; as current as the cached page. On every entry.
+ *    Below the entry, one tile: the country it is read most in, the number of
+ *    countries, the link to Site Reach.
+ *    In the sidebar, the part reach: Site Reach's card, the number of cities and
  *    countries in the site's number purple, its last read ("Last read 2 hours
- *    ago, in Lisbon") and the countries it is read most in. Written into the
- *    page, so it shows at once; as current as the cached
- *    page. The last read's time is counted in the browser, and replaced by a
- *    newer one from the answer to the page view's tracking request (event
- *    "er:visitor": last). Shown on every entry, 0 cities too.
+ *    ago, in Lisbon") and the countries it is read most in. The last read's time
+ *    is counted in the browser, and replaced by a newer one from the answer to the
+ *    page view's tracking request (event "er:visitor": last).
  * ========================================================================== */
 
 // "2 hours ago", the number in purple (texts secondAgo … daysAgo); the script below counts the same way
@@ -1194,6 +1200,19 @@ function er_map_country_list( $names ) {
 	$last = array_pop( $names );
 	return $names ? implode( ', ', $names ) . $t['entryAnd'] . $last : $last;
 }
+
+add_filter( 'er_this_entry_tiles', function ( $tiles, $post_id ) {
+	if ( ! function_exists( 'er_trk_page_reach' ) ) { // owner of the data: Visitor Tracking
+		return $tiles;
+	}
+	$r       = er_trk_page_reach( get_permalink( $post_id ) );
+	$t       = er_map_texts();
+	$link    = '<a href="' . esc_url( home_url( ER_MAP_REACH_PAGE ) ) . '">' . esc_html( $t['tilePage'] ) . '</a>';
+	$tiles[] = $r['top']
+		? array( $t['tileTop'], esc_html( $r['top'][0] ), sprintf( esc_html( 1 === $r['countries'] ? $t['tileReach1'] : $t['tileReach'] ), $r['countries'], $link ) )
+		: array( $t['tileNew'], $link, '' );
+	return $tiles;
+}, 20, 2 );
 
 add_filter( 'er_this_entry_parts', function ( $parts, $post_id ) {
 	if ( ! function_exists( 'er_trk_page_reach' ) ) { // owner of the data: Visitor Tracking
