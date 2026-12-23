@@ -461,7 +461,7 @@ function er_site_atlas_place() {
 
 // One script, two jobs, as both need this place's id:
 // 1. #pick (selected entry): every link on the page to Site Journey (This Entry card in the sidebar or at the entry's
-//    end, footer, menu, the text) gets #pick=this place; Site Journey then opens on its constellation (cards() there).
+//    end, footer, menu, the text) gets #pick=this place; Site Journey then has its constellation's card open (cards() there).
 // 2. Recording: the place adds itself to the browser list. With a personal link in this browser, the
 // link's code and the list then go to er_site_atlas_store() after load, when the browser is idle (at
 // most 2 s), so the link stays up to date; without one, nothing is sent. A link that no longer exists
@@ -488,12 +488,13 @@ add_action( 'wp_footer', function () {
 // ======================================
 // THIS ENTRY: the part journey of the card (Eric Companion PHP 7g)
 // ======================================
-// On a place's own page. The entry's constellation: its type and its first topic (as its breadcrumbs), for
-// entries without a topic the type's (n). My Pages, the overview of all pages, has no topic: its constellation
-// is all pages ("in Pages"). The part: Site Journey's card (er_this_entry_card), which opens this entry's
-// constellation there (#pick=, as every link to Site Journey on the page), the entries it links with in and outside the constellation (both directions), how many of the
-// constellation the visitor has read and the next unread one (erSiteAtlasLib.next, as the card Read this next). The
-// read marks come from the browser list, so the script below finishes the reading lines; they stay hidden until then.
+// On a place's own page. The entry's constellation: its type and its first topic (as its breadcrumbs), for entries
+// without a topic the type's (n). My Pages, the overview of all pages, has no topic: its constellation is all
+// pages ("in Pages"). The part: Site Journey's card (er_this_entry_card), which opens this entry's constellation
+// there (#pick=, as every link to Site Journey on the page), the entries it links with in and outside the
+// constellation (both directions), how many of the constellation the visitor has read and the next unread one
+// (erSiteAtlasLib.next, as the card Read this next). The read marks come from the browser list, so the script
+// below finishes the reading lines; they stay hidden until then.
 function er_site_atlas_this_entry( $id ) {
 	static $done = array();
 	if ( isset( $done[ $id ] ) ) {
@@ -814,7 +815,6 @@ add_action( 'wp_head', function () {
 		.er-site-atlas-discs .counter-card::before {content: ""; position: absolute; inset: -1px; border-radius: 50%; pointer-events: none; background: conic-gradient(var(--color-1) calc(var(--site-atlas-read) * 100%), var(--site-atlas-line) 0); -webkit-mask: radial-gradient(closest-side, transparent calc(100% - 8px), #000 calc(100% - 7px)); mask: radial-gradient(closest-side, transparent calc(100% - 8px), #000 calc(100% - 7px)); transition: --site-atlas-read 0.8s ease;}
 
 		/* CONSTELLATIONS: the type buttons (the site's pills: Eric Companion CSS B2), then the cards (card-highlight) */
-		.er-site-atlas-constellations {scroll-margin-top: calc(var(--er-header-h) + 12px);} /* #pick scrolls here: below the header */
 		.er-site-atlas-types {display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: var(--er-para-gap);}
 		.er-site-atlas-types button:not([aria-selected="true"]) b {color: var(--er-purple);}
 		.er-site-atlas-cols:not([hidden]) {display: flex; align-items: flex-start; gap: var(--er-para-gap);}
@@ -1151,7 +1151,6 @@ add_action( 'wp_footer', function () {
 				show(last.closest('.er-site-atlas-cols').id);
 			}
 			if (upNext) unfold(S.querySelector('#er-site-atlas-' + upNext.type + ' [data-topic="' + CSS.escape(upNext.name) + '"] li[data-id="' + upNext.id + '"]'), T.nextRead);
-			if (pick) S.scrollIntoView();
 		}
 		function share(li) { return +li.closest('.er-site-atlas-topic').querySelector('.er-site-atlas-count b').textContent; }
 		function unfold(li, word) {
