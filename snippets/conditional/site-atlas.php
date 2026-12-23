@@ -535,7 +535,8 @@ function er_site_atlas_this_entry( $id ) {
 			$here[] = $it['i'];
 		}
 	}
-	usort( $members, function ( $a, $b ) { return strcasecmp( $a[1], $b[1] ); } ); // the order of the cards on Site Journey
+	// By title, as on the cards on Site Journey; pages in no constellation (front page, My Pages) last, so they are "next" last
+	usort( $members, function ( $a, $b ) use ( $by ) { return ( ! $by[ $a[0] ]['g'] <=> ! $by[ $b[0] ]['g'] ) ?: strcasecmp( $a[1], $b[1] ); } );
 	$linked = array_unique( array_merge( $me['o'] ?? array(), $here ) );
 	$inside = array_values( array_intersect( $linked, array_column( $members, 0 ) ) );
 	return $done[ $id ] = array( 'type' => $me['y'], 'topic' => $topic, 'members' => $members, 'inside' => $inside, 'outside' => count( $linked ) - count( $inside ) );
@@ -1034,6 +1035,7 @@ add_action( 'wp_footer', function () {
 			if (next === lv.at.length) return [T.levels[lv.now], T.lvLegend];
 			return [T.levels[lv.now], [{ b: more === 1 ? T.lvIn1 : T.lvInN.replace('%d', more) }, ' ' + T.lvTo.replace('%s', T.levels[next])]];
 		}
+		function byTitle(a, b) { return a.t.toLowerCase() < b.t.toLowerCase() ? -1 : 1; }
 		// Constellations: one per type and term (Personal pages and Personal quotes are two), their entries by title, as on the cards
 		function constellations() {
 			var map = {};
@@ -1046,7 +1048,7 @@ add_action( 'wp_footer', function () {
 			});
 			return Object.keys(map).map(function (k) {
 				var t = map[k];
-				t.list.sort(function (a, b) { return a.t.toLowerCase() < b.t.toLowerCase() ? -1 : 1; });
+				t.list.sort(byTitle);
 				t.read = t.list.filter(function (it) { return seen[it.i]; }).length;
 				t.left = t.list.length - t.read;
 				return t;
@@ -1068,10 +1070,12 @@ add_action( 'wp_footer', function () {
 				if (t.left && (!near || (t.read > 0) > (near.read > 0) || ((t.read > 0) === (near.read > 0) && t.left < near.left))) near = t;
 			});
 			// To continue with: the constellation of the entry the visitor comes from, with the same next unread entry as on its
-			// card This Entry; if nothing is left in it, or without such an entry, the constellation closest to done
-			var from = cameFrom(), own = from && all.filter(function (t) { return t.left && t.type === from.y && t.name === from.g[0]; })[0];
+			// card This Entry. My Pages has none: the next unread page of all, in its constellation. If nothing is left there,
+			// or without such an entry: the constellation closest to done
+			var from = cameFrom(), page = from && !from.g.length && items.filter(function (it) { return it.y === 'page' && it.g.length && !seen[it.i]; }).sort(byTitle)[0];
+			var at = page || from, own = at && all.filter(function (t) { return t.left && t.type === at.y && t.name === at.g[0]; })[0];
 			if (own) near = own;
-			var next = near ? byId[erSiteAtlasLib.next(near.list.map(function (it) { return it.i; }), own ? from.i : CFG.self, function (id) { return seen[id]; })] : null;
+			var next = page || (near ? byId[erSiteAtlasLib.next(near.list.map(function (it) { return it.i; }), own ? from.i : CFG.self, function (id) { return seen[id]; })] : null);
 			upNext = next && { id: next.i, type: near.type, name: near.name, left: near.left };
 			return {
 				level: lv[0], 'level-note': lv[1],
