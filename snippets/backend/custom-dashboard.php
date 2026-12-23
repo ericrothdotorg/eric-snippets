@@ -43,7 +43,7 @@ function er_custom_widgets() {
 // Button rows and feeds: label => address. A row label groups a row ("Hostinger").
 // {site} = the home page address, filled in for the online checkers.
 // Site Notes: the private page with my notes (its slug: SETTINGS of the snippet Site Notes; without it 'site-notes').
-// Returns View and Edit links, or nothing if the page doesn't exist.
+// Returns its links (View, Edit, its table Patterns), or nothing if the page doesn't exist.
 function er_custom_site_notes_links() {
 	$slug = function_exists('er_notes_settings') ? er_notes_settings()['slug'] : 'site-notes';
 	$page = get_posts(['name' => $slug, 'post_type' => 'page', 'post_status' => ['private', 'publish', 'draft'], 'numberposts' => 1]);
@@ -51,6 +51,7 @@ function er_custom_site_notes_links() {
 	return [
 		'View' => get_permalink($page[0]),
 		'Edit' => get_edit_post_link($page[0]->ID, 'raw'),
+		'Patterns' => get_permalink($page[0]) . '#Patterns',
 	];
 }
 
@@ -63,10 +64,10 @@ function er_custom_links() {
 				'Webmail' => 'https://mail.hostinger.com/',
 				'AI'      => admin_url('admin.php?page=hostinger-ai-assistant'),
 			],
-			'Repos' => [
-				'GitHub'        => 'https://github.com/ericrothdotorg',
-				'Design Blocks' => admin_url('themes.php?page=design-block-tracker'),
-			],
+			'Repos' => array_filter([
+				'GitHub'   => 'https://github.com/ericrothdotorg',
+				'Patterns' => er_custom_site_notes_links()['Patterns'] ?? '',
+			]),
 			'Snippets' => [
 				'Manage'        => admin_url('admin.php?page=snippets'),
 				'Live Export'   => wp_nonce_url(admin_url('admin-post.php?action=custom_live_export'), 'custom_live_export'),
@@ -216,7 +217,7 @@ function er_custom_render_editing_rules_widget() {
 	echo '<li>Styles → Edit <code>theme.json</code>, <code>style.css</code>, <code>snippet.css</code></li>';
 	echo '<li><strong class="cd-alert">Never</strong> edit in Appearance → Editor cuz saving there creates a DB Copy that silently overrides the File.</li>';
 	echo '</ul>';
-	echo '<p style="margin: 0;"><span class="cd-success cd-bold">OK to edit in the Editor</span>: The <strong>Synced Patterns</strong> (→ <strong>Design Blocks</strong>) and the <strong>Nav Menus</strong> cuz these have no File Form.</p>';
+	echo '<p style="margin: 0;"><span class="cd-success cd-bold">OK to edit in the Editor</span>: The <strong>Synced Patterns</strong> (→ <strong>Patterns</strong>) and the <strong>Nav Menus</strong> cuz these have no File Form.</p>';
 	echo '</div>';
 }
 

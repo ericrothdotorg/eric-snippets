@@ -16,6 +16,7 @@
 //   4. VARIABLES               the other variables, by what they do [er_tokens]
 //   5. SHORTCODES              every shortcode: where, what for, how often used [er_shortcodes]
 //   6. CSS CLASSES             the classes to put on blocks: on what, what for, where, how often used [er_classes]
+//   6b. PATTERNS               every synced pattern: where it is used [er_patterns]
 //   7. SNAPSHOT                all of the above as data, read-only: /wp-json/er-notes/v1/snapshot
 //
 // Everything the page needs is in this snippet: delete it and nothing of Site Notes is left anywhere.
@@ -101,6 +102,16 @@ function er_notes_settings() {
 			'er_tokens'                 => array( '[er_tokens group="font-size"]', 'Site Notes: the other variables (font-size, font, spacing, shape, layout, other)' ),
 			'er_shortcodes'             => array( '[er_shortcodes]', 'Site Notes: this table' ),
 			'er_classes'                => array( '[er_classes]', 'Site Notes: the CSS classes' ),
+			'er_patterns'               => array( '[er_patterns]', 'Site Notes: the synced patterns and where they are used' ),
+		),
+		// Where a snippet places a pattern (6b), so no entry holds it: the pattern's id => [ where, its post types,
+		// 'en' or 'de' for one language only ]. Counted live; without a row here it counts as one place.
+		'patterns' => array(
+			123844 => array( 'every post and interest', array( 'post', 'my-interests' ) ),
+			163931 => array( 'every page, quote and trait', array( 'page', 'my-quotes', 'my-traits' ) ),
+			115505 => array( 'every English page', array( 'page' ), 'en' ),
+			158478 => array( 'every German page', array( 'page' ), 'de' ),
+			156485 => array( 'every quote', array( 'my-quotes' ) ),
 		),
 		// Notes on the classes (6), by group: group => [ class => [ the block it goes on, what it does ] ].
 		// Only classes for Advanced → Additional CSS class, or that a script looks for. Each is looked up
@@ -198,15 +209,17 @@ add_action( 'wp_head', function () {
 		.er-palette td:not(:last-child) {white-space: nowrap;}
 		.er-palette td:last-child {width: 100%;}
 		.er-palette-chip {display: inline-block; width: 1.4em; height: 1.4em; margin-right: 0.6em; vertical-align: middle; border: 1px solid var(--color-5); border-radius: var(--er-radius-sm);}
-		/* Variables, Shortcodes, CSS Classes [er_tokens] [er_shortcodes] [er_classes] (4-6): the name in the first column on one line */
-		.er-notes-code td:first-child {white-space: nowrap;}
-		/* Shortcodes, CSS Classes (5, 6): a group's heading row; the attributes below a shortcode, small; Used to the right,
+		/* Variables, Shortcodes, CSS Classes, Patterns [er_tokens] [er_shortcodes] [er_classes] [er_patterns] (4-6b): the name on one line */
+		.er-notes-code td:first-child, .er-notes-numbered td:nth-child(2) {white-space: nowrap;}
+		/* Shortcodes, CSS Classes, Patterns (5-6b): a group's heading row; the attributes below a shortcode, small; Used to the right,
 		   a 0 (unused) in orange; not registered, not found */
 		.er-notes-group td {background: var(--er-card-bg-hover); border-top: 2px solid var(--color-9); font-weight: var(--er-fw-bold);}
 		.er-notes-attrs {display: block; margin-top: 0.2em; font-size: var(--er-fs-xs); white-space: normal;}
 		.er-notes-code .er-notes-used {text-align: right; width: 1%;}
 		.er-notes-used.is-zero {color: var(--er-orange); font-weight: var(--er-fw-bold);}
 		.er-notes-missing {color: var(--color-2); font-style: italic;}
+		.er-notes-code .er-notes-places {width: 100%;}
+		.er-notes-places ul {margin: 6px 0 0;}
 	</style>
 	<?php
 } );
@@ -822,7 +835,7 @@ add_shortcode( 'er_tokens', function ( $atts ) {
 	return $html ? '<figure class="wp-block-table er-notes-code"><table><thead><tr><th>Variable</th><th>Value</th><th>Note</th></tr></thead><tbody>' . $html . '</tbody></table></figure>' : '';
 } );
 
-// ---- 5. + 6. Shared: the code and the content that the shortcodes and classes are looked up in ----
+// ---- 5. to 6b. Shared: the code and the content that shortcodes, classes and patterns are looked up in ----
 // The code, read at the moment of viewing: every active snippet as the site runs it (the files' own register
 // under wp-content/code-snippets/<folder>/{php,css}/index.php) and the theme's own files: its PHP, style.css and
 // the scripts and styles in assets/ (not the minified originals). label (snippet name or file name) => code
@@ -852,14 +865,15 @@ function er_notes_sources() {
 	return $sources;
 }
 
-// Column "Used": the places each shortcode and class is used in (the page shows how many, the snapshot which ones).
+// Column "Used": the places each shortcode, class and pattern is used in (the page shows how many, of a pattern
+// also which ones; the snapshot all of them).
 // A place is an entry in any state but trash (posts, pages, the collections, synced patterns …), by its id, or a
 // template, part or pattern of the theme, by its file (e.g. templates/single.html). A shortcode
 // counts where its tag stands in the content ([tag …], not [[tag]]); a class where it is set: class="…" in the
 // saved HTML, "className" in a block's settings (blocks that save no HTML) or wrapper_class="…" of a Display Posts
-// shortcode. The entries are read when the page opens, then kept until anything is saved (transient
+// shortcode; a pattern where it stands as a block or as [reusable id="…"]. The entries are read when the page opens, then kept until anything is saved (transient
 // er_notes_used_in); the theme's files are read each time.
-// Returns [ 'shortcodes' => tag => [ places ], 'classes' => class => [ places ] ]
+// Returns [ 'shortcodes' => tag => [ places ], 'classes' => class => [ places ], 'patterns' => id => [ places ] ]
 foreach ( array( 'save_post', 'deleted_post' ) as $er_hook ) {
 	add_action( $er_hook, function () { delete_transient( 'er_notes_used_in' ); delete_transient( 'er_notes_snapshot' ); } );
 }
@@ -880,16 +894,21 @@ function er_notes_used() {
 				$into['classes'][ $class ][] = $place;
 			}
 		}
+		if ( preg_match_all( '/<!-- wp:block \{[^>]*?"ref":(\d+)|(?<!\[)\[reusable\s[^\]]*?id=["\']?(\d+)/', $content, $m ) ) {
+			foreach ( array_unique( array_filter( array_merge( $m[1], $m[2] ) ) ) as $id ) {
+				$into['patterns'][ (int) $id ][] = $place;
+			}
+		}
 	};
 	$used = get_transient( 'er_notes_used_in' );
 	if ( ! is_array( $used ) ) {
 		global $wpdb;
-		$used = array( 'shortcodes' => array(), 'classes' => array() );
+		$used = array( 'shortcodes' => array(), 'classes' => array(), 'patterns' => array() );
 		$last = 0;
 		do { // 200 entries at a time: never every entry's content in memory at once
 			$rows = $wpdb->get_results( $wpdb->prepare(
 				"SELECT ID, post_content FROM {$wpdb->posts} WHERE ID > %d AND post_status NOT IN ('trash', 'auto-draft', 'inherit')
-				AND post_type NOT IN ('revision', 'attachment', 'customize_changeset', 'oembed_cache') ORDER BY ID LIMIT 200",
+				AND post_type NOT IN ('revision', 'snippet_revision', 'attachment', 'customize_changeset', 'oembed_cache') ORDER BY ID LIMIT 200",
 				$last
 			) );
 			foreach ( $rows as $row ) {
@@ -1038,6 +1057,62 @@ add_shortcode( 'er_classes', function () {
 	return $html ? '<figure class="wp-block-table er-notes-code"><table><thead><tr><th>Class</th><th>On</th><th>Note</th><th>Where</th><th class="er-notes-used">Used</th></tr></thead><tbody>' . $html . '</tbody></table></figure>' : '';
 } );
 
+// ---- 6b. [er_patterns]: the synced patterns, for the private page Site Notes ----
+// Every pattern of the editor (wp_block), by title. Used: the places it stands in (er_notes_used), then the snippets
+// and theme files that place it by code: they name its id, or its slug in quotes and look up a wp_block (this
+// snippet left out). A pattern that is not synced is copied in, so its places are not known.
+// Returns id => [ title, synced, places, files that place it by code, where they do (SETTINGS), how often ]
+function er_notes_pattern_rows() {
+	$used   = er_notes_used();
+	$coded  = er_notes_settings()['patterns'];
+	$placed = function ( $types, $lang = '' ) { // how many published entries, the front page (without Entry End and Random) left out
+		$tax = $lang ? array( array( 'taxonomy' => 'er_language', 'field' => 'slug', 'terms' => 'german', 'operator' => 'de' === $lang ? 'IN' : 'NOT IN' ) ) : array();
+		return count( get_posts( array( 'post_type' => $types, 'post_status' => 'publish', 'numberposts' => -1, 'fields' => 'ids', 'exclude' => array( (int) get_option( 'page_on_front' ) ), 'tax_query' => $tax ) ) );
+	};
+	$rows   = array();
+	foreach ( get_posts( array( 'post_type' => 'wp_block', 'post_status' => array( 'publish', 'private', 'draft', 'pending', 'future' ), 'numberposts' => -1 ) ) as $p ) {
+		$code = array();
+		foreach ( er_notes_sources() as $label => $source ) {
+			if ( false === strpos( $source, 'function er_notes_settings' ) && ( preg_match( '/(?<![\w-])' . $p->ID . '(?![\w-])/', $source )
+				|| ( false !== strpos( $source, 'wp_block' ) && preg_match( '/([\'"])' . preg_quote( $p->post_name, '/' ) . '\1/', $source ) ) ) ) {
+				$code[] = $label;
+			}
+		}
+		$rows[ $p->ID ] = array( $p->post_title, 'unsynced' !== get_post_meta( $p->ID, 'wp_pattern_sync_status', true ), $used['patterns'][ $p->ID ] ?? array(), $code, '', count( $code ) );
+		if ( $code && isset( $coded[ $p->ID ] ) ) {
+			$rows[ $p->ID ][4] = $coded[ $p->ID ][0];
+			$rows[ $p->ID ][5] = $placed( ...array_slice( $coded[ $p->ID ], 1 ) );
+		}
+	}
+	uasort( $rows, function ( $a, $b ) { return strnatcasecmp( $a[0], $b[0] ); } );
+	return $rows;
+}
+// [er_patterns]: numbered; the title opens the pattern in the editor, a place its entry, both in a new tab. Its id,
+// Patterns, is where Custom Dashboard's button leads: the browser opens the fold-out the table is in.
+add_shortcode( 'er_patterns', function () {
+	if ( ! current_user_can( 'edit_posts' ) ) {
+		return ''; // the page is private anyway
+	}
+	$edit = function ( $id ) { return '<a href="' . esc_url( (string) get_edit_post_link( $id ) ) . '" target="_blank" rel="noopener">' . esc_html( get_post_field( 'post_title', $id ) ) . '</a>'; };
+	$html = '';
+	$nr   = 0;
+	foreach ( er_notes_pattern_rows() as $id => list( $title, $synced, $places, $code, $where, $times ) ) {
+		$by   = ' <em>(by code: ' . esc_html( implode( ', ', $code ) ) . ')</em>';
+		$list = array_merge(
+			array_map( function ( $place ) use ( $edit ) { return is_int( $place ) ? $edit( $place ) : esc_html( $place ); }, $places ),
+			$code ? array( esc_html( $where ?: 'placed' ) . $by ) : array()
+		);
+		$n    = count( $places ) + $times;
+		$cell = $synced ? implode( '', $list ) : '<em>not synced: each copy stands on its own</em>';
+		if ( $synced && count( $list ) > 1 ) {
+			$cell = '<details><summary>' . $n . ' places</summary><ul><li>' . implode( '</li><li>', $list ) . '</li></ul></details>';
+		}
+		$html .= '<tr><td>' . ( ++$nr ) . '</td><td>' . $edit( $id ) . '</td><td><code>' . $id . '</code></td><td class="er-notes-places">' . $cell . '</td>'
+			. '<td class="er-notes-used' . ( $n || ! $synced ? '' : ' is-zero' ) . '">' . ( $synced ? $n : '–' ) . '</td></tr>';
+	}
+	return $html ? '<figure id="Patterns" class="wp-block-table er-notes-code er-notes-numbered"><table><thead><tr><th>#</th><th>Pattern</th><th>ID</th><th>Used in</th><th class="er-notes-used">Used</th></tr></thead><tbody>' . $html . '</tbody></table></figure>' : '';
+} );
+
 // ======================================
 // 7. SNAPSHOT: everything above as data, for AI
 // ======================================
@@ -1084,6 +1159,7 @@ function er_notes_snapshot() {
 		'variables'  => array(),
 		'shortcodes' => array(),
 		'classes'    => array(),
+		'patterns'   => array(),
 	);
 	$vars = er_notes_css_vars();
 	foreach ( $vars['root'] as $name => $value ) {
@@ -1101,6 +1177,9 @@ function er_notes_snapshot() {
 		foreach ( $classes as $class => list( $on, $note, $where ) ) {
 			$data['classes'][ $group ][ $class ] = array( 'on' => $on, 'note' => $note, 'where' => $where ?: 'not found', 'used_in' => $places( $used['classes'][ $class ] ?? array() ) );
 		}
+	}
+	foreach ( er_notes_pattern_rows() as $id => list( $title, $synced, $list, $code, $where, $times ) ) {
+		$data['patterns'][ $id ] = array( 'title' => $title, 'synced' => $synced, 'used_in' => $places( $list ), 'by_code' => $code, 'placed' => $where, 'times' => $times );
 	}
 	return $data;
 }
