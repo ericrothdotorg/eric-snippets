@@ -97,7 +97,8 @@ function er_site_atlas_texts() {
 		'linksHere'    => 'Links Here:',	// entries that link to it
 		'linksOut'     => 'Links Out:',	// entries it links to
 		'topicPage'    => 'See all of %s',	// below the entries: the name (with →) links to the constellation's own page
-		'lastRead'     => 'last read',	// the mark on the entry the visitor comes from
+		'goOn1'        => 'Continue here: 1 entry left',	// above the open card's name
+		'goOnN'        => 'Continue here: %d entries left',
 		'nextRead'     => 'next',	// the mark on the entry of the card Read this next
 
 		// The card This Entry below an entry and in the sidebar (Eric Companion PHP 7g): its part journey
@@ -113,8 +114,8 @@ function er_site_atlas_texts() {
 
 		// The achievement cards: each card's title is in the editor, here is the line under its value
 		// Level: by the number of entries read. The sentence below the cards (editor) names these numbers too
-		'levels'       => array( 'Newcomer', 'Explorer', 'Pathfinder', 'Voyager', 'Legend' ),
-		'levelsAt'     => array( 1, 5, 25, 100 ),	// read at least this many; the last level: every entry
+		'levels'       => array( 'Newcomer', 'Explorer', 'Pathfinder', 'Navigator', 'Voyager', 'Legend' ),
+		'levelsAt'     => array( 1, 10, 50, 100, 200 ),	// read at least this many; the last level: every entry
 		'lvIn1'        => '1 more entry',	// in bold, then lvTo: "1 more entry to Pathfinder"
 		'lvInN'        => '%d more entries',	// "4 more entries to Legend"
 		'lvTo'         => 'to %s',
@@ -141,7 +142,7 @@ function er_site_atlas_texts() {
 		'countryNone'  => 'Explorers from your country, you included',	// the country is not known (yet)
 
 		// Buttons #site-atlas-new, #site-atlas-link, #site-atlas-qr (feedback on the button, 3 s)
-		'everywhere'   => 'You\'ve read them all!',	// #site-atlas-new with nothing left unread
+		'everywhere'   => 'You’ve read them all!',	// #site-atlas-new with nothing left unread
 		'copied'       => 'Link copied ✓',
 		'selectCopy'   => 'Copy the link below',	// the browser refused copying
 		'linkLabel'    => 'Your personal link',	// screen readers: the link field
@@ -162,7 +163,6 @@ function er_site_atlas_texts() {
 // ======================================
 // HELPERS
 // ======================================
-
 
 // The browser list of read places: one name for everyone (logged-in users are counted like visitors)
 function er_site_atlas_list_name() {
@@ -279,7 +279,6 @@ function er_site_atlas_items() {
 	set_transient( 'er_site_atlas_items', $items, 12 * HOUR_IN_SECONDS );
 	return $items;
 }
-function er_site_atlas_flush() { delete_transient( 'er_site_atlas_items' ); delete_transient( 'er_site_atlas_links' ); }
 
 // Each constellation's own page ("post|Karma" => /category/karma/), so the cards can link a constellation.
 // Cached like the places, cleared with them.
@@ -300,6 +299,14 @@ function er_site_atlas_constellation_links() {
 	}
 	set_transient( 'er_site_atlas_links', $links, 12 * HOUR_IN_SECONDS );
 	return $links;
+}
+
+// Content or a term changed: both lists are built anew, and every cached page showing the constellations is purged
+// (LiteSpeed; the shortcode tags its page), so the cards in the page and the data loaded after it always match.
+function er_site_atlas_flush() {
+	delete_transient( 'er_site_atlas_items' );
+	delete_transient( 'er_site_atlas_links' );
+	do_action( 'litespeed_purge', 'er_site_atlas_constellations' );
 }
 add_action( 'save_post', 'er_site_atlas_flush' );
 add_action( 'deleted_post', 'er_site_atlas_flush' );
@@ -436,7 +443,7 @@ add_action( 'er_site_atlas_daily_cleanup', function () {
 } );
 
 // ======================================
-// RECORDING AND LINKS TO SITE JOURNEY (every front-end page)
+// RECORDING (every front-end page)
 // ======================================
 
 // The place on screen: pages, posts, interests, quotes and traits that are not
@@ -459,10 +466,7 @@ function er_site_atlas_place() {
 	return $id;
 }
 
-// One script, two jobs, as both need this place's id:
-// 1. #pick (selected entry): every link on the page to Site Journey (This Entry card in the sidebar or at the entry's
-//    end, footer, menu, the text) gets #pick=this place; Site Journey then has its constellation's card open (cards() there).
-// 2. Recording: the place adds itself to the browser list. With a personal link in this browser, the
+// The place on screen adds itself to the browser list. With a personal link in this browser, the
 // link's code and the list then go to er_site_atlas_store() after load, when the browser is idle (at
 // most 2 s), so the link stays up to date; without one, nothing is sent. A link that no longer exists
 // (410) is forgotten. Bots are skipped here (navigator.webdriver, Visitor Tracking's words in the
@@ -474,7 +478,6 @@ add_action( 'wp_footer', function () {
 	}
 	echo '<script id="er-site-atlas-record-js">' . er_site_atlas_js_lib() . '(function(){var k="' . er_site_atlas_list_name() . '",v=erSiteAtlasLib.load(k);'
 		. 'var id=' . $id . ';if(v.indexOf(id)<0){v.push(id);try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}'
-		. 'document.querySelectorAll("a[href]").forEach(function(a){if(a.origin===location.origin&&a.pathname===' . wp_json_encode( ER_SITE_ATLAS_PAGE ) . '&&!a.hash)a.hash="pick="+id});'
 		. 'if(navigator.webdriver||/(bot|crawl|spider|slurp|lighthouse|headlesschrome)/i.test(navigator.userAgent))return;'
 		. 'var n="' . er_site_atlas_link_name() . '",l="";try{l=localStorage.getItem(n)||""}catch(e){}if(!l)return;'
 		. 'function send(){var b=new URLSearchParams();b.set("action","er_site_atlas_store");b.set("link",l);b.set("ids",v.join(","));'
@@ -490,8 +493,7 @@ add_action( 'wp_footer', function () {
 // ======================================
 // On a place's own page. The entry's constellation: its type and its first topic (as its breadcrumbs), for entries
 // without a topic the type's (n). My Pages, the overview of all pages, has no topic: its constellation is all
-// pages ("in Pages"). The part: Site Journey's card (er_this_entry_card), which opens this entry's constellation
-// there (#pick=, as every link to Site Journey on the page), the entries it links with in and outside the
+// pages ("in Pages"). The part: Site Journey's card (er_this_entry_card), the entries it links with in and outside the
 // constellation (both directions), how many of the constellation the visitor has read and the next unread one
 // (erSiteAtlasLib.next, as the card Read this next). The read marks come from the browser list, so the script
 // below finishes the reading lines; they stay hidden until then.
@@ -668,9 +670,9 @@ add_action( 'wp_ajax_nopriv_er_site_atlas_data', 'er_site_atlas_data' );
 //     One type at a time (buttons with "11 of 32"; with a mouse, hovering opens it), a card per
 //     constellation (details): its name, how much of it is read, its entries (✓ read, ○ not yet).
 //     "6 links" after an entry shows its Links Here and Links Out; the last line leads to the
-//     constellation's own page. All cards are folded except the one the visitor comes from. Two entries
-//     are marked: the one the visitor comes from ("last read") and the one of the card Read this next
-//     ("next"). Built into the page; without JavaScript it shows every type.
+//     constellation's own page. All cards are folded except the one with the entry of the card Read this
+//     next: "Continue here: 1 entry left" above its name, the entry marked "next". Built into the page;
+//     without JavaScript it shows every type.
 // [er_site_atlas_countries count="…" skip="…"]
 //     The explorers' countries, most first, in the footer tag cloud's format.
 //     count = only the first n; skip = all after the first n (e.g. inside a Details
@@ -717,7 +719,7 @@ add_filter( 'render_block', function ( $html ) {
 add_shortcode( 'er_site_atlas_constellations', function () {
 	er_site_atlas_mark();
 	$GLOBALS['er_has_tabs'] = true; // the type buttons open on hover too, as core's Tabs block (Site Essentials)
-	do_action( 'litespeed_tag_add', 'er_site_atlas_constellations' ); // the entries are in the page: purged by tag after a save (below)
+	do_action( 'litespeed_tag_add', 'er_site_atlas_constellations' ); // the entries are in the page: purged by this tag (er_site_atlas_flush)
 	$t      = er_site_atlas_texts();
 	$pages  = er_site_atlas_constellation_links();
 	$linked = array(); // id => the places it links with, both directions
@@ -764,15 +766,6 @@ add_shortcode( 'er_site_atlas_constellations', function () {
 	}
 	return '<div class="er-site-atlas-constellations"><div class="er-site-atlas-types wp-block-tab-list" role="tablist">' . $tabs . '</div>' . $panels . '</div>';
 } );
-
-// Saving an entry changes the cards, so every cached page showing them is purged: the shortcode tags its page
-// 'er_site_atlas_constellations', wherever it sits; the purge goes by that tag, not by page.
-add_action( 'save_post', function ( $post_id, $post ) {
-	if ( wp_is_post_revision( $post_id ) || ! isset( er_site_atlas_types()[ $post->post_type ] ) ) {
-		return;
-	}
-	do_action( 'litespeed_purge', 'er_site_atlas_constellations' );
-}, 30, 2 );
 
 add_shortcode( 'er_site_atlas_countries', function ( $atts ) {
 	er_site_atlas_mark();
@@ -822,6 +815,7 @@ add_action( 'wp_head', function () {
 		.er-site-atlas-topic {--er-list-indent: 0px; margin-bottom: var(--er-para-gap);} /* the site's list indent: none here, the marks stand under the name */
 		.er-site-atlas-topic > summary {display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 8px 12px; list-style: none; color: inherit;}
 		.er-site-atlas-topic > summary::-webkit-details-marker {display: none;}
+		.er-site-atlas-goon {grid-column: 1 / -1; font-weight: var(--er-fw-normal); color: var(--er-orange);} /* Continue here */
 		.er-site-atlas-name {font-size: var(--er-fs-lg); line-height: 1.2; color: var(--color-4);}
 		body.dark-mode .er-site-atlas-name {color: var(--color-7);}
 		.er-site-atlas-name::after {content: "▾"; margin-left: 8px; font-size: var(--er-fs-body); color: var(--er-link);}
@@ -835,7 +829,7 @@ add_action( 'wp_head', function () {
 		.er-site-atlas-topic li {display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; margin: 0; padding: 4px 0 4px 22px; position: relative; text-align: left;}
 		.er-site-atlas-topic li::before {content: ""; position: absolute; left: 0; top: 11px; width: 11px; height: 11px; box-sizing: border-box; border: 1.5px solid var(--color-9); border-radius: 50%;} /* not read yet */
 		.er-site-atlas-topic li.is-read::before {content: "✓"; top: 4px; width: auto; height: auto; border: 0; font-weight: var(--er-fw-bold); color: var(--er-link);}
-		.er-site-atlas-topic li em {font-size: var(--er-fs-sm);} /* last read, next */
+		.er-site-atlas-topic li em {font-size: var(--er-fs-sm);} /* next */
 		.er-site-atlas-topic li button {margin-left: auto; padding: 0; border: 0; background: none; font: inherit; font-size: var(--er-fs-sm); color: inherit; cursor: pointer;}
 		.er-site-atlas-topic li button:hover {color: var(--er-link-hover);}
 		.er-site-atlas-topic li button::after {content: " ▾";}
@@ -885,7 +879,7 @@ add_action( 'wp_footer', function () {
 		var TYPES = CFG.types; // type => its live value (data-site-atlas-stat): page => pages, my-quotes => quotes …
 		var items = [], byId = {}, seen = {}, links = {}, here = {};
 		var explorers = 0, week = 0, countries = [];
-		var upNext = null; // the card Read this next: its entry (id) and constellation (type, name)
+		var upNext = null; // the card Read this next: its entry (id) and constellation (type, name, entries left)
 
 		// The building blocks are optional: each part only runs where its block is on the page
 		var S = document.querySelector('.er-site-atlas-constellations');
@@ -995,6 +989,7 @@ add_action( 'wp_footer', function () {
 		function constellations() {
 			var map = {};
 			items.forEach(function (it) {
+				if (it.n) return; // no topic of its own: no card either
 				it.g.forEach(function (g) {
 					var k = it.y + '|' + g;
 					(map[k] = map[k] || { type: it.y, name: g, url: links[k], quote: it.y === 'my-quotes', list: [] }).list.push(it);
@@ -1019,7 +1014,7 @@ add_action( 'wp_footer', function () {
 			});
 			// The next unread entry (erSiteAtlasLib.next)
 			var next = near ? byId[erSiteAtlasLib.next(near.list.map(function (it) { return it.i; }), CFG.self, function (id) { return seen[id]; })] : null;
-			upNext = next && { id: next.i, type: near.type, name: near.name };
+			upNext = next && { id: next.i, type: near.type, name: near.name, left: near.left };
 			return {
 				level: lv[0], 'level-note': lv[1],
 				completed: T.doneOf.replace('%1$s', done).replace('%2$d', all.length), 'completed-note': done ? (done === 1 ? T.done1 : T.doneN) : T.done0,
@@ -1119,7 +1114,7 @@ add_action( 'wp_footer', function () {
 		}
 
 		// ---- [er_site_atlas_constellations] ----
-		// The read marks, each card's count and bar, then the card that opens (where the visitor comes from) and the marks
+		// The read marks, each card's count and bar, then the card to continue with: open, labelled, its next entry marked
 		function cards() {
 			S.querySelectorAll('.er-site-atlas-topic').forEach(function (card) {
 				var rows = card.querySelectorAll('li'), read = 0;
@@ -1136,29 +1131,16 @@ add_action( 'wp_footer', function () {
 				card.style.setProperty('--site-atlas-read', read / rows.length);
 				card.classList.toggle('is-done', read === rows.length);
 			});
-			// Where from: the entry whose link was clicked (#pick, see RECORDING), else the last one read; Site Journey itself
-			// only if nothing else is read. An entry in several constellations opens the one most read.
-			var pick = /^#pick=(\d+)$/.exec(location.hash);
-			var from = load().filter(function (id) { return id !== CFG.self; }).reverse().concat(CFG.self);
-			if (pick) {
-				history.replaceState(null, '', location.pathname + location.search);
-				from.unshift(+pick[1]);
-			}
-			var last = from.map(function (id) { return S.querySelectorAll('li[data-id="' + id + '"]'); }).filter(function (found) { return found.length; })[0];
-			if (last) {
-				last = Array.from(last).sort(function (a, b) { return share(b) - share(a); })[0];
-				mark(last, T.lastRead);
-				last.closest('.er-site-atlas-topic').open = true;
-				show(last.closest('.er-site-atlas-cols').id);
-			}
-			if (upNext) mark(S.querySelector('#er-site-atlas-' + upNext.type + ' [data-topic="' + CSS.escape(upNext.name) + '"] li[data-id="' + upNext.id + '"]'), T.nextRead);
-		}
-		function share(li) { return +li.closest('.er-site-atlas-topic').querySelector('.er-site-atlas-count b').textContent; }
-		function mark(li, word) {
-			if (!li) return;
-			var em = document.createElement('em');
-			em.textContent = word;
-			li.firstElementChild.after(em);
+			var next = upNext && S.querySelector('#er-site-atlas-' + upNext.type + ' [data-topic="' + CSS.escape(upNext.name) + '"] li[data-id="' + upNext.id + '"]');
+			if (!next) return; // everything read (or not in this copy of the page)
+			var card = next.closest('.er-site-atlas-topic'), goOn = document.createElement('span'), mark = document.createElement('em');
+			goOn.className = 'er-site-atlas-goon';
+			goOn.textContent = upNext.left === 1 ? T.goOn1 : T.goOnN.replace('%d', upNext.left);
+			card.querySelector('summary').prepend(goOn);
+			mark.textContent = T.nextRead;
+			next.firstElementChild.after(mark);
+			card.open = true;
+			show(card.closest('.er-site-atlas-cols').id);
 		}
 		function show(id) { // one type's cards
 			S.querySelectorAll('[role="tab"]').forEach(function (b) { b.setAttribute('aria-selected', String(b.getAttribute('aria-controls') === id)); });
