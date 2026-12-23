@@ -99,8 +99,8 @@ body.dark-mode :is(.two-columns-text, .three-columns-text, .four-columns-text):n
 body.dark-mode .er-tile-value {color: var(--color-7);}
 :is(body, body.dark-mode) .er-tile-value.is-num {color: var(--er-purple);}
 .er-tile-value:has(> b) {font-weight: var(--er-fw-normal);}
-.er-tile-value > b {font-weight: var(--er-fw-bold);}
 .er-tile-note {display: block; font-style: italic; text-align: left;} /* no justified gaps */
+:is(.er-tile-value, .er-tile-note, .er-this-entry-text) :is(b, strong) {font-weight: var(--er-fw-bold);} /* as bold as the links beside them */
 :is(.er-tile-value, .er-tile-note, .er-this-entry-text) b:first-of-type {color: var(--er-purple);}
 @media (max-width: 959px) {.er-tiles {grid-template-columns: repeat(2, minmax(0, 1fr));}}
 @media (max-width: 599px) {.er-tiles {grid-template-columns: minmax(0, 1fr);}}
@@ -554,7 +554,6 @@ body.single-my-quotes .er-entry-footer {margin-block-start: var(--wp--preset--sp
 .er-this-entry-card {margin: 0 0 10px;} /* above its text */
 .er-this-entry-text {display: flex; flex-direction: column; gap: 6px;} /* its lines and the link, 6px apart */
 .er-this-entry-part p {margin: 0; font-size: var(--er-fs-sm); line-height: var(--er-lh-tight); text-align: left;} /* short lines: no justified gaps */
-.er-this-entry-text b {font-weight: var(--er-fw-bold);} /* the numbers; the first one of a line is purple (section A, Tiles) */
 @media (min-width: 1440px) {.er-this-entry.is-beside-sidebar {display: none;}}
 
 /* Entry footer dark mode */

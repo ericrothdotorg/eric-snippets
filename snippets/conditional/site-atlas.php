@@ -641,6 +641,7 @@ add_action( 'wp_head', function () {
 		body.dark-mode :is(.er-site-atlas-discs, .er-site-atlas-levels, .er-site-atlas-constellations) {--site-atlas-line: var(--color-3);}
 		@property --site-atlas-read {syntax: "<number>"; inherits: true; initial-value: 0;} /* registered: it can fill smoothly */
 		.er-site-atlas-goon {grid-column: 1 / -1; font-weight: var(--er-fw-normal); color: var(--er-orange);} /* Continue here; You are here */
+		:is(.er-site-atlas-goon, .er-site-atlas-levels) :is(b, strong) {font-weight: var(--er-fw-bold);}
 
 		/* LEVELS: a path with a stop per level (::before) and the line to the next one (::after). Below 960px from top to
 		   bottom; is-compact (This Entry): only the stops, "You are here" below them (er-te-here) */
@@ -942,6 +943,7 @@ add_action( 'wp_head', function () {
 
 		/* CONSTELLATIONS: the type buttons (the site's pills: Eric Companion CSS B2), then the cards (card-highlight) */
 		.er-site-atlas-types {display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: var(--er-para-gap);}
+		:is(.er-site-atlas-types, .er-site-atlas-count) b {font-weight: var(--er-fw-bold);}
 		.er-site-atlas-types button:not([aria-selected="true"]) b:first-child {color: var(--er-purple);}
 		.er-site-atlas-cols:not([hidden]) {display: flex; align-items: flex-start; gap: var(--er-para-gap);}
 		.er-site-atlas-cols > div {flex: 1 1 0; min-width: 0;}
