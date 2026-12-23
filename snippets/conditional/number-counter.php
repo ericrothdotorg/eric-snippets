@@ -50,7 +50,7 @@ add_action('wp_head', function() {
         .counter-discs .counter-body {text-align: center; transform: translateY(-5px);}
         .counter-discs .counter-body img {margin-bottom: 0.25em;}
         @media (max-width: 1279px) {.counter-discs {grid-template-columns: repeat(auto-fit, minmax(var(--disc-size), 1fr));}}
-        @media (max-width: 599px) {.counter-discs {--disc-size: 160px; grid-template-columns: repeat(2, 1fr);} .counter-discs .counter-label {font-size: var(--er-fs-body);}}
+        @media (max-width: 599px) {.counter-discs {--disc-size: 160px; grid-template-columns: repeat(2, minmax(0, 1fr));} .counter-discs .counter-label {font-size: var(--er-fs-body);}}
 
         /* counter-tiles: rectangular, icon left, three in a row. <br> hidden: the tile is a grid. */
         .counter-tiles {grid-template-columns: repeat(3, 1fr); gap: 15px;}
