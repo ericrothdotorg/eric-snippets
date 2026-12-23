@@ -73,6 +73,7 @@ function er_notes_settings() {
 			'quote_random'              => array( '[quote_random]', 'one random quote (sidebar)' ),
 			'quotes_slider'             => array( '[quotes_slider groups="about-me"]', 'quotes in a slider (groups: slugs, empty: all)' ),
 			'quotes_slider_context'     => array( '[quotes_slider_context]', 'quotes in a slider, the groups taken from the page it is on' ),
+			'er_site_atlas_levels'      => array( '[er_site_atlas_levels]', 'Site Journey: the levels as a path, with "You are here"' ),
 			'er_site_atlas_constellations' => array( '[er_site_atlas_constellations]', 'Site Journey: the constellations, a foldable card each with its entries' ),
 			'er_site_atlas_countries'   => array( '[er_site_atlas_countries count="20" skip="0"]', "Site Journey: the explorers' countries, most first (after skip, count of them; 0: all)" ),
 			'er_site_atlas_stat'        => array( '[er_site_atlas_stat show="explorers" size="big"]', 'Site Journey: one number (show: which one; …-note: the line under a card)' ),
