@@ -53,6 +53,8 @@
  *   The places            all places (cached 12 h), constellation links
  *   Table & progress      er_site_atlas table, the personal links, daily cleanup
  *   Recording             every place adds itself to the browser list (wp_footer 20)
+ *   This Entry            what the visitor has read, below an entry and in the sidebar
+ *                         (Eric Companion PHP 7g); its CSS (wp_head) and JS (wp_footer 21)
  *   Data for the page     admin-ajax er_site_atlas_data: places + what the visitors add up to
  *   The page              Site Journey's shortcodes, its CSS (wp_head) and JS (wp_footer 21)
  *   QR code library       third-party, loaded only on request (admin-ajax er_site_atlas_qr)
@@ -596,7 +598,7 @@ add_filter( 'er_this_entry_parts', function ( $parts ) {
 		. '<div class="er-this-entry-text"><p>' . $links . '</p>'
 		. '<div class="er-te-journey" hidden>'
 		. '<p>' . sprintf( esc_html( $t['teRead'] ), $c['topicLink'], '<b class="er-te-count">0</b>', '<b>' . count( $c['members'] ) . '</b>' ) . '</p>'
-		. '<span class="er-te-bar"><i></i></span><p class="er-te-next"></p></div></div></div>';
+		. '<span class="er-site-atlas-bar"></span><p class="er-te-next"></p></div></div></div>';
 	return $parts;
 } );
 
@@ -636,10 +638,11 @@ add_action( 'wp_head', function () {
 	}
 	?>
 	<style id="er-site-atlas-css">
-		/* The share read, on the discs' rims, the path of the levels and the constellations' bars: --site-atlas-read (0 to 1, set by the script) */
-		:is(.er-site-atlas-discs, .er-site-atlas-levels, .er-site-atlas-constellations) {--site-atlas-line: var(--color-5);}
-		body.dark-mode :is(.er-site-atlas-discs, .er-site-atlas-levels, .er-site-atlas-constellations) {--site-atlas-line: var(--color-3);}
+		/* The share read, on the discs' rims, the path of the levels and the bars (constellations, This Entry in the sidebar): --site-atlas-read (0 to 1, set by the script) */
+		:is(.er-site-atlas-discs, .er-site-atlas-levels, .er-site-atlas-bar) {--site-atlas-line: var(--color-5);}
+		body.dark-mode :is(.er-site-atlas-discs, .er-site-atlas-levels, .er-site-atlas-bar) {--site-atlas-line: var(--color-3);}
 		@property --site-atlas-read {syntax: "<number>"; inherits: true; initial-value: 0;} /* registered: it can fill smoothly */
+		.er-site-atlas-bar {display: block; grid-column: 1 / -1; height: 7px; border-radius: 4px; background: linear-gradient(to right, var(--color-1) calc(var(--site-atlas-read) * 100%), var(--site-atlas-line) 0); transition: --site-atlas-read 0.8s ease;}
 		.er-site-atlas-goon {grid-column: 1 / -1; font-weight: var(--er-fw-normal); color: var(--er-orange);} /* Continue here; You are here */
 		:is(.er-site-atlas-goon, .er-site-atlas-levels) :is(b, strong) {font-weight: var(--er-fw-bold);}
 
@@ -662,15 +665,13 @@ add_action( 'wp_head', function () {
 			.er-site-atlas-levels.is-compact > div:last-child {width: var(--dot);}
 			.er-site-atlas-levels.is-compact > div > * {display: none;}
 		}
-		@media (prefers-reduced-motion: reduce) {.er-site-atlas-levels > div::after {transition: none;}}
+		@media (prefers-reduced-motion: reduce) {.er-site-atlas-levels > div::after, .er-site-atlas-bar {transition: none;}}
 
-		/* THIS ENTRY: the visitor's level below the tiles, then the bar in the sidebar */
+		/* THIS ENTRY: the visitor's level below the tiles, the bar in the sidebar */
 		.er-te-level {margin: var(--er-para-gap) 0 16px;}
 		.er-te-here {margin: 10px 0 0;}
 		@media (min-width: 960px) {.er-te-here {display: none;}}
-		.er-te-bar {display: block; height: 6px; margin: 8px 0; border-radius: 3px; background: var(--color-5); overflow: hidden;}
-		body.dark-mode .er-te-bar {background: var(--color-3);}
-		.er-te-bar i {display: block; height: 100%; width: 0; border-radius: 3px; background: var(--color-1);}
+		.er-te-journey .er-site-atlas-bar {margin: 8px 0;}
 	</style>
 	<?php
 }, 20 );
@@ -703,7 +704,7 @@ add_action( 'wp_footer', function () {
 
 		all('.er-te-count', function (e) { e.textContent = n; });
 		// Sidebar
-		all('.er-te-bar i', function (e) { e.style.width = 100 * n / ids.length + '%'; });
+		all('.er-te-journey .er-site-atlas-bar', function (e) { e.style.setProperty('--site-atlas-read', n / ids.length); });
 		all('.er-te-next', function (e) { if (next) e.append(T.teNext + ' ', link(next[2], next[1])); else e.textContent = T.teAllRead; });
 		all('.er-te-journey', function (e) { e.hidden = false; });
 		// Tile Read this next
@@ -958,7 +959,6 @@ add_action( 'wp_head', function () {
 		.er-site-atlas-count b {font-size: var(--er-fs-body);}
 		.er-site-atlas-count b:first-child {color: var(--er-purple);}
 		.er-site-atlas-topic.is-done .er-site-atlas-count::after {content: " ✓";}
-		.er-site-atlas-bar {grid-column: 1 / -1; height: 7px; border-radius: 4px; background: linear-gradient(to right, var(--color-1) calc(var(--site-atlas-read) * 100%), var(--site-atlas-line) 0); transition: --site-atlas-read 0.8s ease;}
 		.er-site-atlas-topic > :is(ul, p) {margin-top: 12px;}
 		.er-site-atlas-topic > ul {list-style: none;}
 		.er-site-atlas-topic li {display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; margin: 0; padding: 4px 0 4px 22px; position: relative; text-align: left;}
@@ -978,7 +978,7 @@ add_action( 'wp_head', function () {
 		.er-site-atlas-qrcode:empty {display: none;} /* until it shows something: no space, no gap, even inside a Row */
 		.er-site-atlas-qrcode svg {display: block; width: 100%; height: auto;}
 		.er-site-atlas-qrcode .er-site-atlas-link {margin-top: 16px;}
-		@media (prefers-reduced-motion: reduce) {.er-site-atlas-discs .counter-card::before, .er-site-atlas-bar {transition: none;}}
+		@media (prefers-reduced-motion: reduce) {.er-site-atlas-discs .counter-card::before {transition: none;}}
 	</style>
 	<noscript><style id="er-site-atlas-noscript-css">
 		/* Without JavaScript: the constellations of every type, one type below the other; no numbers, no links lists */
