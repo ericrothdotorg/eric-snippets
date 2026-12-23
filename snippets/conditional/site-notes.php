@@ -77,7 +77,6 @@ function er_notes_settings() {
 			'er_site_atlas_constellations' => array( '[er_site_atlas_constellations]', 'Site Journey: the constellations, a foldable card each with its entries' ),
 			'er_site_atlas_countries'   => array( '[er_site_atlas_countries count="20" skip="0"]', "Site Journey: the explorers' countries, most first (after skip, count of them; 0: all)" ),
 			'er_site_atlas_stat'        => array( '[er_site_atlas_stat show="explorers" size="big"]', 'Site Journey: one number (show: which one; …-note: the line under a card)' ),
-			'er_site_atlas_qr_code'     => array( '[er_site_atlas_qr_code]', "Site Journey: where the personal link's QR code shows" ),
 			'reusable'                  => array( '[reusable id="123"]', 'a published synced pattern, by its id' ),
 			'total_post'                => array( '[total_post]', 'how many posts count (What counts)' ),
 			'total_page'                => array( '[total_page]', 'how many pages count' ),
