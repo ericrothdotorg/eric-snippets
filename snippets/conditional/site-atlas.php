@@ -122,7 +122,7 @@ function er_site_atlas_texts() {
 
 		// Constellations completed: "3 of 36"
 		// A constellation = one term of a type's taxonomy (Pages: things, Posts: category, …): its entries
-		'doneOf'       => '%1$d of %2$d',
+		'doneOf'       => '%1$s of %2$d',	// the type buttons too
 		'done0'        => 'Your first one is waiting',	// 0
 		'done1'        => 'You’ve read every entry in it',	// 1
 		'doneN'        => 'You’ve read every entry in them',	// 2 or more
@@ -664,7 +664,7 @@ add_action( 'wp_ajax_nopriv_er_site_atlas_data', 'er_site_atlas_data' );
 // the block is on the page.
 //
 // [er_site_atlas_constellations]
-//     One type at a time (buttons with "11/32"; with a mouse, hovering opens it), a card per
+//     One type at a time (buttons with "11 of 32"; with a mouse, hovering opens it), a card per
 //     constellation (details): its name, how much of it is read, its entries (✓ read, ○ not yet).
 //     "6 links" after an entry shows its Links Here and Links Out; the last line leads to the
 //     constellation's own page. All cards are folded except the one the visitor comes from (its entry
@@ -739,7 +739,7 @@ add_shortcode( 'er_site_atlas_constellations', function () {
 		}
 		$first = '' === $tabs;
 		$tabs .= '<button type="button" role="tab" aria-controls="er-site-atlas-' . esc_attr( $type ) . '" aria-selected="' . ( $first ? 'true' : 'false' ) . '">'
-			. esc_html( $names[0] ) . ' <b><span data-site-atlas-stat="' . esc_attr( strtolower( $names[0] ) ) . '">0</span>/' . (int) $totals[ $type ] . '</b></button>';
+			. esc_html( $names[0] ) . ' ' . sprintf( esc_html( $t['doneOf'] ), '<b data-site-atlas-stat="' . esc_attr( strtolower( $names[0] ) ) . '">0</b>', $totals[ $type ] ) . '</button>';
 		uksort( $topics[ $type ], 'strcasecmp' );
 		$cards = array();
 		foreach ( $topics[ $type ] as $topic => $places ) {
@@ -841,6 +841,7 @@ add_action( 'wp_head', function () {
 		.er-site-atlas-topic li button::after {content: " ▾";}
 		.er-site-atlas-topic li button[aria-expanded="true"]::after {content: " ▴";}
 		.er-site-atlas-linked {flex: 1 0 100%; padding: 2px 0 6px; font-size: var(--er-fs-sm);}
+		.er-site-atlas-linked .er-quote-mark {display: inline-block;} /* on one line: the ring stands after the name */
 		@media (max-width: 959px) {.er-site-atlas-cols:not([hidden]) {display: block;}}
 
 		.er-site-atlas-link {display: block; width: 100%; font-size: var(--er-fs-sm);}
@@ -1021,7 +1022,7 @@ add_action( 'wp_footer', function () {
 			upNext = next && { id: next.i, type: near.type, name: near.name };
 			return {
 				level: lv[0], 'level-note': lv[1],
-				completed: T.doneOf.replace('%1$d', done).replace('%2$d', all.length), 'completed-note': done ? (done === 1 ? T.done1 : T.doneN) : T.done0,
+				completed: T.doneOf.replace('%1$s', done).replace('%2$d', all.length), 'completed-note': done ? (done === 1 ? T.done1 : T.doneN) : T.done0,
 				favourite: fav ? [constellationPart(fav)] : '—', 'favourite-note': fav ? T.favRead.replace('%1$d', fav.read).replace('%2$d', fav.list.length) : T.favNone,
 				next: near ? [{ a: [next.u, next.t] }] : '✓',
 				'next-note': near ? [(near.left === 1 ? T.nextLast : T.nextLeft.replace('%d', near.left - 1)) + ' ', constellationPart(near)] : T.nextNone
@@ -1178,6 +1179,7 @@ add_action( 'wp_footer', function () {
 					part[1].map(function (id) { return byId[id]; }).sort(function (a, b) { return a.t.localeCompare(b.t); }).forEach(function (it, i) {
 						var a = document.createElement('a');
 						a.href = it.u; a.textContent = it.t;
+						if (it.y === 'my-quotes') a.className = 'er-quote-mark'; // many quotes share an entry's name
 						line.append(i ? ', ' : ' ', a);
 					});
 					box.append(line);
