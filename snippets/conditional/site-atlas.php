@@ -139,6 +139,7 @@ function er_site_atlas_texts() {
 
 		// Constellations completed: "3 of 36"
 		// A constellation = one term of a type's taxonomy (Pages: things, Posts: category, …): its entries
+		'quotesName'   => '%s Quotes',	// the quote constellations (groups): pages have an About Me, Personal and Professional too
 		'doneOf'       => '%1$s of %2$s',	// the type buttons too (both numbers bold)
 		'done0'        => 'Your first one is waiting',	// 0
 		'done1'        => 'You’ve read every entry in it',	// 1
@@ -224,6 +225,12 @@ function er_site_atlas_types() {
 	);
 }
 
+// A constellation's name: its term's, a quote group's with "Quotes" (About Me Quotes)
+function er_site_atlas_constellation( $type, $term ) {
+	$name = html_entity_decode( $term->name, ENT_QUOTES, 'UTF-8' );
+	return 'my-quotes' === $type ? sprintf( er_site_atlas_texts()['quotesName'], $name ) : $name;
+}
+
 // My Pages, the overview of all pages: 0 without Eric Companion PHP
 function er_site_atlas_hub() {
 	return function_exists( 'er_things_hub_id' ) ? (int) er_things_hub_id() : 0;
@@ -265,7 +272,7 @@ function er_site_atlas_items() {
 			$terms = get_the_terms( $p, $types[ $type ][1] );
 			if ( $terms && ! is_wp_error( $terms ) ) {
 				foreach ( $terms as $term ) {
-					$groups[] = html_entity_decode( $term->name, ENT_QUOTES, 'UTF-8' );
+					$groups[] = er_site_atlas_constellation( $type, $term );
 				}
 			} elseif ( 'page' !== $type ) {
 				$groups[] = 'my-traits' === $type ? 'My Traits' : $types[ $type ][0];
@@ -313,7 +320,7 @@ function er_site_atlas_constellation_links() {
 		foreach ( is_wp_error( $terms ) ? array() : $terms as $term ) {
 			$url = get_term_link( $term );
 			if ( ! is_wp_error( $url ) ) {
-				$links[ $type . '|' . html_entity_decode( $term->name, ENT_QUOTES, 'UTF-8' ) ] = wp_make_link_relative( $url );
+				$links[ $type . '|' . er_site_atlas_constellation( $type, $term ) ] = wp_make_link_relative( $url );
 			}
 		}
 	}
@@ -532,15 +539,7 @@ function er_site_atlas_this_entry( $id ) {
 	if ( ! $me || ( ! $me['g'] && ! $whole ) ) {
 		return $done[ $id ] = null;
 	}
-	if ( $whole ) {
-		$topic = er_site_atlas_types()[ $me['y'] ][0]; // "Pages"
-	} else {
-		$terms = get_the_terms( $id, er_site_atlas_types()[ $me['y'] ][1] );
-		$topic = $terms && ! is_wp_error( $terms ) ? html_entity_decode( $terms[0]->name, ENT_QUOTES, 'UTF-8' ) : '';
-		if ( ! in_array( $topic, $me['g'], true ) ) {
-			$topic = $me['g'][0];
-		}
-	}
+	$topic   = $whole ? er_site_atlas_types()[ $me['y'] ][0] : $me['g'][0]; // "Pages", or its first constellation
 	$members = array();
 	$here    = array(); // entries linking to this one
 	foreach ( $items as $it ) {
@@ -679,6 +678,7 @@ add_action( 'wp_footer', function () {
 		'list'    => er_site_atlas_list_name(),
 		'self'    => $id,
 		'members' => er_site_atlas_this_entry( $id )['members'], // the constellation: [id, title, url]
+		'quote'   => 'my-quotes' === er_site_atlas_this_entry( $id )['type'],
 		'places'  => wp_list_pluck( er_site_atlas_items(), 'i' ), // for the level: every entry
 		'journey' => home_url( ER_SITE_ATLAS_PAGE ),
 		'texts'   => array_intersect_key( er_site_atlas_texts(), array_flip( array( 'teNext', 'teAllRead', 'nextLeft', 'nextLast', 'tileMore', 'journey', 'levels', 'lvAt1', 'lvAtN', 'lvHereAt', 'lvLegend' ) ) ),
@@ -693,15 +693,16 @@ add_action( 'wp_footer', function () {
 		function link(url, text) { var a = document.createElement('a'); a.href = url; a.textContent = text; return a; }
 		var ids = CFG.members.map(function (m) { return m[0]; }), n = ids.filter(read).length;
 		var next = CFG.members[ids.indexOf(LIB.next(ids, CFG.self, read))]; // undefined: all read
+		function nextLink() { var a = link(next[2], next[1]); if (CFG.quote) a.className = 'er-quote-mark'; return a; } // the quote ring, as on Site Journey
 		var done = CFG.places.filter(read).length, total = CFG.places.length;
 
 		all('.er-te-count', function (e) { e.textContent = n; });
 		// Sidebar
 		all('.er-te-journey .er-site-atlas-bar', function (e) { e.style.setProperty('--site-atlas-read', n / ids.length); });
-		all('.er-te-next', function (e) { if (next) e.append(T.teNext + ' ', link(next[2], next[1])); else e.textContent = T.teAllRead; });
+		all('.er-te-next', function (e) { if (next) e.append(T.teNext + ' ', nextLink()); else e.textContent = T.teAllRead; });
 		all('.er-te-journey', function (e) { e.hidden = false; });
 		// Tile Read this next
-		all('.er-te-tile-next', function (e) { e.replaceChildren(next ? link(next[2], next[1]) : T.teAllRead); });
+		all('.er-te-tile-next', function (e) { e.replaceChildren(next ? nextLink() : T.teAllRead); });
 		all('.er-te-tile-left', function (e) {
 			var left = ids.length - n, more = T.tileMore.split('%s');
 			if (next) e.replaceChildren(LIB.bold(left === 1 ? T.nextLast : T.nextLeft.replace('%d', left - 1)));
@@ -876,7 +877,7 @@ add_shortcode( 'er_site_atlas_constellations', function () {
 			$rows = '';
 			foreach ( $places as $p ) {
 				$n     = count( $linked[ $p['i'] ] ?? array() );
-				$rows .= '<li data-id="' . (int) $p['i'] . '"><a href="' . esc_url( $p['u'] ) . '">' . esc_html( $p['t'] ) . '</a>'
+				$rows .= '<li data-id="' . (int) $p['i'] . '"><a' . ( 'my-quotes' === $type ? ' class="er-quote-mark"' : '' ) . ' href="' . esc_url( $p['u'] ) . '">' . esc_html( $p['t'] ) . '</a>'
 					. ( $n ? '<button type="button" aria-expanded="false">' . esc_html( 1 === $n ? $t['link1'] : sprintf( $t['linkN'], $n ) ) . '</button>' : '' ) . '</li>';
 			}
 			$page    = $pages[ $type . '|' . $topic ] ?? '';
@@ -954,7 +955,7 @@ add_action( 'wp_head', function () {
 		.er-site-atlas-topic li button::after {content: " ▾";}
 		.er-site-atlas-topic li button[aria-expanded="true"]::after {content: " ▴";}
 		.er-site-atlas-linked {flex: 1 0 100%; padding: 2px 0 6px; font-size: var(--er-fs-sm);}
-		.er-site-atlas-linked .er-quote-mark {display: inline-block;} /* on one line: the ring stands after the name */
+		.er-site-atlas-topic .er-quote-mark {display: inline-block;} /* on one line: the ring stands after the name */
 		@media (max-width: 959px) {.er-site-atlas-cols:not([hidden]) {display: block;}}
 
 		.er-site-atlas-link {display: block; width: 100%; font-size: var(--er-fs-sm);} /* the link to copy by hand */
@@ -1084,14 +1085,14 @@ add_action( 'wp_footer', function () {
 			return [T.levels[lv.now], [(more === 1 ? T.lvIn1 : T.lvInN.replace('%d', more)) + ' ' + T.lvTo.replace('%s', ''), { strong: T.levels[next] }]];
 		}
 		function byTitle(a, b) { return a.t.toLowerCase() < b.t.toLowerCase() ? -1 : 1; }
-		// Constellations: one per type and term (Personal pages and Personal quotes are two), their entries by title, as on the cards
+		// Constellations: one per type and term (Personal and Personal Quotes are two), their entries by title, as on the cards
 		function constellations() {
 			var map = {};
 			items.forEach(function (it) {
 				if (it.n) return; // no topic of its own: no card either
 				it.g.forEach(function (g) {
 					var k = it.y + '|' + g;
-					(map[k] = map[k] || { type: it.y, name: g, url: links[k], quote: it.y === 'my-quotes', list: [] }).list.push(it);
+					(map[k] = map[k] || { type: it.y, name: g, url: links[k], list: [] }).list.push(it);
 				});
 			});
 			return Object.keys(map).map(function (k) {
@@ -1102,8 +1103,7 @@ add_action( 'wp_footer', function () {
 				return t;
 			});
 		}
-		// A constellation name links to the constellation's own page; a quote constellation carries the quote ring
-		function constellationPart(t) { return { a: [t.url || '', t.name], q: t.quote }; }
+		function constellationPart(t) { return { a: [t.url || '', t.name] }; } // linked to its own page
 		// The entry the visitor comes from: the page with the link to this one (the browser tells it), if it is an entry
 		function cameFrom() {
 			var url;
@@ -1129,7 +1129,7 @@ add_action( 'wp_footer', function () {
 				level: lv[0], 'level-note': lv[1],
 				completed: T.doneOf.replace('%1$s', done).replace('%2$s', all.length), 'completed-note': done ? (done === 1 ? T.done1 : T.doneN) : T.done0,
 				favourite: fav ? [constellationPart(fav)] : '—', 'favourite-note': fav ? T.favRead.replace('%1$d', fav.read).replace('%2$d', fav.list.length) : T.favNone,
-				next: near ? [{ a: [next.u, next.t] }] : '✓',
+				next: near ? [{ a: [next.u, next.t], q: next.y === 'my-quotes' }] : '✓',
 				'next-note': near ? [(near.left === 1 ? T.nextLast : T.nextLeft.replace('%d', near.left - 1)) + ' ', constellationPart(near)] : T.nextNone
 			};
 		}
@@ -1179,7 +1179,7 @@ add_action( 'wp_footer', function () {
 				e.classList.toggle('is-num', num && big);
 				if (num) { if (big) countUp(e, v); else e.textContent = v; return; }
 				e.textContent = '';
-				// A value is a text, or a list of parts: texts (their numbers bold), { strong: name }, { a: [href, text] }
+				// A value is a text, or a list of parts: texts (their numbers bold), { strong: name }, { a: [href, text], q: a quote }
 				(Array.isArray(v) ? v : [v]).forEach(function (part) {
 					var node;
 					if (part.strong) { node = document.createElement('strong'); node.textContent = part.strong; }
@@ -1187,7 +1187,7 @@ add_action( 'wp_footer', function () {
 						node = document.createElement(part.a[0] ? 'a' : 'span');
 						if (part.a[0]) node.href = part.a[0];
 						node.textContent = part.a[1];
-						if (part.q) node.className = 'er-quote-mark'; // the quote ring (Eric Companion CSS)
+						if (part.q) node.className = 'er-quote-mark'; // the quote ring (Eric Companion CSS): many quotes share an entry's name
 					} else node = erSiteAtlasLib.bold(part);
 					e.append(node);
 				});
