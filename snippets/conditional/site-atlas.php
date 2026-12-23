@@ -571,6 +571,7 @@ add_action( 'wp_head', function () {
 	}
 	echo '<style id="er-site-atlas-this-entry-css">'
 		. '.er-te-num {color: var(--er-purple); font-weight: var(--er-fw-bold);}' // the link numbers and the number read: the site's number purple, as Site Reach's
+		. '.er-te-journey b {font-weight: var(--er-fw-bold);}' // all entries of the constellation, as bold as the number read
 		. '.er-te-bar {display: block; height: 6px; margin: 8px 0; border-radius: 3px; background: var(--color-5); overflow: hidden;}'
 		. 'body.dark-mode .er-te-bar {background: var(--color-3);}'
 		. '.er-te-bar i {display: block; height: 100%; width: 0; border-radius: 3px; background: var(--color-1);}'
@@ -805,6 +806,10 @@ add_action( 'wp_head', function () {
 		@property --site-atlas-read {syntax: "<number>"; inherits: true; initial-value: 0;} /* registered: it can fill smoothly */
 		/* READING DISCS: Number Counter's discs, their rim filled by the share read */
 		.er-site-atlas-discs .counter-card {position: relative;}
+		.counter-discs.er-site-atlas-discs :is(.counter-value, .counter-label) {font-size: var(--er-fs-lg);} /* "31 of 32" as "3 of 36" on the achievement card */
+		.er-site-atlas-discs .counter-label {padding-left: 0.25em; color: var(--color-4);}
+		body.dark-mode .er-site-atlas-discs .counter-label {color: var(--color-7);}
+		.er-site-atlas-discs .counter-label strong {font-weight: var(--er-fw-bold);}
 		.er-site-atlas-discs .counter-card::before {content: ""; position: absolute; inset: -1px; border-radius: 50%; pointer-events: none; background: conic-gradient(var(--color-1) calc(var(--site-atlas-read) * 100%), var(--site-atlas-line) 0); -webkit-mask: radial-gradient(closest-side, transparent calc(100% - 8px), #000 calc(100% - 7px)); mask: radial-gradient(closest-side, transparent calc(100% - 8px), #000 calc(100% - 7px)); transition: --site-atlas-read 0.8s ease;}
 
 		/* CONSTELLATIONS: the type buttons (the site's pills: Eric Companion CSS B2), then the cards (card-highlight) */
