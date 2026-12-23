@@ -559,7 +559,7 @@ add_filter( 'er_this_entry_parts', function ( $parts, $post_id ) {
 		. ( function_exists( 'er_this_entry_card' ) ? er_this_entry_card( ER_SITE_ATLAS_PAGE ) : '' )
 		. '<div class="er-this-entry-text"><p>' . $links . '</p>'
 		. '<div class="er-te-journey" hidden data-members="' . esc_attr( wp_json_encode( $c['members'] ) ) . '">'
-		. '<p>' . sprintf( esc_html( $t['teRead'] ), $topic, '<span class="er-te-num er-te-count">0</span>', $num( count( $c['members'] ) ) ) . '</p>'
+		. '<p>' . sprintf( esc_html( $t['teRead'] ), $topic, '<span class="er-te-num er-te-count">0</span>', '<b>' . count( $c['members'] ) . '</b>' ) . '</p>'
 		. '<span class="er-te-bar"><i></i></span><p class="er-te-next"></p></div></div></div>';
 	return $parts;
 }, 10, 2 );
@@ -570,7 +570,7 @@ add_action( 'wp_head', function () {
 		return;
 	}
 	echo '<style id="er-site-atlas-this-entry-css">'
-		. '.er-te-num {color: var(--er-purple); font-weight: var(--er-fw-bold);}' // the link numbers: the site's number purple, as Site Reach's
+		. '.er-te-num {color: var(--er-purple); font-weight: var(--er-fw-bold);}' // the link numbers and the number read: the site's number purple, as Site Reach's
 		. '.er-te-bar {display: block; height: 6px; margin: 8px 0; border-radius: 3px; background: var(--color-5); overflow: hidden;}'
 		. 'body.dark-mode .er-te-bar {background: var(--color-3);}'
 		. '.er-te-bar i {display: block; height: 100%; width: 0; border-radius: 3px; background: var(--color-1);}'
