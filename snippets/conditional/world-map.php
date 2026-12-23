@@ -76,7 +76,7 @@ function er_map_texts() {
 		'browser'     => 'Browser:',
 		'visitors'    => 'Visitors:',
 		'lastSeen'    => 'Last seen:',
-		'secondAgo'   => '%d second ago',	// also This Entry's "Last read" (the number purple there)
+		'secondAgo'   => '%d second ago',	// also This Entry's "Last read"
 		'secondsAgo'  => '%d seconds ago',
 		'minuteAgo'   => '%d minute ago',
 		'minutesAgo'  => '%d minutes ago',
@@ -97,12 +97,13 @@ function er_map_texts() {
 		'locationN'   => 'locations',	// "3 locations"
 		// This Entry (module 4): the tile below an entry
 		'tileTop'     => 'Most read in',	// then the country
-		'tileReach1'  => '%1$d country on %2$s',	// %2$s: the link to Site Reach
-		'tileReach'   => '%1$d countries on %2$s',
+		'tileMore'    => 'plus %1$s countries, see %2$s',	// %1$s: the other countries, %2$s: the link to Site Reach
+		'tileMore1'   => 'plus %1$s country, see %2$s',
+		'tileMore0'   => 'See %2$s',	// no other one
 		'tileNew'     => 'Read around the world',	// no country yet: the link stands in its place
 		'tilePage'    => 'Site Reach',
 		// This Entry: the part reach in the sidebar
-		'entryReach'  => 'Read in %1$s cities, %2$s countries, last %3$d days',	// %1$s, %2$s: the numbers (purple); also 0 cities, 0 countries
+		'entryReach'  => 'Read in %1$s cities, %2$s countries, last %3$d days',	// %1$s, %2$s: the numbers; also 0 cities, 0 countries
 		'entryReach1' => 'Read in %1$s cities, %2$s country, last %3$d days',
 		'entryReachCity' => 'Read in %1$s city, %2$s country, last %3$d days',	// 1 city
 		'entryLast'   => 'Last read %1$s, in %2$s',	// %1$s: "2 hours ago" (texts above), %2$s: the city
@@ -1171,20 +1172,20 @@ JS;
  * 4  THIS ENTRY — where this entry or page is read (Eric Companion PHP 7g)
  *    The last ER_MAP_DAYS days (Visitor Tracking: er_trk_page_reach). Written into
  *    the page, so it shows at once; as current as the cached page. On every entry.
- *    Below the entry, one tile: the country it is read most in, the number of
- *    countries, the link to Site Reach.
+ *    Below the entry, one tile: the country it is read most in, how many others,
+ *    the link to Site Reach.
  *    In the sidebar, the part reach: Site Reach's card, the number of cities and
- *    countries in the site's number purple, its last read ("Last read 2 hours
+ *    countries, its last read ("Last read 2 hours
  *    ago, in Lisbon") and the countries it is read most in. The last read's time
  *    is counted in the browser, and replaced by a newer one from the answer to the
  *    page view's tracking request (event "er:visitor": last).
  * ========================================================================== */
 
-// "2 hours ago", the number in purple (texts secondAgo … daysAgo); the script below counts the same way
+// "2 hours ago", the number a <b> (texts secondAgo … daysAgo); the script below counts the same way
 function er_map_ago( $s ) {
 	$s = max( 0, (int) $s );
 	list( $u, $n ) = $s < 60 ? array( 'second', $s ) : ( $s < 3600 ? array( 'minute', intdiv( $s, 60 ) ) : ( $s < 86400 ? array( 'hour', intdiv( $s, 3600 ) ) : array( 'day', intdiv( $s, 86400 ) ) ) );
-	return str_replace( '%d', '<span class="erm-te-num">' . $n . '</span>', esc_html( er_map_texts()[ $u . ( 1 === $n ? 'Ago' : 'sAgo' ) ] ) );
+	return str_replace( '%d', '<b>' . $n . '</b>', esc_html( er_map_texts()[ $u . ( 1 === $n ? 'Ago' : 'sAgo' ) ] ) );
 }
 
 // "Switzerland, Germany and the United States"
@@ -1207,9 +1208,10 @@ add_filter( 'er_this_entry_tiles', function ( $tiles, $post_id ) {
 	}
 	$r       = er_trk_page_reach( get_permalink( $post_id ) );
 	$t       = er_map_texts();
+	$more    = $r['countries'] - 1;
 	$link    = '<a href="' . esc_url( home_url( ER_MAP_REACH_PAGE ) ) . '">' . esc_html( $t['tilePage'] ) . '</a>';
 	$tiles[] = $r['top']
-		? array( $t['tileTop'], esc_html( $r['top'][0] ), sprintf( esc_html( 1 === $r['countries'] ? $t['tileReach1'] : $t['tileReach'] ), $r['countries'], $link ) )
+		? array( $t['tileTop'], esc_html( $r['top'][0] ), sprintf( esc_html( $t[ $more > 1 ? 'tileMore' : ( $more ? 'tileMore1' : 'tileMore0' ) ] ), '<b>' . $more . '</b>', $link ) )
 		: array( $t['tileNew'], $link, '' );
 	return $tiles;
 }, 20, 2 );
@@ -1220,7 +1222,7 @@ add_filter( 'er_this_entry_parts', function ( $parts, $post_id ) {
 	}
 	$r = er_trk_page_reach( get_permalink( $post_id ) );
 	$t     = er_map_texts();
-	$num   = function ( $n ) { return '<span class="erm-te-num">' . number_format_i18n( $n ) . '</span>'; };
+	$num   = function ( $n ) { return '<b>' . number_format_i18n( $n ) . '</b>'; };
 	$text  = 1 === $r['cities'] ? $t['entryReachCity'] : ( 1 === $r['countries'] ? $t['entryReach1'] : $t['entryReach'] );
 	$lines = '<p>' . sprintf( esc_html( $text ), $num( $r['cities'] ), $num( $r['countries'] ), ER_MAP_DAYS ) . '</p>';
 	if ( ! empty( $r['last'] ) ) {
@@ -1237,12 +1239,6 @@ add_filter( 'er_this_entry_parts', function ( $parts, $post_id ) {
 		. '<div class="er-this-entry-text">' . $lines . '</div></div>';
 	return $parts;
 }, 20, 2 );
-
-add_action( 'wp_head', function () {
-	if ( function_exists( 'er_entry_end_shown' ) && er_entry_end_shown() ) {
-		echo '<style id="er-map-this-entry-css">.erm-te-num {color: var(--er-purple); font-weight: var(--er-fw-bold);}</style>' . "\n"; // WORLD MAP STYLES (This Entry): the site's number purple
-	}
-}, 20 );
 
 // "Last read": counted from its time now (the cached page may be days old), then a newer last read from the
 // tracking answer replaces it. The line keeps its place and height.
@@ -1261,8 +1257,7 @@ add_action( 'wp_footer', function () {
 			var text = T[u[0] + (u[1] === 1 ? 'Ago' : 'sAgo')].split('%d');
 			at = time;
 			document.querySelectorAll('.erm-te-last').forEach(function (p) {
-				var t = p.querySelector('time'), n = document.createElement('span');
-				n.className = 'erm-te-num';
+				var t = p.querySelector('time'), n = document.createElement('b');
 				n.textContent = u[1];
 				t.dateTime = new Date(time * 1000).toISOString();
 				t.replaceChildren(text[0], n, text[1]);

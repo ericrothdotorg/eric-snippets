@@ -90,8 +90,9 @@ body.dark-mode :is(.two-columns-text, .three-columns-text, .four-columns-text):n
 .card-highlight > * + * {margin-top: 0.25rem;}
 
 /* ---- Tiles: er-tiles, a row of card-highlight boxes (This Entry below an entry, Site Journey) ----
-   Each box: its title, er-tile-value, er-tile-note. Four in a row, equally high. In a value holding a <b>
-   ("3 of 36") only the numbers are bold, the first one purple; is-num: the whole value is a number. */
+   Each box: its title, er-tile-value, er-tile-note. Four in a row, equally high. A number in the text is a <b>, the
+   first one purple ("3 of 36", "Then 8 left"; This Entry in the sidebar too), a name in bold a <strong>; is-num: the
+   whole value is a number. */
 .er-tiles {display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--er-para-gap);}
 .er-tile-value {display: block; font-size: var(--er-fs-xl); font-weight: var(--er-fw-bold); line-height: 1.2; color: var(--color-4);}
 .er-tiles .er-tile-value {font-size: var(--er-fs-lg);} /* a step smaller, so that nearly every title fits on one line */
@@ -99,8 +100,8 @@ body.dark-mode .er-tile-value {color: var(--color-7);}
 :is(body, body.dark-mode) .er-tile-value.is-num {color: var(--er-purple);}
 .er-tile-value:has(> b) {font-weight: var(--er-fw-normal);}
 .er-tile-value > b {font-weight: var(--er-fw-bold);}
-.er-tile-value > b:first-child {color: var(--er-purple);}
 .er-tile-note {display: block; font-style: italic; text-align: left;} /* no justified gaps */
+:is(.er-tile-value, .er-tile-note, .er-this-entry-text) b:first-of-type {color: var(--er-purple);}
 @media (max-width: 959px) {.er-tiles {grid-template-columns: repeat(2, minmax(0, 1fr));}}
 @media (max-width: 599px) {.er-tiles {grid-template-columns: minmax(0, 1fr);}}
 
@@ -553,6 +554,7 @@ body.single-my-quotes .er-entry-footer {margin-block-start: var(--wp--preset--sp
 .er-this-entry-card {margin: 0 0 10px;} /* above its text */
 .er-this-entry-text {display: flex; flex-direction: column; gap: 6px;} /* its lines and the link, 6px apart */
 .er-this-entry-part p {margin: 0; font-size: var(--er-fs-sm); line-height: var(--er-lh-tight); text-align: left;} /* short lines: no justified gaps */
+.er-this-entry-text b {font-weight: var(--er-fw-bold);} /* the numbers; the first one of a line is purple (section A, Tiles) */
 @media (min-width: 1440px) {.er-this-entry.is-beside-sidebar {display: none;}}
 
 /* Entry footer dark mode */
