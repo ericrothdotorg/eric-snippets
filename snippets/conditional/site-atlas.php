@@ -113,7 +113,7 @@ function er_site_atlas_texts() {
 		'teAllRead'    => 'All read ✓',
 
 		// The achievement cards: each card's title is in the editor, here is the line under its value
-		// Level: by the number of entries read. The sentence below the cards (editor) names these numbers too
+		// Level: by the number of entries read. The list below the cards (editor) names these numbers too
 		'levels'       => array( 'Newcomer', 'Explorer', 'Pathfinder', 'Navigator', 'Voyager', 'Legend' ),
 		'levelsAt'     => array( 1, 10, 50, 100, 200 ),	// read at least this many; the last level: every entry
 		'lvIn1'        => '1 more entry',	// in bold, then lvTo: "1 more entry to Pathfinder"
