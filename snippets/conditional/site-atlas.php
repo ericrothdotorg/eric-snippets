@@ -668,9 +668,9 @@ add_action( 'wp_ajax_nopriv_er_site_atlas_data', 'er_site_atlas_data' );
 //     One type at a time (buttons with "11 of 32"; with a mouse, hovering opens it), a card per
 //     constellation (details): its name, how much of it is read, its entries (✓ read, ○ not yet).
 //     "6 links" after an entry shows its Links Here and Links Out; the last line leads to the
-//     constellation's own page. All cards are folded except the one the visitor comes from (its entry
-//     marked "last read") and the one of the card Read this next (marked "next"). Built into the page;
-//     without JavaScript it shows every type.
+//     constellation's own page. All cards are folded except the one the visitor comes from. Two entries
+//     are marked: the one the visitor comes from ("last read") and the one of the card Read this next
+//     ("next"). Built into the page; without JavaScript it shows every type.
 // [er_site_atlas_countries count="…" skip="…"]
 //     The explorers' countries, most first, in the footer tag cloud's format.
 //     count = only the first n; skip = all after the first n (e.g. inside a Details
@@ -1119,7 +1119,7 @@ add_action( 'wp_footer', function () {
 		}
 
 		// ---- [er_site_atlas_constellations] ----
-		// The read marks, each card's count and bar, then the two cards that open: where the visitor comes from and Read this next
+		// The read marks, each card's count and bar, then the card that opens (where the visitor comes from) and the marks
 		function cards() {
 			S.querySelectorAll('.er-site-atlas-topic').forEach(function (card) {
 				var rows = card.querySelectorAll('li'), read = 0;
@@ -1147,18 +1147,18 @@ add_action( 'wp_footer', function () {
 			var last = from.map(function (id) { return S.querySelectorAll('li[data-id="' + id + '"]'); }).filter(function (found) { return found.length; })[0];
 			if (last) {
 				last = Array.from(last).sort(function (a, b) { return share(b) - share(a); })[0];
-				unfold(last, T.lastRead);
+				mark(last, T.lastRead);
+				last.closest('.er-site-atlas-topic').open = true;
 				show(last.closest('.er-site-atlas-cols').id);
 			}
-			if (upNext) unfold(S.querySelector('#er-site-atlas-' + upNext.type + ' [data-topic="' + CSS.escape(upNext.name) + '"] li[data-id="' + upNext.id + '"]'), T.nextRead);
+			if (upNext) mark(S.querySelector('#er-site-atlas-' + upNext.type + ' [data-topic="' + CSS.escape(upNext.name) + '"] li[data-id="' + upNext.id + '"]'), T.nextRead);
 		}
 		function share(li) { return +li.closest('.er-site-atlas-topic').querySelector('.er-site-atlas-count b').textContent; }
-		function unfold(li, word) {
+		function mark(li, word) {
 			if (!li) return;
-			var mark = document.createElement('em');
-			mark.textContent = word;
-			li.firstElementChild.after(mark);
-			li.closest('.er-site-atlas-topic').open = true;
+			var em = document.createElement('em');
+			em.textContent = word;
+			li.firstElementChild.after(em);
 		}
 		function show(id) { // one type's cards
 			S.querySelectorAll('[role="tab"]').forEach(function (b) { b.setAttribute('aria-selected', String(b.getAttribute('aria-controls') === id)); });
