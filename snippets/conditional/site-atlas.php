@@ -136,7 +136,7 @@ function er_site_atlas_texts() {
 		'favRead'      => 'You’ve read %1$d of its %2$d entries',
 		'favNone'      => 'Shows up once you start reading',	// nothing read yet
 
-		// Read this next: an entry of the constellation closest to done; the constellation follows as a link
+		// Read this next: an entry of the constellation the visitor comes from, else of the one closest to done; the constellation follows as a link
 		'nextLeft'     => 'Then %d left in',	// "Then 1 left in Professional"
 		'nextLast'     => 'Completes',	// its last unread entry: "Completes Professional"
 		'nextNone'     => 'You’ve read them all!',	// every constellation finished
@@ -185,7 +185,7 @@ function er_site_atlas_js_lib() {
 	return 'window.erSiteAtlasLib = window.erSiteAtlasLib || {'
 		// The browser list of read entries (ids); empty if missing or unreadable
 		. 'load: function (key) { var v = []; try { v = JSON.parse(localStorage.getItem(key)) || []; } catch (e) {} return Array.isArray(v) ? v : []; },'
-		// The next unread entry of a constellation (ids in site order): the first unread one after
+		// The next unread entry of a constellation (ids in the order of its card): the first unread one after
 		// "self", wrapping around; from the start if self is not in it. Used by the cards Read this
 		// next and This Entry.
 		. 'next: function (ids, self, isRead) { var at = ids.indexOf(self); for (var k = 1; k <= ids.length; k++) { var id = ids[(at + k + ids.length) % ids.length]; if (!isRead(id)) return id; } return 0; }'
@@ -1034,8 +1034,7 @@ add_action( 'wp_footer', function () {
 			if (next === lv.at.length) return [T.levels[lv.now], T.lvLegend];
 			return [T.levels[lv.now], [{ b: more === 1 ? T.lvIn1 : T.lvInN.replace('%d', more) }, ' ' + T.lvTo.replace('%s', T.levels[next])]];
 		}
-		// Constellations: one per type and term (Personal pages and Personal quotes are two). In site
-		// order: pages along the page tree, the rest by publication.
+		// Constellations: one per type and term (Personal pages and Personal quotes are two), their entries by title, as on the cards
 		function constellations() {
 			var map = {};
 			items.forEach(function (it) {
@@ -1047,7 +1046,7 @@ add_action( 'wp_footer', function () {
 			});
 			return Object.keys(map).map(function (k) {
 				var t = map[k];
-				if (t.type === 'page') t.list.sort(function (a, b) { return a.u < b.u ? -1 : 1; });
+				t.list.sort(function (a, b) { return a.t.toLowerCase() < b.t.toLowerCase() ? -1 : 1; });
 				t.read = t.list.filter(function (it) { return seen[it.i]; }).length;
 				t.left = t.list.length - t.read;
 				return t;
@@ -1055,6 +1054,12 @@ add_action( 'wp_footer', function () {
 		}
 		// A constellation name links to the constellation's own page; a quote constellation carries the quote ring
 		function constellationPart(t) { return { a: [t.url || '', t.name], q: t.quote }; }
+		// The entry the visitor comes from: the page with the link to this one (the browser tells it), if it is an entry
+		function cameFrom() {
+			var url;
+			try { url = new URL(document.referrer); } catch (e) { return null; } // opened directly
+			return url.origin === location.origin && items.filter(function (it) { return it.u === url.pathname; })[0] || null;
+		}
 		function achievements(c) {
 			var lv = levelCard(c), all = constellations(), done = 0, fav = null, near = null;
 			all.forEach(function (t) {
@@ -1062,8 +1067,11 @@ add_action( 'wp_footer', function () {
 				if (t.read && (!fav || t.read > fav.read || (t.read === fav.read && t.left < fav.left))) fav = t;
 				if (t.left && (!near || (t.read > 0) > (near.read > 0) || ((t.read > 0) === (near.read > 0) && t.left < near.left))) near = t;
 			});
-			// The next unread entry (erSiteAtlasLib.next)
-			var next = near ? byId[erSiteAtlasLib.next(near.list.map(function (it) { return it.i; }), CFG.self, function (id) { return seen[id]; })] : null;
+			// To continue with: the constellation of the entry the visitor comes from, with the same next unread entry as on its
+			// card This Entry; if nothing is left in it, or without such an entry, the constellation closest to done
+			var from = cameFrom(), own = from && all.filter(function (t) { return t.left && t.type === from.y && t.name === from.g[0]; })[0];
+			if (own) near = own;
+			var next = near ? byId[erSiteAtlasLib.next(near.list.map(function (it) { return it.i; }), own ? from.i : CFG.self, function (id) { return seen[id]; })] : null;
 			upNext = next && { id: next.i, type: near.type, name: near.name, left: near.left };
 			return {
 				level: lv[0], 'level-note': lv[1],
