@@ -25,8 +25,6 @@
 //  10. TEMPLATES               quotes and traits shown without sidebar
 //  11. WORDPRESS CORE          /random/ switched off (/surprise/ is the site's own)
 //
-//  The Index (Site Journey's Galaxy | Index) is part of the snippet "Site Atlas", with its texts and settings.
-//
 // HOW TO READ IT
 //
 //   - Each section starts with "On the site:" in plain words, then the technical notes.
@@ -605,7 +603,7 @@ add_action( 'wp_head', function () {
 	);
 }, 2 );
 
-// ---- 1f. Enlarge — a block over the whole window; shared by Site Reach (World Map) and Site Journey (Site Atlas) ----
+// ---- 1f. Enlarge — a block over the whole window; used by Site Reach (World Map) ----
 // Like the image lightbox: the block is moved into .er-enlarge-layer (a child of <body>), so no
 // transformed ancestor can trap it; a placeholder keeps its place in the page. Back with ×, Esc,
 // the button or a click beside it. Look: Eric Companion CSS ("Enlarge").

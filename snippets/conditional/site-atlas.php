@@ -5,29 +5,28 @@
  * SITE ATLAS — every entry of the site, how much a visitor has read of it,
  * and how the entries link to each other
  * ----------------------------------------------------------------------------
- * Scope: "Run snippet everywhere" (mandatory). The progress number arrives via
- * admin-ajax (this snippet's own request) and the cleanup runs via wp-cron; in
- * both contexts a front-end-only snippet would never register its hooks.
+ * Scope: "Run snippet everywhere" (mandatory). The page's data and the personal links
+ * go through admin-ajax and the cleanup runs via wp-cron; in both contexts
+ * a front-end-only snippet would never register its hooks.
  *
  * WHAT IT DOES
  *   One list of all entries (the places, section "The places") on the Site Journey page:
- *   progress, achievement and explorer cards, the Galaxy | Index block, the explorers'
+ *   reading discs, achievement and explorer cards, the constellations, the explorers'
  *   countries, and a personal link / QR code to continue on another device. Built in the
- *   editor from normal blocks plus the building blocks below ([er_site_atlas_galaxy],
+ *   editor from normal blocks plus the building blocks below ([er_site_atlas_constellations],
  *   [er_site_atlas_countries], [er_site_atlas_stat], [er_site_atlas_qr_code]); the live values
- *   load after the page (admin-ajax er_site_atlas_data). The Galaxy | Index block shows one type at a time, two ways:
- *   - Galaxy: one constellation per topic (the front page above all), a star per entry.
- *   - Index: the same entries as a list by topic; built into the page, so it is plain
- *     HTML: also the way to every entry for keyboard and screen reader users.
- *   Picking a star or an entry shows, in the panel beside, how it links: Links Here (entries
- *   that link to it), Links Out (entries it links to), and in the Galaxy as lines.
+ *   load after the page (admin-ajax er_site_atlas_data).
+ *   A constellation = the entries of one type on the same topic. Each is a foldable card with
+ *   its entries, what is read and how each entry links to others: Links Here (entries that
+ *   link to it), Links Out (entries it links to). Plain HTML, built into the page.
  *   Every place a visitor opens adds its id to a list in the browser (localStorage
  *   "er_site_atlas"; logged-in users too). It stays there: something is only sent
  *   once the visitor asks for a personal link (Copy Personal Link / Show QR Code). That
- *   link holds a random code; the server keeps the places read under it, kept up to date as the visitor reads, so opening the link
- *   brings the progress back in any browser (the browser keeps the code in localStorage
- *   "er_site_atlas_link"). The explorer figures (how many visitors, from where) are Site
- *   Reach's: every visitor of the last 90 days, read from Visitor Tracking's table.
+ *   link holds a random code; the server keeps the places read under it, kept up to date as
+ *   the visitor reads, so opening the link brings the progress back in any browser (the browser
+ *   keeps the code in localStorage "er_site_atlas_link").
+ *   The explorer figures (how many visitors, from where) are Site Reach's: every visitor of
+ *   the last 90 days, read from Visitor Tracking's table.
  *
  * OWNS
  *   Table er_site_atlas (link_code, ids, updated_at): the personal links. Created and
@@ -36,11 +35,12 @@
  *
  * READS (behind function_exists, never writes)
  *   Eric Companion PHP: er_uncounted_ids() (1d), er_things_hub_id(), connections
- *   er_links_to() (1g), enlarge (1f)
+ *   er_links_to() (1g)
  *   Number Counter: window.erCountUp(), the count-up of the purple numbers (without it,
  *   the numbers just appear)
  *   Visitor Tracking: er_trk_is_bot(), er_trk_get_client_ip(), er_trk_anonymize_ip();
  *   er_live_visitors: the explorer figures (every visitor, as on Site Reach)
+ *   Site Essentials & Cookies: opening tabs on hover (without it, a click opens them)
  *
  * COUNTED
  *   Every published page, post, interest, quote and trait, except the German
@@ -48,8 +48,8 @@
  *   every counter on the site; private pages never count.
  *
  * SECTIONS (in this order)
- *   Settings              numbers, constellation colours, all wording
- *   Helpers               the browser list's name, shared JS rules, types, hubs
+ *   Settings              numbers, all wording
+ *   Helpers               the browser list's name, shared JS rules, types
  *   The places            all places (cached 12 h), constellation links
  *   Table & progress      er_site_atlas table, the personal links, daily cleanup
  *   Recording             every place adds itself to the browser list (wp_footer 20)
@@ -61,7 +61,6 @@
  *   In the editor, no code:
  *     Headings, intro texts, cards, buttons   normal blocks on the Site Journey page
  *     Reading discs (icons, links, words)     the Custom HTML block under Your Reading So Far
- *     Galaxy key words, tab label             [er_site_atlas_galaxy label visited notyet next]
  *     Button order / position                 move the Button blocks freely
  *     Where the QR code appears               a Shortcode block with [er_site_atlas_qr_code];
  *                                             aligned right / centred: inside a Row group
@@ -69,17 +68,16 @@
  *     Numbers (90-day window)                 ER_SITE_ATLAS_DAYS
  *     Personal links (kept, made per hour)    ER_SITE_ATLAS_LINK_DAYS, ER_SITE_ATLAS_LINKS_PER_HOUR
  *     Levels (from how many entries)          er_site_atlas_texts()       (levels, levelsAt)
- *     Colours of the constellations           er_site_atlas_hues()
  *     Wording the scripts write               er_site_atlas_texts()       (keep %d / %s)
- *     Sizes, spacing, other colours           search "SITE ATLAS STYLES"
+ *     Sizes, spacing, colours                 search "SITE ATLAS STYLES"
  *   Afterwards: purge LiteSpeed.
  * ========================================================================== */
 
 // ======================================
 // SETTINGS: CHANGE THINGS HERE
 // ======================================
-// Numbers, colours and wording, all in one place.
-// Styles (sizes, spacing, other colours): search for "SITE ATLAS STYLES".
+// Numbers and wording, all in one place.
+// Styles (sizes, spacing, colours): search for "SITE ATLAS STYLES".
 
 defined( 'ER_SITE_ATLAS_DAYS' ) || define( 'ER_SITE_ATLAS_DAYS', 90 ); // same window as Visitor Tracking
 defined( 'ER_SITE_ATLAS_REQUESTS' ) || define( 'ER_SITE_ATLAS_REQUESTS', 30 ); // personal link requests per IP and minute, at most (as Visitor Tracking's beacon)
@@ -87,37 +85,21 @@ defined( 'ER_SITE_ATLAS_LINK_DAYS' ) || define( 'ER_SITE_ATLAS_LINK_DAYS', 365 )
 defined( 'ER_SITE_ATLAS_PAGE' ) || define( 'ER_SITE_ATLAS_PAGE', '/this-site/site-journey/' ); // the Site Journey page: the card This Entry links there
 defined( 'ER_SITE_ATLAS_LINKS_PER_HOUR' ) || define( 'ER_SITE_ATLAS_LINKS_PER_HOUR', 5 ); // new personal links per IP and hour, at most
 
-// Colours of the constellations in the Galaxy, used in this order (then repeated)
-function er_site_atlas_hues() {
-	return array( '#2283d8', '#8b7fe8', '#2bb38a', '#e0679a', '#d08a2c', '#4aa3f0', '#6fd0b0', '#c59bf2', '#f0a35c', '#5cc1d6', '#e8807a', '#9fcf5a', '#7d9cf0', '#d9b44a' );
-}
-
 // Every text the snippet writes itself, grouped by where it shows. Change the wording
 // here only. %d / %1$d / %2$d / %s are filled in by the script: keep them.
 function er_site_atlas_texts() {
 	return array(
-		// [er_site_atlas_galaxy]: type names
-		'pages'        => 'Pages',
-		'posts'        => 'Posts',
-		'interests'    => 'Interests',
-		'quotes'       => 'Quotes',
-		'traits'       => 'Traits',
+		// [er_site_atlas_constellations] (the types' names: er_site_atlas_types())
+		'topicRead'    => '%1$s of %2$d read',	// a card, beside its name
+		'read'         => 'read',	// screen readers, after a read entry (the others see the ✓)
+		'link1'        => '1 link',	// the button after an entry: shows what it links with
+		'linkN'        => '%d links',
+		'linksHere'    => 'Links Here:',	// entries that link to it
+		'linksOut'     => 'Links Out:',	// entries it links to
+		'topicPage'    => 'See all of %s',	// below the entries: the name (with →) links to the constellation's own page
+		'lastRead'     => 'last read',	// the mark on the entry the visitor comes from
+		'nextRead'     => 'next',	// the mark on the entry of the card Read this next
 
-		// [er_site_atlas_galaxy]: the switch, the panel, the Index
-		'galaxy'       => 'Galaxy',
-		'index'        => 'Index',
-		'read'         => 'Read',	// the panel: the picked entry, after its topic
-		'unread'       => 'Not read yet',
-		'linksHere'    => 'Links Here',	// entries that link to an entry: the panel "↙ Links Here (4)", the Index's key
-		'linksOut'     => 'Links Out',	// entries an entry links to
-		'arrowHere'    => '↙',	// before Links Here and its number (the Index: "↙ 4 ↗ 1" beside each entry)
-		'arrowOut'     => '↗',	// before Links Out and its number
-		'ixHead'       => 'Links Here / Out',	// the Index: above the numbers, at the topic's right
-		'openEntry'    => 'Open Entry',
-		'closePanel'   => 'Close',	// the panel's × (screen readers)
-		'ixNumbers'    => '%1$d Links Here, %2$d Links Out',	// the Index: screen readers, after each entry's numbers
-		'topicRead'    => '%1$d of %2$d read',	// the Index: after a topic's name
-		'showTopic'    => 'Show entries of %s',	// phones, the Index: a topic's + (screen readers)
 		// The card This Entry below an entry and in the sidebar (Eric Companion PHP 7g): its part journey
 		'teLinks'      => 'Linked with %1$s %2$s in %3$s and %4$s elsewhere',	// links inside the constellation, entry / entries, the constellation, links outside
 		'teLinksIn'    => 'Linked with %1$s %2$s in %3$s',	// only inside
@@ -128,10 +110,6 @@ function er_site_atlas_texts() {
 		'teRead'       => 'You’ve read %2$s of %3$s in %1$s',	// constellation, read (a number), all
 		'teNext'       => 'Next unread:',
 		'teAllRead'    => 'All read ✓',
-		'enlarge'      => 'Enlarge galaxy',	// buttons (screen readers and tooltips)
-		'reduce'       => 'Reduce galaxy',
-		'close'        => 'Close enlarged galaxy',
-		'reset'        => 'Reset view',
 
 		// The achievement cards: each card's title is in the editor, here is the line under its value
 		// Level: by the number of entries read. The sentence below the cards (editor) names these numbers too
@@ -143,7 +121,7 @@ function er_site_atlas_texts() {
 		'lvLegend'     => 'You’ve read every entry',	// the top level, Legend
 
 		// Constellations completed: "3 of 36"
-		// A constellation = one term of a type's taxonomy (Pages: things, Posts: category, …): its entries, drawn together in the Galaxy
+		// A constellation = one term of a type's taxonomy (Pages: things, Posts: category, …): its entries
 		'doneOf'       => '%1$d of %2$d',
 		'done0'        => 'Your first one is waiting',	// 0
 		'done1'        => 'You’ve read every entry in it',	// 1
@@ -204,8 +182,8 @@ function er_site_atlas_js_lib() {
 		// The browser list of read entries (ids); empty if missing or unreadable
 		. 'load: function (key) { var v = []; try { v = JSON.parse(localStorage.getItem(key)) || []; } catch (e) {} return Array.isArray(v) ? v : []; },'
 		// The next unread entry of a constellation (ids in site order): the first unread one after
-		// "self", wrapping around; from the start if self is not in it. The card Read this next
-		// uses it (and the Galaxy's pulsing star shows the same entry).
+		// "self", wrapping around; from the start if self is not in it. Used by the cards Read this
+		// next and This Entry.
 		. 'next: function (ids, self, isRead) { var at = ids.indexOf(self); for (var k = 1; k <= ids.length; k++) { var id = ids[(at + k + ids.length) % ids.length]; if (!isRead(id)) return id; } return 0; }'
 		. '};' . "\n";
 }
@@ -214,7 +192,7 @@ function er_site_atlas_excluded() {
 	return function_exists( 'er_uncounted_ids' ) ? er_uncounted_ids() : array(); // owner: Eric Companion PHP
 }
 
-// Content types on the journey, in tab order: label and the taxonomy that groups
+// Content types on the journey, in the order of their buttons: label and the taxonomy that groups
 // them (the same as the filter pills)
 function er_site_atlas_types() {
 	return array(
@@ -226,35 +204,20 @@ function er_site_atlas_types() {
 	);
 }
 
-// The overview page of a type, shown as the hub star in the middle of its galaxy. Found
-// the way the breadcrumbs find it (Eric Companion PHP 1b): My Pages from the hub
-// setting, My Blog from WordPress's Posts page, the others as the page whose slug is
-// the type's archive slug (my-interests, my-quotes, my-traits). No ids to maintain.
-function er_site_atlas_hub( $type ) {
-	if ( 'page' === $type ) {
-		return function_exists( 'er_things_hub_id' ) ? er_things_hub_id() : 0;
-	}
-	if ( 'post' === $type ) {
-		return (int) get_option( 'page_for_posts' );
-	}
-	$obj  = get_post_type_object( $type );
-	$slug = ( $obj && is_string( $obj->has_archive ) ) ? $obj->has_archive : $type;
-	$hub  = get_posts( array( 'name' => $slug, 'post_type' => 'page', 'post_status' => 'publish', 'numberposts' => 1, 'fields' => 'ids' ) );
-	return $hub ? (int) $hub[0] : 0;
+// My Pages, the overview of all pages: 0 without Eric Companion PHP
+function er_site_atlas_hub() {
+	return function_exists( 'er_things_hub_id' ) ? (int) er_things_hub_id() : 0;
 }
 
 // ======================================
 // THE PLACES
 // ======================================
 
-// All places: id, title, relative url, type, groups (g: its constellations = the terms
-// of its type's taxonomy, as on the filter pills, one constellation each; n: no term of its
-// own, g holds its type's name; h: the galaxy it is the hub of; o: the places it links to,
-// Eric Companion PHP 1g; the other direction, Links Here, the script works out from these). A place in several constellations shines in each of their
-// constellations but is counted once, as its own type, so the numbers match the
-// site's real counts. A page without a constellation (the front page) sits in the middle of the Pages galaxy. An overview page
-// (er_site_atlas_types()) is also drawn as the hub in the middle of its galaxy; My Pages,
-// the hub of the Pages galaxy itself, sits only there.
+// All places: id, title, relative url, type, groups (g: its constellations = the terms of its
+// type's taxonomy, as on the filter pills; n: no term of its own, g holds its type's name; o: the
+// places it links to, Eric Companion PHP 1g; the other direction, Links Here, follows from these).
+// A place in several constellations shows in each of them but is counted once, as its own type, so
+// the numbers match the site's real counts. The front page and My Pages are in no constellation.
 // Cached 12 h, cleared whenever content or terms change.
 function er_site_atlas_items() {
 	$items = get_transient( 'er_site_atlas_items' );
@@ -262,10 +225,7 @@ function er_site_atlas_items() {
 		return $items;
 	}
 	$types = er_site_atlas_types();
-	$hubs  = array();
-	foreach ( $types as $type => $t ) {
-		$hubs[ er_site_atlas_hub( $type ) ] = $type;
-	}
+	$hub   = er_site_atlas_hub();
 	$posts = get_posts( array(
 		'post_type'      => array_keys( $types ),
 		'post_status'    => 'publish',
@@ -278,11 +238,10 @@ function er_site_atlas_items() {
 	) );
 	$items = array();
 	foreach ( $posts as $p ) {
-		$type   = $p->post_type;
-		$hub    = isset( $hubs[ $p->ID ] ) ? $hubs[ $p->ID ] : '';
+		$type    = $p->post_type;
 		$groups  = array();
 		$no_term = false;
-		if ( $hub !== $type ) {
+		if ( $p->ID !== $hub ) {
 			$terms = get_the_terms( $p, $types[ $type ][1] );
 			if ( $terms && ! is_wp_error( $terms ) ) {
 				foreach ( $terms as $term ) {
@@ -290,7 +249,7 @@ function er_site_atlas_items() {
 				}
 			} elseif ( 'page' !== $type ) {
 				$groups[] = 'my-traits' === $type ? 'My Traits' : $types[ $type ][0];
-				$no_term  = true; // the Galaxy shows it under its type; the Index leaves it out
+				$no_term  = true; // This Entry shows it under its type; the cards on Site Journey leave it out
 			}
 		}
 		$item = array(
@@ -302,17 +261,6 @@ function er_site_atlas_items() {
 		);
 		if ( $no_term ) {
 			$item['n'] = 1;
-		}
-		if ( 'page' === $type && 'page' === get_option( 'show_on_front' ) && (int) get_option( 'page_on_front' ) === $p->ID ) {
-			$item['r'] = 1; // the front page: drawn above every galaxy, everything sits under it
-		}
-		if ( $hub ) {
-			$item['h'] = $hub;
-			// As the hub star it links to WordPress's own list of its type (/my-quotes/ …;
-			// for posts the Posts page): with a redirect that lands on this page, without
-			// one on the list. Pages have no such list: My Pages itself.
-			$list      = 'page' === $hub ? get_permalink( $p ) : get_post_type_archive_link( $hub );
-			$item['a'] = wp_make_link_relative( $list ? $list : get_permalink( $p ) );
 		}
 		$items[] = $item;
 	}
@@ -513,7 +461,7 @@ function er_site_atlas_place() {
 
 // One script, two jobs, as both need this place's id:
 // 1. #pick (selected entry): every link on the page to Site Journey (This Entry card in the sidebar or at the entry's
-//    end, footer, menu, the text) gets #pick=this place; Site Journey then opens on it (arrive() there).
+//    end, footer, menu, the text) gets #pick=this place; Site Journey then opens on its constellation (cards() there).
 // 2. Recording: the place adds itself to the browser list. With a personal link in this browser, the
 // link's code and the list then go to er_site_atlas_store() after load, when the browser is idle (at
 // most 2 s), so the link stays up to date; without one, nothing is sent. A link that no longer exists
@@ -541,10 +489,9 @@ add_action( 'wp_footer', function () {
 // THIS ENTRY: the part journey of the card (Eric Companion PHP 7g)
 // ======================================
 // On a place's own page. The entry's constellation: its type and its first topic (as its breadcrumbs), for
-// entries without a topic the type's (n). A galaxy's centre that is itself of the galaxy's type (My Pages, in the
-// middle of Pages) has no topic: its constellation is the whole galaxy ("in Pages"). The part: Site Journey's card
-// (er_this_entry_card), which opens the Galaxy with this entry picked (#pick=, as every link to Site Journey on
-// the page), the entries it links with in and outside the constellation (both directions), how many of the
+// entries without a topic the type's (n). My Pages, the overview of all pages, has no topic: its constellation
+// is all pages ("in Pages"). The part: Site Journey's card (er_this_entry_card), which opens this entry's
+// constellation there (#pick=, as every link to Site Journey on the page), the entries it links with in and outside the constellation (both directions), how many of the
 // constellation the visitor has read and the next unread one (erSiteAtlasLib.next, as the card Read this next). The
 // read marks come from the browser list, so the script below finishes the reading lines; they stay hidden until then.
 function er_site_atlas_this_entry( $id ) {
@@ -558,7 +505,7 @@ function er_site_atlas_this_entry( $id ) {
 		$by[ $it['i'] ] = $it;
 	}
 	$me    = $by[ $id ] ?? null;
-	$whole = $me && ! $me['g'] && ( $me['h'] ?? '' ) === $me['y']; // the galaxy's centre, of its own type
+	$whole = $id === er_site_atlas_hub();
 	if ( ! $me || ( ! $me['g'] && ! $whole ) ) {
 		return $done[ $id ] = null;
 	}
@@ -581,7 +528,7 @@ function er_site_atlas_this_entry( $id ) {
 			$here[] = $it['i'];
 		}
 	}
-	usort( $members, function ( $a, $b ) { return strnatcasecmp( $a[1], $b[1] ); } ); // the Index's order
+	usort( $members, function ( $a, $b ) { return strcasecmp( $a[1], $b[1] ); } ); // the order of the cards on Site Journey
 	$linked = array_unique( array_merge( $me['o'] ?? array(), $here ) );
 	$inside = array_values( array_intersect( $linked, array_column( $members, 0 ) ) );
 	return $done[ $id ] = array( 'type' => $me['y'], 'topic' => $topic, 'members' => $members, 'inside' => $inside, 'outside' => count( $linked ) - count( $inside ) );
@@ -716,22 +663,13 @@ add_action( 'wp_ajax_nopriv_er_site_atlas_data', 'er_site_atlas_data' );
 // provides the live parts. Each one is optional: its script part runs only where
 // the block is on the page.
 //
-// [er_site_atlas_galaxy label="…" visited="…" notyet="…" next="…"]
-//     One dark block (both colour modes): the bar (types; phones: in a drawer behind one button;
-//     the switch Galaxy | Index), the view, the panel. Stays under the header while it scrolls.
-//     Galaxy: read stars shine white, lines between two read stars light up, a completed
-//     constellation shines with a ✓, the "next" entry (on the card Read this next) pulses, a
-//     constellation's name opens its page (site link style, dark pair; so do the names of the
-//     overview and front page stars). A constellation's size follows its number of entries;
-//     its tilt, elongation and star pattern come from its name. The mouse shows a star's title.
-//     Key words: visited, notyet, next. Enlarge button: the whole block over the window
-//     (shared with Site Reach: Eric Companion PHP 1f).
-//     Index: the entries of the type by topic (only those with a topic of their own), the
-//     topic's name linked to its page, read entries with a ✓. Built
-//     into the page; without JavaScript it shows every type and is the only view.
-//     A star or an entry, clicked or tapped, is picked: the panel (phones: a sheet at the bottom)
-//     shows its Links Here and Links Out, each entry there picks that one, Open Entry opens it;
-//     in the Galaxy its links show as pale lines. Ctrl / middle click opens an entry as usual.
+// [er_site_atlas_constellations]
+//     One type at a time (buttons with "11/32"; with a mouse, hovering opens it), a card per
+//     constellation (details): its name, how much of it is read, its entries (✓ read, ○ not yet).
+//     "6 links" after an entry shows its Links Here and Links Out; the last line leads to the
+//     constellation's own page. All cards are folded except the one the visitor comes from (its entry
+//     marked "last read") and the one of the card Read this next (marked "next"). Built into the page;
+//     without JavaScript it shows every type.
 // [er_site_atlas_countries count="…" skip="…"]
 //     The explorers' countries, most first, in the footer tag cloud's format.
 //     count = only the first n; skip = all after the first n (e.g. inside a Details
@@ -772,97 +710,67 @@ add_filter( 'render_block', function ( $html ) {
 	return $html;
 } );
 
-add_shortcode( 'er_site_atlas_galaxy', function ( $atts ) {
+// Per type its constellations in alphabetical order, their entries too (as the overview pages' lists). Left out:
+// entries without a topic of their own (n). The cards stand in three columns, filled from top to bottom: an opened
+// card moves only the ones below it, and on phones, where the columns follow each other, the order stays.
+add_shortcode( 'er_site_atlas_constellations', function () {
 	er_site_atlas_mark();
-	do_action( 'litespeed_tag_add', 'er_site_atlas_galaxy' ); // the Index is in the page: purged by tag after a save (below)
-	$a = shortcode_atts( array( 'label' => 'Choose a type:', 'visited' => 'read', 'notyet' => 'unread', 'next' => 'next' ), $atts );
-	$t = er_site_atlas_texts();
-	return '<div class="er-site-atlas-galaxy" data-visited="' . esc_attr( $a['visited'] ) . '" data-notyet="' . esc_attr( $a['notyet'] ) . '" data-next="' . esc_attr( $a['next'] ) . '">'
-		. '<div class="er-site-atlas-galaxybox">'
-		. '<div class="er-site-atlas-tabbar">'
-		. '<button type="button" class="er-site-atlas-tab er-site-atlas-drawerbtn" aria-expanded="false" aria-controls="er-site-atlas-drawer"></button>' // phones: opens the type list
-		. '<div class="er-site-atlas-drawer" id="er-site-atlas-drawer"><span class="er-site-atlas-tablabel" id="er-site-atlas-tablabel">' . esc_html( $a['label'] ) . '</span>'
-		. '<div class="er-site-atlas-tabs" role="tablist" aria-labelledby="er-site-atlas-tablabel"></div></div>'
-		. '<div class="er-site-atlas-switch">'
-		. '<button type="button" class="er-site-atlas-switchbtn" data-view="galaxy" aria-pressed="true">' . esc_html( $t['galaxy'] ) . '</button>'
-		. '<button type="button" class="er-site-atlas-switchbtn" data-view="index" aria-pressed="false">' . esc_html( $t['index'] ) . '</button>'
-		. '</div></div>'
-		. '<div class="er-site-atlas-main">'
-		. ( function_exists( 'er_enlarge_close' ) ? er_enlarge_close( $t['close'] ) : '' ) // enlarged: × top right, in both views (Eric Companion PHP 1f)
-		. '<div class="er-site-atlas-views" id="er-site-atlas-view" role="tabpanel">'
-		. '<div class="er-site-atlas-galaxyview"><svg class="er-site-atlas-svg" viewBox="0 0 1000 420" aria-hidden="true"></svg>'
-		. ( function_exists( 'er_enlarge_button' ) ? er_enlarge_button( $t['enlarge'], $t['reduce'] ) : '' ) // enlarge / reduce: top left of the Galaxy
-		. '<button type="button" class="er-site-atlas-reset" aria-label="' . esc_attr( $t['reset'] ) . '" title="' . esc_attr( $t['reset'] ) . '"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path d="M2.5 8a5.5 5.5 0 1 0 1.6-3.9M2.5 2.5v2.6h2.6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>' // reset: top right of the Galaxy
-		. '<div class="er-site-atlas-key" aria-hidden="true"><span><i class="is-seen"></i>' . esc_html( $a['visited'] ) . '</span><span><i></i>' . esc_html( $a['notyet'] ) . '</span>'
-		. '<span class="er-site-atlas-keynext" hidden><i class="is-next"></i>' . esc_html( $a['next'] ) . '</span></div></div>' // shown while a next entry exists
-		. '<div class="er-site-atlas-indexview">' . er_site_atlas_index_html() . '</div>'
-		. '</div>'
-		. '<div class="er-site-atlas-panel" role="region" aria-label="' . esc_attr( $t['linksHere'] . ' / ' . $t['linksOut'] ) . '"></div>' // filled when an entry is picked
-		. '</div>'
-		. '<div class="er-site-atlas-tip" hidden></div>'
-		. '</div></div>';
-} );
-
-// The Index: per type its entries by topic, in the topics' and the entries' alphabetical order (as the
-// Galaxy's constellations). Left out: the front page, overview pages (the Galaxy's middle) and entries
-// without a topic of their own (n). An entry in two topics shows in both.
-// A topic's name links to its page where it has one, followed by "| 2 of 10 read" (the script fills it in, with the
-// read marks), and at its right "Links Here / Out" above the numbers beside each entry ("↙ 4 ↗ 1").
-function er_site_atlas_index_html() {
-	$types  = er_site_atlas_types();
-	$links  = er_site_atlas_constellation_links();
+	$GLOBALS['er_has_tabs'] = true; // the type buttons open on hover too, as core's Tabs block (Site Essentials)
+	do_action( 'litespeed_tag_add', 'er_site_atlas_constellations' ); // the entries are in the page: purged by tag after a save (below)
 	$t      = er_site_atlas_texts();
-	$items  = er_site_atlas_items();
-	$here   = array(); // id => how many places link to it (the other direction of o)
-	foreach ( $items as $it ) {
-		foreach ( isset( $it['o'] ) ? $it['o'] : array() as $id ) {
-			$here[ $id ] = ( $here[ $id ] ?? 0 ) + 1;
+	$pages  = er_site_atlas_constellation_links();
+	$linked = array(); // id => the places it links with, both directions
+	$topics = array(); // type => topic => its places
+	$totals = array(); // type => how many places
+	foreach ( er_site_atlas_items() as $it ) {
+		$totals[ $it['y'] ] = ( $totals[ $it['y'] ] ?? 0 ) + 1;
+		foreach ( $it['o'] ?? array() as $id ) {
+			$linked[ $it['i'] ][ $id ] = $linked[ $id ][ $it['i'] ] = true;
+		}
+		foreach ( empty( $it['n'] ) ? $it['g'] : array() as $topic ) {
+			$topics[ $it['y'] ][ $topic ][] = $it;
 		}
 	}
-	$topics = array(); // type => topic => [ [ title, address, id, links here, links out ], … ]
-	foreach ( $items as $it ) {
-		if ( ! empty( $it['n'] ) ) {
-			continue;
-		}
-		foreach ( $it['g'] as $topic ) {
-			$topics[ $it['y'] ][ $topic ][] = array( $it['t'], $it['u'], $it['i'], $here[ $it['i'] ] ?? 0, isset( $it['o'] ) ? count( $it['o'] ) : 0 );
-		}
-	}
-	$names = array( 'page' => $t['pages'], 'post' => $t['posts'], 'my-interests' => $t['interests'], 'my-quotes' => $t['quotes'], 'my-traits' => $t['traits'] );
-	$html  = '';
-	foreach ( array_keys( $types ) as $type ) {
+	$tabs   = '';
+	$panels = '';
+	foreach ( er_site_atlas_types() as $type => $names ) {
 		if ( empty( $topics[ $type ] ) ) {
 			continue;
 		}
-		uksort( $topics[ $type ], 'strnatcasecmp' );
-		$html .= '<section class="er-site-atlas-ix" data-type="' . esc_attr( $type ) . '" aria-label="' . esc_attr( $names[ $type ] ) . '"><p class="er-site-atlas-ixtype">' . esc_html( $names[ $type ] ) . '</p><div class="er-site-atlas-ixcols">';
-		foreach ( $topics[ $type ] as $topic => $rows ) {
-			usort( $rows, function ( $a, $b ) { return strnatcasecmp( $a[0], $b[0] ); } );
-			$url   = isset( $links[ $type . '|' . $topic ] ) ? $links[ $type . '|' . $topic ] : '';
-			$html .= '<div class="er-site-atlas-topic"><h3 class="er-site-atlas-topichead">'
-				. ( $url ? '<a href="' . esc_url( $url ) . '">' . esc_html( $topic ) . '</a>' : '<span>' . esc_html( $topic ) . '</span>' )
-				. '<span class="er-site-atlas-topicn"></span>'
-				. '<span class="er-site-atlas-ixhead" aria-hidden="true">' . esc_html( $t['ixHead'] ) . '</span>'
-				. '<button type="button" class="er-site-atlas-topictoggle" aria-expanded="false" aria-label="' . esc_attr( sprintf( $t['showTopic'], $topic ) ) . '"></button></h3><ul>';
-			foreach ( $rows as $r ) {
-				$html .= '<li data-id="' . (int) $r[2] . '"><a href="' . esc_url( $r[1] ) . '">' . esc_html( $r[0] ) . '</a>'
-					. '<span class="er-site-atlas-ixn"><span aria-hidden="true">' . esc_html( $t['arrowHere'] . ' ' . $r[3] . ' ' . $t['arrowOut'] . ' ' . $r[4] ) . '</span>'
-					. '<span class="screen-reader-text">' . esc_html( sprintf( $t['ixNumbers'], $r[3], $r[4] ) ) . '</span></span></li>';
+		$first = '' === $tabs;
+		$tabs .= '<button type="button" role="tab" aria-controls="er-site-atlas-' . esc_attr( $type ) . '" aria-selected="' . ( $first ? 'true' : 'false' ) . '">'
+			. esc_html( $names[0] ) . ' <b><span data-site-atlas-stat="' . esc_attr( strtolower( $names[0] ) ) . '">0</span>/' . (int) $totals[ $type ] . '</b></button>';
+		uksort( $topics[ $type ], 'strcasecmp' );
+		$cards = array();
+		foreach ( $topics[ $type ] as $topic => $places ) {
+			usort( $places, function ( $a, $b ) { return strcasecmp( $a['t'], $b['t'] ); } );
+			$rows = '';
+			foreach ( $places as $p ) {
+				$n     = count( $linked[ $p['i'] ] ?? array() );
+				$rows .= '<li data-id="' . (int) $p['i'] . '"><a href="' . esc_url( $p['u'] ) . '">' . esc_html( $p['t'] ) . '</a>'
+					. ( $n ? '<button type="button" aria-expanded="false">' . esc_html( 1 === $n ? $t['link1'] : sprintf( $t['linkN'], $n ) ) . '</button>' : '' ) . '</li>';
 			}
-			$html .= '</ul></div>';
+			$page    = $pages[ $type . '|' . $topic ] ?? '';
+			$cards[] = '<details class="er-site-atlas-topic card-highlight" data-topic="' . esc_attr( $topic ) . '"><summary><span class="er-site-atlas-name">' . esc_html( $topic ) . '</span>'
+				. '<span class="er-site-atlas-count">' . sprintf( esc_html( $t['topicRead'] ), '<b>0</b>', count( $places ) ) . '</span><span class="er-site-atlas-bar"></span></summary><ul>' . $rows . '</ul>'
+				. ( $page ? '<p>' . sprintf( esc_html( $t['topicPage'] ), '<a href="' . esc_url( $page ) . '">' . esc_html( $topic ) . ' →</a>' ) . '</p>' : '' ) . '</details>';
 		}
-		$html .= '</div></section>';
+		$cols = '';
+		for ( $left = 3; $left; $left-- ) {
+			$cols .= '<div>' . implode( '', array_splice( $cards, 0, (int) ceil( count( $cards ) / $left ) ) ) . '</div>';
+		}
+		$panels .= '<div class="er-site-atlas-cols" id="er-site-atlas-' . esc_attr( $type ) . '" role="tabpanel" aria-label="' . esc_attr( $names[0] ) . '"' . ( $first ? '' : ' hidden' ) . '>' . $cols . '</div>';
 	}
-	return $html;
-}
+	return '<div class="er-site-atlas-constellations"><div class="er-site-atlas-types wp-block-tab-list" role="tablist">' . $tabs . '</div>' . $panels . '</div>';
+} );
 
-// Saving an entry changes the Index, so every cached page showing it is purged: the shortcode tags its page
-// 'er_site_atlas_galaxy', wherever it sits; the purge goes by that tag, not by page.
+// Saving an entry changes the cards, so every cached page showing them is purged: the shortcode tags its page
+// 'er_site_atlas_constellations', wherever it sits; the purge goes by that tag, not by page.
 add_action( 'save_post', function ( $post_id, $post ) {
 	if ( wp_is_post_revision( $post_id ) || ! isset( er_site_atlas_types()[ $post->post_type ] ) ) {
 		return;
 	}
-	do_action( 'litespeed_purge', 'er_site_atlas_galaxy' );
+	do_action( 'litespeed_purge', 'er_site_atlas_constellations' );
 }, 30, 2 );
 
 add_shortcode( 'er_site_atlas_countries', function ( $atts ) {
@@ -889,7 +797,7 @@ add_shortcode( 'er_site_atlas_qr_code', function () {
 } );
 
 // Styles in the head of a page with a building block (the template, and with it the shortcodes, is rendered
-// before wp_head): the Index is in the page itself, so it is styled before it shows.
+// before wp_head): the cards are in the page itself, so it is styled before it shows.
 add_action( 'wp_head', function () {
 	if ( empty( $GLOBALS['er_site_atlas_journey'] ) ) {
 		return;
@@ -897,137 +805,44 @@ add_action( 'wp_head', function () {
 	?>
 	<style id="er-site-atlas-journey-css">
 		/* SITE ATLAS STYLES: sizes, spacing and colours of the Site Journey page's building blocks */
-		.er-site-atlas-galaxy [hidden] {display: none !important;}
-		/* READING DISCS: Number Counter's discs, their rim filled by the share read (--site-atlas-read: 0 to 1, set by the script) */
-		@property --site-atlas-read {syntax: "<number>"; inherits: true; initial-value: 0;} /* registered: the rim can fill smoothly */
-		.er-site-atlas-discs {--site-atlas-line: var(--color-5);}
-		body.dark-mode .er-site-atlas-discs {--site-atlas-line: var(--color-3);}
+		/* The share read, on the discs' rims and the constellations' bars: --site-atlas-read (0 to 1, set by the script) */
+		:is(.er-site-atlas-discs, .er-site-atlas-constellations) {--site-atlas-line: var(--color-5);}
+		body.dark-mode :is(.er-site-atlas-discs, .er-site-atlas-constellations) {--site-atlas-line: var(--color-3);}
+		@property --site-atlas-read {syntax: "<number>"; inherits: true; initial-value: 0;} /* registered: it can fill smoothly */
+		/* READING DISCS: Number Counter's discs, their rim filled by the share read */
 		.er-site-atlas-discs .counter-card {position: relative;}
 		.er-site-atlas-discs .counter-card::before {content: ""; position: absolute; inset: -1px; border-radius: 50%; pointer-events: none; background: conic-gradient(var(--color-1) calc(var(--site-atlas-read) * 100%), var(--site-atlas-line) 0); -webkit-mask: radial-gradient(closest-side, transparent calc(100% - 8px), #000 calc(100% - 7px)); mask: radial-gradient(closest-side, transparent calc(100% - 8px), #000 calc(100% - 7px)); transition: --site-atlas-read 0.8s ease;}
 
-		/* GALAXY | INDEX: one dark block in both colour modes (galaxy colours: --color-6 and the dark link pair,
-		   style.css, ≥ 4.9:1 on --color-6). The bar stays under the header while the block scrolls (Posts, Interests).
-		   --site-atlas-top: the header's height, --site-atlas-bar: the bar's own, both measured by the script. */
-		.er-site-atlas-galaxybox {position: relative; background: var(--color-6); color: var(--color-5); border-radius: 12px; overflow: clip; --er-link: var(--color-11); --er-link-hover: var(--color-12);} /* clip, not hidden: hidden would stop the sticky bar */
-		body.dark-mode .er-site-atlas-galaxybox {box-shadow: 0 0 0 1px var(--color-4);} /* its black is the dark page's black */
-		.er-site-atlas-tabbar {display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding: 22px 18px; background: var(--color-10); border-bottom: 1px solid var(--color-4); position: sticky; top: var(--site-atlas-top, 0px); z-index: 3;}
-		.er-site-atlas-tablabel {font-size: var(--er-fs-sm); font-weight: var(--er-fw-bold); color: var(--color-5);}
-		.er-site-atlas-tabs {display: flex; flex-wrap: wrap; gap: 8px;}
-		.er-site-atlas-tab {font: inherit; font-size: var(--er-fs-sm); padding: 7px 16px; border-radius: 20px; border: 1px solid var(--color-1); background: var(--color-10); color: var(--color-5); cursor: pointer; transition: border-color 0.2s, background 0.2s;}
-		.er-site-atlas-tab:hover {background: var(--color-6); border-color: var(--color-2);}
-		.er-site-atlas-tab:is([aria-selected="true"], [aria-pressed="true"]) {background: var(--color-1); border-color: var(--color-1); color: var(--color-8);}
-		.er-site-atlas-tabnum {margin-left: 4px; font-size: var(--er-fs-sm); font-weight: var(--er-fw-bold); color: #ffd700;} /* gold, as the front-page stat numbers */
-		.er-site-atlas-tab[aria-selected="true"] .er-site-atlas-tabnum {color: var(--color-8);}
-		/* The switch Galaxy | Index: two halves of one pill, at the bar's right end */
-		.er-site-atlas-switch {display: flex; margin-left: auto;}
-		.er-site-atlas-switchbtn {font: inherit; font-size: var(--er-fs-sm); padding: 7px 16px; border: 1px solid var(--color-3); background: none; color: var(--color-5); cursor: pointer;}
-		.er-site-atlas-switchbtn:first-child {border-radius: 20px 0 0 20px;}
-		.er-site-atlas-switchbtn:last-child {border-radius: 0 20px 20px 0; margin-left: -1px;}
-		.er-site-atlas-switchbtn:hover {background: var(--color-6);}
-		.er-site-atlas-switchbtn[aria-pressed="true"] {background: var(--color-8); border-color: var(--color-8); color: var(--color-6); cursor: default;}
-		/* View and panel share one cell: the view takes the whole width, the panel slides in over its right side
-		   once an entry is picked and stays in view while a long view scrolls (phones: a sheet at the bottom) */
-		.er-site-atlas-main {position: relative; display: grid; grid-template-columns: minmax(0, 1fr);}
-		.er-site-atlas-views, .er-site-atlas-panel {grid-area: 1 / 1;}
-		.er-site-atlas-views {min-width: 0;}
-		.er-site-atlas-galaxy:not(.is-index) .er-site-atlas-indexview, .er-site-atlas-galaxy.is-index .er-site-atlas-galaxyview {display: none;}
-		.er-site-atlas-galaxyview {position: relative;}
-		.er-site-atlas-svg {display: block; width: 100%; height: auto;}
-		.er-site-atlas-label {fill: var(--color-5); letter-spacing: 0.4px; font-family: inherit;}
-		.er-site-atlas-label.is-done {fill: var(--color-8); font-weight: var(--er-fw-bold);} /* a completed constellation */
-		.er-site-atlas-labellink .er-site-atlas-label {fill: var(--er-link); font-weight: var(--er-fw-bold);} /* the site's link style (SVG text: fill) */
-		.er-site-atlas-labellink:hover .er-site-atlas-label {fill: var(--er-link-hover);}
-		.er-site-atlas-next {fill: none; stroke: #ffd700; stroke-width: 1.5; transform-box: fill-box; transform-origin: center; animation: er-site-atlas-pulse 1.8s ease-out infinite;}
-		@keyframes er-site-atlas-pulse {from {transform: scale(1); opacity: 0.9;} to {transform: scale(2.2); opacity: 0;}}
-		.er-site-atlas-star {cursor: pointer;}
-		.er-site-atlas-tw {animation: er-site-atlas-tw 3.2s ease-in-out infinite alternate;}
-		@keyframes er-site-atlas-tw {from {opacity: 1;} to {opacity: 0.45;}}
-		/* The picked entry: pale gold, the same in the Galaxy (its ring and link lines) and the Index (its row) */
-		.er-site-atlas-links line {stroke: #e8d9a8; stroke-opacity: 0.55; stroke-width: 1;}
-		.er-site-atlas-picked {fill: none; stroke: #e8d9a8; stroke-width: 1.2;}
-		.er-site-atlas-tip {position: absolute; z-index: 4; max-width: 260px; padding: 7px 10px; border-radius: 8px; background: rgba(14, 24, 37, 0.95); border: 1px solid var(--color-3); color: var(--color-5); font-size: var(--er-fs-sm); line-height: 1.4; pointer-events: none;}
-		.er-site-atlas-tip b {display: block; color: var(--color-8);}
-		.er-site-atlas-key {position: absolute; left: 12px; bottom: 10px; display: flex; gap: 16px; font-size: var(--er-fs-sm); color: var(--color-5); pointer-events: none;}
-		.er-site-atlas-key i {display: inline-block; width: 9px; height: 9px; margin-right: 6px; border-radius: 50%; border: 1.5px solid #8b7fe8; vertical-align: -1px;}
-		.er-site-atlas-key i.is-seen {background: #fff; border-color: #fff; box-shadow: 0 0 0 3px rgba(231, 240, 248, 0.15);}
-		.er-site-atlas-key i.is-next {border-color: #ffd700; box-shadow: 0 0 0 3px rgba(255, 215, 0, 0.25);}
-		/* The Index: topics in columns, each topic with its read count; entries as links, read ones with ✓.
-		   Headings and lists carry the block's class: the theme's rules for headings and lists in post content
-		   (sizes, margins, indent) are more specific than a bare class. */
-		.er-site-atlas-indexview {padding: 18px 20px 24px;}
-		.er-site-atlas-ixtype {display: none;} /* the type's name: only without JavaScript, where every type shows */
-		.er-site-atlas-ixcols {columns: 4 330px; column-gap: 28px;} /* 330px: a topic's line (name | 2 of 10 read, Links Here / Out) stays on one line */
-		.er-site-atlas-topic {break-inside: avoid; margin-bottom: 16px;}
-		.er-site-atlas-galaxy .er-site-atlas-topichead {display: flex; align-items: baseline; gap: 8px; margin: 0 0 4px; padding-bottom: 4px; border-bottom: 1px solid var(--color-4); font-size: var(--er-fs-sm); font-weight: var(--er-fw-bold); line-height: var(--er-lh-tight); color: var(--color-8);}
-		.er-site-atlas-topichead a {color: var(--color-8);} /* a topic's page: light like a heading, underlined on hover */
-		.er-site-atlas-topichead a:hover {color: var(--color-8); text-decoration: underline;}
-		.er-site-atlas-topicn {margin-left: -2px; font-size: var(--er-fs-xs); font-weight: var(--er-fw-normal); color: var(--color-5); white-space: nowrap;} /* "| 2 of 10 read", right after the name */
-		.er-site-atlas-topicn:not(:empty)::before {content: "|"; margin-right: 6px; color: var(--color-3);}
-		.er-site-atlas-ixhead {margin-left: auto; font-size: var(--er-fs-xs); font-weight: var(--er-fw-normal); color: var(--color-5); white-space: nowrap;} /* "Links Here / Out", above the numbers */
-		.er-site-atlas-topictoggle {display: none;}
-		.er-site-atlas-galaxy .er-site-atlas-topic ul {list-style: none; margin: 0 !important; padding: 0 !important;} /* !important: the theme's list rule in post content (indent + gap) */
-		.er-site-atlas-galaxy .er-site-atlas-topic li {display: flex; align-items: baseline; gap: 8px; margin: 0 !important; padding: 2px 0; font-size: var(--er-fs-sm); line-height: var(--er-lh-tight);}
-		.er-site-atlas-ixn {margin-left: auto; font-size: var(--er-fs-xs); color: var(--color-5); white-space: nowrap;} /* ↙ 4 ↗ 1 */
-		.er-site-atlas-topic li.is-read > a::before {content: "✓ ";}
-		.er-site-atlas-topic li.is-picked {box-shadow: inset 2px 0 0 #e8d9a8; padding-left: 10px; margin-left: -10px !important;}
-		.er-site-atlas-topic li.is-picked > a {color: #e8d9a8;}
-		/* The panel: the picked entry, its Links Here and Links Out, Open Entry; slides in from the right (its ×
-		   slides it away, the entry stays picked). Enlarged: it starts below the enlarged view's × (top right). */
-		.er-site-atlas-panel {position: sticky; z-index: 2; top: calc(var(--site-atlas-top, 0px) + var(--site-atlas-bar, 0px)); justify-self: end; align-self: start; width: 280px; max-height: calc(100vh - var(--site-atlas-top, 0px) - var(--site-atlas-bar, 0px)); overflow-y: auto; padding: 18px; border-left: 1px solid var(--color-4); border-bottom: 1px solid var(--color-4); border-radius: 0 0 0 12px; background: var(--color-10); box-shadow: -10px 0 24px rgba(0, 0, 0, 0.35); font-size: var(--er-fs-sm); line-height: var(--er-lh-tight); transform: translateX(105%); visibility: hidden; transition: transform 0.25s ease, visibility 0s 0.25s;}
-		.er-site-atlas-panel.is-open {transform: none; visibility: visible; transition: transform 0.25s ease;}
-		@media (min-width: 600px) {.er-enlarge-layer .er-site-atlas-panel {top: var(--site-atlas-bar, 0px); max-height: calc(100vh - var(--site-atlas-bar, 0px) - 56px);}} /* phones: the sheet at the bottom, enlarged too */
-		.is-full .er-site-atlas-panel {margin-top: 56px; border-top: 1px solid var(--color-4); border-radius: 12px 0 0 12px;}
-		.er-site-atlas-main > .er-enlarge-close {z-index: 3;} /* the enlarged view's ×: top right (Eric Companion CSS), over both views */
-		.is-full .er-site-atlas-indexview {padding-top: 56px;} /* enlarged: the Index starts below that × */
-		.er-site-atlas-galaxy .er-site-atlas-panel p {margin: 0;}
-		.er-site-atlas-ptitle {padding-right: 28px; font-size: var(--er-fs-md); font-weight: var(--er-fw-bold); color: var(--color-8);}
-		.er-site-atlas-pmeta, .er-site-atlas-plabel {margin-top: 4px !important; font-size: var(--er-fs-xs); color: var(--color-5);}
-		.er-site-atlas-plabel {margin-top: 16px !important;}
-		.er-site-atlas-galaxy .er-site-atlas-panel ul {list-style: none; margin: 6px 0 0 !important; padding: 0 !important;}
-		.er-site-atlas-galaxy .er-site-atlas-panel li {margin: 0 !important; padding: 2px 0;}
-		.er-site-atlas-panel li.is-read > a::before {content: "✓ ";}
-		.er-site-atlas-galaxy .er-site-atlas-open {display: inline-block; margin-top: 18px; padding: 7px 16px; font-size: var(--er-fs-sm);} /* the site's button (wp-element-button), a bit smaller */
-		.er-site-atlas-close {position: absolute; right: 10px; top: 12px; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--color-5); font-size: 22px; line-height: 1; cursor: pointer;}
-		.er-site-atlas-close:hover {color: var(--color-8);}
-		@media (max-width: 599px) {
-			.er-site-atlas-panel {position: fixed; z-index: 100001; left: 0; right: 0; top: auto; bottom: 0; width: auto; max-height: 55vh; margin-top: 0; border-left: 0; border-bottom: 0; border-top: 1px solid var(--color-4); border-radius: 12px 12px 0 0; box-shadow: 0 -10px 24px rgba(0, 0, 0, 0.45); transform: translateY(105%); justify-self: stretch;} /* above the enlarged view's layer too; stretch: the panel's justify-self end would also shrink the fixed sheet */
-			.is-full .er-site-atlas-panel {margin-top: 0; border-radius: 12px 12px 0 0;}
-		}
-		/* Phones: the bar's types in a drawer behind one button (right under it, over the view); a topic's
-		   entries open with its + (a picked entry's topic opens by itself) */
-		.er-site-atlas-drawer {display: contents;}
-		.er-site-atlas-drawerbtn {display: none;}
-		@media (max-width: 599px) {
-			.er-site-atlas-tabbar {padding: 12px 14px; gap: 8px;}
-			.er-site-atlas-drawerbtn {display: flex; align-items: center; gap: 6px; flex: 1 1 0; min-width: max-content; white-space: nowrap;} /* never cut: when it and the switch no longer fit side by side (many entries read), the switch goes to its own line */
-			:is(.er-site-atlas-drawerbtn, .er-site-atlas-switchbtn) {padding-left: 10px; padding-right: 10px;} /* side by side down to 360px */
-			.er-site-atlas-drawerbtn svg {flex: none; margin-left: auto; transition: transform 0.2s;}
-			.is-open .er-site-atlas-drawerbtn svg {transform: rotate(180deg);}
-			.er-site-atlas-drawer {display: none; position: absolute; left: 0; right: 0; top: var(--site-atlas-drawer-top, 100%); flex-direction: column; gap: 10px; padding: 14px; background: var(--color-10); border-bottom: 1px solid var(--color-4); box-shadow: 0 10px 18px rgba(0, 0, 0, 0.35);}
-			.is-open .er-site-atlas-drawer {display: flex;}
-			.er-site-atlas-drawer .er-site-atlas-tabs {flex-direction: column; flex-wrap: nowrap;}
-			.er-site-atlas-drawer .er-site-atlas-tab {display: flex; justify-content: space-between;}
-			.er-site-atlas-indexview {padding: 12px 14px 18px;}
-			.er-site-atlas-galaxy.is-ready .er-site-atlas-topictoggle {display: block; flex: none; width: 24px; padding: 0; border: 0; background: none; color: var(--er-link); font: inherit; font-weight: var(--er-fw-bold); cursor: pointer;}
-			.er-site-atlas-topictoggle::before {content: "+";}
-			.er-site-atlas-topictoggle[aria-expanded="true"]::before {content: "\2212";}
-			.er-site-atlas-galaxy.is-ready .er-site-atlas-topic:not(.is-open) :is(ul, .er-site-atlas-ixhead) {display: none;} /* closed: its entries and their column label */
-			.er-site-atlas-galaxy .er-site-atlas-topichead {flex-wrap: wrap;} /* too narrow for one line: the label "Links Here / Out" goes below, at the right */
-			.er-site-atlas-galaxy.is-ready .er-site-atlas-topictoggle {margin-left: auto;}
-			.er-site-atlas-ixhead {order: 1; flex: 1 0 100%; text-align: right;}
-		}
-		/* Enlarge (shared look and layer: Eric Companion CSS, script: Eric Companion PHP 1f). Here: the button's
-		   place, and the block's width in the layer: --site-atlas-full-w from the script - as wide as the Galaxy fits
-		   the window's height (panel included); a Galaxy too tall for that (Posts, Interests) takes the full width
-		   and scrolls, the bar on top. */
-		.er-site-atlas-galaxyview > .er-enlarge-btn {position: absolute; z-index: 2; left: 10px; top: 10px;}
-		/* Reset (the view of a first visit; look: Eric Companion CSS B10): top right of the Galaxy, left of the open panel,
-		   enlarged beside the × */
-		.er-site-atlas-reset {position: absolute; z-index: 2; right: 10px; top: 10px; transition: right 0.25s ease;}
-		@media (min-width: 600px) {.er-site-atlas-galaxy:not(.is-full) .er-site-atlas-main:has(.er-site-atlas-panel.is-open) .er-site-atlas-reset {right: 290px;}} /* the panel: 280px */
-		.is-full .er-site-atlas-reset {top: 12px; right: 54px;} /* the × (Eric Companion CSS): 36px at 10px */
-		.er-enlarge-layer > .er-site-atlas-galaxy {width: min(100%, var(--site-atlas-full-w, 100%));}
-		.er-enlarge-layer .er-site-atlas-tabbar {top: 0;}
+		/* CONSTELLATIONS: the type buttons (the site's pills: Eric Companion CSS B2), then the cards (card-highlight) */
+		.er-site-atlas-constellations {scroll-margin-top: calc(var(--er-header-h) + 12px);} /* #pick scrolls here: below the header */
+		.er-site-atlas-types {display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: var(--er-para-gap);}
+		.er-site-atlas-types button:not([aria-selected="true"]) b {color: var(--er-purple);}
+		.er-site-atlas-cols:not([hidden]) {display: flex; align-items: flex-start; gap: var(--er-para-gap);}
+		.er-site-atlas-cols > div {flex: 1 1 0; min-width: 0;}
+		.er-site-atlas-topic {--er-list-indent: 0px; margin-bottom: var(--er-para-gap);} /* the site's list indent: none here, the marks stand under the name */
+		.er-site-atlas-topic > summary {display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 8px 12px; list-style: none; color: inherit;}
+		.er-site-atlas-topic > summary::-webkit-details-marker {display: none;}
+		.er-site-atlas-name {font-size: var(--er-fs-lg); line-height: 1.2; color: var(--color-4);}
+		body.dark-mode .er-site-atlas-name {color: var(--color-7);}
+		.er-site-atlas-name::after {content: "▾"; margin-left: 8px; font-size: var(--er-fs-body); color: var(--er-link);}
+		.er-site-atlas-topic[open] .er-site-atlas-name::after {content: "▴";}
+		.er-site-atlas-count {font-size: var(--er-fs-sm); font-weight: var(--er-fw-normal);}
+		.er-site-atlas-count b {font-size: var(--er-fs-body); color: var(--er-purple);}
+		.er-site-atlas-topic.is-done .er-site-atlas-count::after {content: " ✓";}
+		.er-site-atlas-bar {grid-column: 1 / -1; height: 7px; border-radius: 4px; background: linear-gradient(to right, var(--color-1) calc(var(--site-atlas-read) * 100%), var(--site-atlas-line) 0); transition: --site-atlas-read 0.8s ease;}
+		.er-site-atlas-topic > :is(ul, p) {margin-top: 12px;}
+		.er-site-atlas-topic > ul {list-style: none;}
+		.er-site-atlas-topic li {display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; margin: 0; padding: 4px 0 4px 22px; position: relative; text-align: left;}
+		.er-site-atlas-topic li::before {content: ""; position: absolute; left: 0; top: 11px; width: 11px; height: 11px; box-sizing: border-box; border: 1.5px solid var(--color-9); border-radius: 50%;} /* not read yet */
+		.er-site-atlas-topic li.is-read::before {content: "✓"; top: 4px; width: auto; height: auto; border: 0; font-weight: var(--er-fw-bold); color: var(--er-link);}
+		.er-site-atlas-topic li em {font-size: var(--er-fs-sm);} /* last read, next */
+		.er-site-atlas-topic li button {margin-left: auto; padding: 0; border: 0; background: none; font: inherit; font-size: var(--er-fs-sm); color: inherit; cursor: pointer;}
+		.er-site-atlas-topic li button:hover {color: var(--er-link-hover);}
+		.er-site-atlas-topic li button::after {content: " ▾";}
+		.er-site-atlas-topic li button[aria-expanded="true"]::after {content: " ▴";}
+		.er-site-atlas-linked {flex: 1 0 100%; padding: 2px 0 6px; font-size: var(--er-fs-sm);}
+		@media (max-width: 959px) {.er-site-atlas-cols:not([hidden]) {display: block;}}
+
 		.er-site-atlas-link {display: block; width: 100%; font-size: var(--er-fs-sm);}
 		.er-site-atlas-qrcode:has(svg) {margin-top: 16px; width: 220px; padding: 10px; background: #fff; border-radius: 10px;}
 		.er-site-atlas-qrcode:empty {display: none;} /* until it shows something: no space, no gap, even inside a Row */
@@ -1042,15 +857,13 @@ add_action( 'wp_head', function () {
 		.er-site-atlas-cards .er-site-atlas-stat.is-big {font-size: var(--er-fs-lg);}
 		@media (max-width: 959px) {.er-site-atlas-cards {grid-template-columns: repeat(2, 1fr);}}
 		@media (max-width: 599px) {.er-site-atlas-cards {grid-template-columns: 1fr;}}
-		@media (prefers-reduced-motion: reduce) {.er-site-atlas-discs .counter-card::before {transition: none;} .er-site-atlas-next {animation: none; transform: scale(1.6); opacity: 0.8;}}
+		@media (prefers-reduced-motion: reduce) {.er-site-atlas-discs .counter-card::before, .er-site-atlas-bar {transition: none;}}
 	</style>
 	<noscript><style id="er-site-atlas-noscript-css">
-		/* Without JavaScript: the Index of every type is the whole block (no Galaxy, no bar, no panel) */
-		.er-site-atlas-galaxy .er-site-atlas-galaxyview, .er-site-atlas-tabbar, .er-site-atlas-panel {display: none !important;}
-		.er-site-atlas-galaxy .er-site-atlas-indexview {display: block !important;}
-		.er-site-atlas-main {grid-template-columns: minmax(0, 1fr);}
-		.er-site-atlas-ixtype {display: block; margin: 0 0 10px; font-weight: var(--er-fw-bold); color: var(--color-8);}
-		.er-site-atlas-ix + .er-site-atlas-ix {margin-top: 24px;}
+		/* Without JavaScript: the constellations of every type, one type below the other; no numbers, no links lists */
+		.er-site-atlas-types, .er-site-atlas-topic li button, .er-site-atlas-count, .er-site-atlas-bar {display: none;}
+		.er-site-atlas-cols, .er-site-atlas-cols:not([hidden]) {display: block;}
+		.er-site-atlas-cols::before {content: attr(aria-label); display: block; margin-bottom: 10px; font-weight: var(--er-fw-bold);}
 	</style></noscript>
 	<?php
 } );
@@ -1059,7 +872,7 @@ add_action( 'wp_footer', function () {
 	if ( empty( $GLOBALS['er_site_atlas_journey'] ) ) {
 		return;
 	}
-	$cfg = array( 'ajax' => admin_url( 'admin-ajax.php' ), 'self' => er_site_atlas_place(), 'list' => er_site_atlas_list_name(), 'link' => er_site_atlas_link_name(), 'texts' => er_site_atlas_texts(), 'hues' => er_site_atlas_hues() ); // self: this page, if it is a place
+	$cfg = array( 'ajax' => admin_url( 'admin-ajax.php' ), 'self' => er_site_atlas_place(), 'list' => er_site_atlas_list_name(), 'link' => er_site_atlas_link_name(), 'types' => array_map( function ( $t ) { return strtolower( $t[0] ); }, er_site_atlas_types() ), 'texts' => er_site_atlas_texts() ); // self: this page, if it is a place
 	?>
 	<script id="er-site-atlas-journey-js">
 	<?php echo er_site_atlas_js_lib(); ?>
@@ -1068,27 +881,18 @@ add_action( 'wp_footer', function () {
 		var CFG = window.erSiteAtlas || {};
 		var T = CFG.texts || {};
 		var LIST = CFG.list, LINK = CFG.link; // the browser list's name, the personal link code's name
-		var TYPES = [['page', T.pages, 'pages'], ['post', T.posts, 'posts'], ['my-interests', T.interests, 'interests'], ['my-quotes', T.quotes, 'quotes'], ['my-traits', T.traits, 'traits']]; // type, name, its live value (data-site-atlas-stat)
-		var HUES = CFG.hues; // er_site_atlas_hues() in SETTINGS
-		var NS = 'http://www.w3.org/2000/svg';
-		var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-		var items = [], byId = {}, seen = {}, links = {}, here = {}, current = 'page';
+		var TYPES = CFG.types; // type => its live value (data-site-atlas-stat): page => pages, my-quotes => quotes …
+		var items = [], byId = {}, seen = {}, links = {}, here = {};
 		var explorers = 0, week = 0, countries = [];
-		var nextId = 0; // the entry on the card Read this next: it pulses in the Galaxy
+		var upNext = null; // the card Read this next: its entry (id) and constellation (type, name)
 
 		// The building blocks are optional: each part only runs where its block is on the page
-		var S = document.querySelector('.er-site-atlas-galaxy');
+		var S = document.querySelector('.er-site-atlas-constellations');
 		var Q = document.querySelector('.er-site-atlas-qrcode');
 		var C = document.querySelectorAll('.er-site-atlas-countries');
-		var first = document.querySelector('.er-site-atlas-galaxy, .er-site-atlas-countries, .er-site-atlas-qrcode, [data-site-atlas-stat]');
+		var first = document.querySelector('.er-site-atlas-constellations, .er-site-atlas-countries, .er-site-atlas-qrcode, [data-site-atlas-stat]');
 		if (!first) return;
 
-		function el(tag, attrs, parent) {
-			var e = document.createElementNS(NS, tag);
-			for (var k in attrs) e.setAttribute(k, attrs[k]);
-			if (parent) parent.appendChild(e);
-			return e;
-		}
 		// A visible note only where the visitor arrives (welcome back, loading failed)
 		function say(text) {
 			var spot = first.closest('.counter-grid, .er-site-atlas-cards, p, h1, h2, h3, h4, h5, h6') || first, note = spot.__note;
@@ -1170,21 +974,10 @@ add_action( 'wp_footer', function () {
 				.catch(function () { say(T.failed); });
 		}
 
-		// ---- Seeded randomness, so every star keeps its place on every visit ----
-		function rng(seed) {
-			var s = seed % 2147483647; if (s <= 0) s += 2147483646;
-			return function () { s = s * 16807 % 2147483647; return (s - 1) / 2147483646; };
-		}
-		function hash(text) { // a stable number from a name, as a seed for rng()
-			var h = 7;
-			for (var i = 0; i < text.length; i++) h = (h * 31 + text.charCodeAt(i)) % 2147483647;
-			return h;
-		}
-
 		// ---- Numbers ----
 		function counts() {
 			var c = {}, all = 0, done = 0;
-			TYPES.forEach(function (t) { c[t[0]] = [0, 0]; });
+			Object.keys(TYPES).forEach(function (t) { c[t] = [0, 0]; });
 			items.forEach(function (it) { c[it.y][1]++; all++; if (seen[it.i]) { c[it.y][0]++; done++; } });
 			return { per: c, all: all, done: done };
 		}
@@ -1203,12 +996,12 @@ add_action( 'wp_footer', function () {
 			items.forEach(function (it) {
 				it.g.forEach(function (g) {
 					var k = it.y + '|' + g;
-					(map[k] = map[k] || { name: g, url: links[k], quote: it.y === 'my-quotes', list: [] }).list.push(it);
+					(map[k] = map[k] || { type: it.y, name: g, url: links[k], quote: it.y === 'my-quotes', list: [] }).list.push(it);
 				});
 			});
 			return Object.keys(map).map(function (k) {
 				var t = map[k];
-				if (t.list[0].y === 'page') t.list.sort(function (a, b) { return a.u < b.u ? -1 : 1; });
+				if (t.type === 'page') t.list.sort(function (a, b) { return a.u < b.u ? -1 : 1; });
 				t.read = t.list.filter(function (it) { return seen[it.i]; }).length;
 				t.left = t.list.length - t.read;
 				return t;
@@ -1225,7 +1018,7 @@ add_action( 'wp_footer', function () {
 			});
 			// The next unread entry (erSiteAtlasLib.next)
 			var next = near ? byId[erSiteAtlasLib.next(near.list.map(function (it) { return it.i; }), CFG.self, function (id) { return seen[id]; })] : null;
-			nextId = next ? next.i : 0;
+			upNext = next && { id: next.i, type: near.type, name: near.name };
 			return {
 				level: lv[0], 'level-note': lv[1],
 				completed: T.doneOf.replace('%1$d', done).replace('%2$d', all.length), 'completed-note': done ? (done === 1 ? T.done1 : T.doneN) : T.done0,
@@ -1260,7 +1053,7 @@ add_action( 'wp_footer', function () {
 			var s = achievements(c);
 			s.explored = String(c.done);
 			s.total = String(c.all);
-			TYPES.forEach(function (t) { s[t[2]] = String(c.per[t[0]][0]); });
+			Object.keys(TYPES).forEach(function (t) { s[TYPES[t]] = String(c.per[t][0]); });
 			crowd(s);
 			return s;
 		}
@@ -1295,8 +1088,8 @@ add_action( 'wp_footer', function () {
 			});
 			// The reading discs: each rim fills by the share read of its type (All Entries: of all)
 			document.querySelectorAll('.er-site-atlas-discs .counter-value').forEach(function (e) {
-				var show = e.getAttribute('data-site-atlas-stat'), t = TYPES.filter(function (t) { return t[2] === show; })[0];
-				var v = t ? c.per[t[0]] : [c.done, c.all];
+				var show = e.getAttribute('data-site-atlas-stat'), t = Object.keys(TYPES).filter(function (t) { return TYPES[t] === show; })[0];
+				var v = t ? c.per[t] : [c.done, c.all];
 				e.closest('.counter-card').style.setProperty('--site-atlas-read', v[1] ? v[0] / v[1] : 0);
 			});
 		}
@@ -1324,449 +1117,76 @@ add_action( 'wp_footer', function () {
 			});
 		}
 
-		// ---- [er_site_atlas_galaxy]: Galaxy | Index ----
-		var view = 'galaxy', picked = 0, pos = {}; // the view shown, the picked entry, where each entry's stars are in the Galaxy drawn
-		var linkLayer = null, pickLayer = null;     // the Galaxy's layers for the picked entry's link lines and ring
-		function inType(it, type) { return it.r || it.y === type || it.h === type; } // drawn in the Galaxy of that type (the front page: in every one)
-		function clusters(type) {
-			var map = {}, order = [], hub = [];
-			items.forEach(function (it) {
-				if (it.r) return;                                                            // the front page: above every galaxy
-				if (it.h === type || (it.y === type && !it.g.length && !it.h)) hub.push(it); // the middle
-				if (it.y !== type) return;
-				it.g.forEach(function (g) {                                                  // a star in each of its constellations
-					if (!map[g]) { map[g] = []; order.push(g); }
-					map[g].push(it);
-				});
-			});
-			order.sort(function (a, b) { return a.localeCompare(b); });
-			hub.sort(function (a, b) { return (b.h === type) - (a.h === type); });
-			return { list: order.map(function (g) { return [g, map[g]]; }), hub: hub };
-		}
-
-		function tabs() {
-			var box = S.querySelector('.er-site-atlas-tabs'), c = counts();
-			box.textContent = '';
-			TYPES.forEach(function (t) {
-				var b = document.createElement('button');
-				b.type = 'button';
-				b.className = 'er-site-atlas-tab';
-				b.setAttribute('role', 'tab');
-				b.setAttribute('aria-selected', t[0] === current ? 'true' : 'false');
-				b.setAttribute('aria-controls', 'er-site-atlas-view');
-				var n = document.createElement('span');
-				n.className = 'er-site-atlas-tabnum';
-				n.textContent = c.per[t[0]][0] + '/' + c.per[t[0]][1];
-				b.append(t[1] + ' ', n);
-				b.addEventListener('click', function () { setType(t[0]); });
-				box.appendChild(b);
-				if (t[0] === current) drawerLabel(t[1], n.textContent);
-			});
-		}
-
-		// Phones: the button that opens the type list shows the current type and its numbers
-		function drawerLabel(name, num) {
-			var p = S.querySelector('.er-site-atlas-drawerbtn');
-			if (!p) return;
-			var n = document.createElement('span');
-			n.className = 'er-site-atlas-tabnum';
-			n.textContent = num;
-			p.replaceChildren(name + ' ', n);
-			p.insertAdjacentHTML('beforeend', '<svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true" focusable="false"><path d="M2 4l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>');
-		}
-		function drawer(on) {
-			var bar = S.querySelector('.er-site-atlas-tabbar'), p = S.querySelector('.er-site-atlas-drawerbtn');
-			if (!p || on === bar.classList.contains('is-open')) return;
-			if (on) bar.style.setProperty('--site-atlas-drawer-top', (p.offsetTop + p.offsetHeight + 8) + 'px'); // right under the button
-			bar.classList.toggle('is-open', on);
-			p.setAttribute('aria-expanded', String(on));
-		}
-
-		// Reset: the view of a first visit (Pages, Galaxy, nothing picked, panel closed); the reading progress stays
-		function reset() {
-			drawer(false);
-			keepBar(function () { current = TYPES[0][0]; view = 'galaxy'; picked = 0; tabs(); show(); });
-			remember();
-		}
-
-		function setType(type) {
-			drawer(false);
-			keepBar(function () { current = type; tabs(); show(); });
-			remember();
-		}
-
-		// How the block opens (arrive()), the first that applies:
-		// 1. #pick (selected entry): from any link to Site Journey on an entry (This Entry card, footer, menu, the text;
-		//    RECORDING AND LINKS TO SITE JOURNEY): its galaxy, the entry picked, the panel open, the page at the block.
-		//    The address loses the #pick again, so Back later finds the remembered view.
-		// 2. Remembered view: where the visitor was in the block (type, view, picked entry, panel open, scroll position),
-		//    kept for this browser tab only (sessionStorage: gone with the tab, never sent anywhere). Used without
-		//    #pick: the browser's Back (at the same spot too), a reload, or coming from a page that is not a place.
-		// 3. Neither: the first visit's view.
-		var MEMORY = LIST + '_view';
-		function remember() {
-			try { sessionStorage.setItem(MEMORY, JSON.stringify({ type: current, view: view, picked: picked, open: P2.classList.contains('is-open'), y: Math.round(scrollY) })); } catch (e) {}
-		}
-		function arrive() {
-			// 1. #pick
-			var hp = /^#pick=(\d+)$/.exec(location.hash);
-			if (hp && byId[+hp[1]]) {
-				history.replaceState(null, '', location.pathname + location.search);
-				current = byId[+hp[1]].y; view = 'galaxy'; picked = +hp[1];
-				return { open: true, pick: true };
-			}
-			// 2. Remembered view
-			var m = null;
-			try { m = JSON.parse(sessionStorage.getItem(MEMORY)); } catch (e) {}
-			if (!m || !TYPES.some(function (t) { return t[0] === m.type; })) return null;
-			current = m.type;
-			view = m.view === 'index' ? 'index' : 'galaxy';
-			picked = byId[m.picked] ? m.picked : 0;
-			return m;
-		}
-		// The view of the current type: Galaxy or Index, the switch and the panel
-		function show() {
-			S.classList.toggle('is-index', view === 'index');
-			S.querySelectorAll('.er-site-atlas-switchbtn').forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-view') === view)); });
-			if (view === 'galaxy') galaxy(); else index();
-			panel();
-		}
-
-		function galaxy() {
-			var svg = S.querySelector('.er-site-atlas-svg'), wide = S.querySelector('.er-site-atlas-galaxyview').clientWidth >= 600;
-			tip.hidden = true; // its star is about to be redrawn
-			pos = {};
-			var cl = clusters(current), n = cl.list.length, hub = cl.hub.length > 0;
-			var vw = wide ? 1000 : 420;
-			// The front page sits above everything, in every galaxy, in a band of its own at the top.
-			// Its line runs straight down to the middle, so no constellation may sit in the centre
-			// column above it: an even number of columns, and on phones a lone constellation goes below (too
-			// narrow to sit beside that line; wide, it sits beside it like the others and the galaxy stays as low).
-			var root = items.filter(function (it) { return it.r; })[0], top = root ? (wide ? 70 : 84) : 0;
-			// Up to 4 constellations around a hub: one row (4 columns keep a cell wider than tall, so nothing
-			// gets smaller and the galaxy stays low); more than 4: two rows or more, as before.
-			var cols = wide ? (n > 8 ? (hub ? 4 : 5) : (n > 4 ? (hub && !root ? 3 : 4) : (hub ? (n === 1 ? 1 : n + n % 2) : n))) : Math.min(n, 2);
-			cols = Math.max(1, cols);
-			var rows = Math.max(1, Math.ceil(n / cols));
-			// With a hub the clusters sit above and below a free band in the middle
-			var topRows = hub ? (root && n === 1 && !wide ? 0 : Math.ceil(rows / 2)) : rows, band = hub ? 90 : 0;
-			var ch = wide ? 210 : 190, cw = vw / cols, vh = top + rows * ch + band + 26; // 26: room for the key
-			svg.textContent = '';
-			svg.setAttribute('viewBox', '0 0 ' + vw + ' ' + vh);
-			var r = rng(4242), nameBottom = 0;
-			// A constellation's size follows its number of entries (the largest fills its cell), and
-			// each constellation gets its own tilt and elongation from its name: no two look alike
-			var most = Math.max.apply(null, cl.list.map(function (c) { return c[1].length; }).concat(1));
-			// Nebulae first, then the far stars, then the constellations on top
-			var centers = cl.list.map(function (c, i) {
-				var col = i % cols, row = Math.floor(i / cols), inLast = n - (rows - 1) * cols;
-				var off = (row === rows - 1) ? (cols - inLast) * cw / 2 : 0;
-				var y = top + ch * row + ch / 2 - 8 + (row >= topRows ? band : 0);
-				var size = Math.max(0.45, c[1].length / most), shape = rng(hash(c[0]));
-				return [off + cw * col + cw / 2 + (r() - 0.5) * cw * 0.7, y + (r() - 0.5) * ch * 0.55, Math.min(cw, ch) * 0.38 * size, shape() * Math.PI, 0.45 + shape() * 0.5];
-			});
-			// Scattered like a real sky, not in rank and file: the cells above are only a starting point,
-			// each moved well off its cell. Then each constellation counts as a box (nebula plus its name
-			// below) and boxes push apart until none overlap. All stay inside the map's width, off the hub
-			// stars and off the middle line; if they need more room, the galaxy grows taller.
-			var hubAt = top + topRows * ch + band / 2 - 6, gap = 12;
-			function area(c, i) { // [left, top, right, bottom] of a nebula with its name
-				var m = c[2] * 1.45, half = Math.max(m, (cl.list[i][0].length + 6) * (wide ? 4.2 : 4.8));
-				return [c[0] - half, c[1] - m, c[0] + half, c[1] + m + 34];
-			}
-			for (var pass = 0; pass < 120; pass++) {
-				centers.forEach(function (a, i) {
-					centers.forEach(function (b, j) {
-						if (j <= i) return;
-						var A = area(a, i), B = area(b, j);
-						var ox = Math.min(A[2], B[2]) - Math.max(A[0], B[0]) + gap, oy = Math.min(A[3], B[3]) - Math.max(A[1], B[1]) + gap;
-						if (ox <= 0 || oy <= 0) return;
-						if (ox < oy) { var sx = a[0] < b[0] ? -1 : 1; a[0] += sx * ox / 2; b[0] -= sx * ox / 2; }
-						else { var sy = a[1] < b[1] ? -1 : 1; a[1] += sy * oy / 2; b[1] -= sy * oy / 2; }
-					});
-				});
-				centers.forEach(function (c, i) {
-					var A = area(c, i), half = (A[2] - A[0]) / 2, m = c[1] - A[1];
-					if (hub) { // the hub stars with their names: a box nobody may enter
-						var hw = (cl.hub.length - 1) * (wide ? 75 : 55) + (wide ? 75 : 60), H = [vw / 2 - hw, hubAt - 24, vw / 2 + hw, hubAt + 34];
-						var hx = Math.min(A[2], H[2]) - Math.max(A[0], H[0]) + gap, hy = Math.min(A[3], H[3]) - Math.max(A[1], H[1]) + gap;
-						if (hx > 0 && hy > 0) { if (hx < hy) c[0] += c[0] < vw / 2 ? -hx : hx; else c[1] += c[1] < hubAt ? -hy : hy; }
-					}
-					if (root && hub && c[1] < hubAt && Math.abs(c[0] - vw / 2) < m + 12) c[0] += c[0] < vw / 2 ? -4 : 4;
-					c[0] = Math.min(vw - half, Math.max(half, c[0]));
-					c[1] = Math.max(top + m, c[1]);
-				});
-			}
-			// Taller if the constellations needed the room (the far stars below fill the new height too)
-			vh = Math.max(vh, Math.max.apply(null, centers.map(function (c, i) { return area(c, i)[3]; })) + 26);
-			svg.setAttribute('viewBox', '0 0 ' + vw + ' ' + vh);
-			centers.forEach(function (c, i) {
-				var h = HUES[i % HUES.length], t = c[3], tilt = 'rotate(' + (t * 180 / Math.PI) + ' ' + c[0] + ' ' + c[1] + ')', ry = Math.max(c[4], 0.6);
-				c[5] = c[1]; // the nebula's lowest point: the constellation's name goes below it
-				[[0, 0, 1.2, 0.95, 0.07], [0.25, -0.1, 1, 0.7, 0.07], [-0.2, 0.12, 0.5, 0.4, 0.09]].forEach(function (e) {
-					var dx = c[2] * e[0], dy = c[2] * e[1], ex = c[2] * e[2], ey = c[2] * e[3] * ry;
-					el('ellipse', { cx: c[0] + dx, cy: c[1] + dy, rx: ex, ry: ey, fill: h, opacity: e[4], transform: tilt }, svg);
-					c[5] = Math.max(c[5], c[1] + dx * Math.sin(t) + dy * Math.cos(t) + Math.sqrt(Math.pow(ex * Math.sin(t), 2) + Math.pow(ey * Math.cos(t), 2)));
-				});
-			});
-			for (var s = 0; s < (wide ? 260 : 130); s++) {
-				var big = r() > 0.9;
-				el('circle', { cx: r() * vw, cy: r() * vh, r: big ? 1.1 : 0.6, fill: big ? '#8da6b9' : '#3a4f66', opacity: 0.4 + r() * 0.6 }, svg);
-			}
-			// Hub stars in the middle: side by side if there is more than one
-			var hubY = top + topRows * ch + band / 2 - 6, step = wide ? 150 : 110;
-			var hubs = cl.hub.map(function (it, k) { return [vw / 2 + (k - (cl.hub.length - 1) / 2) * step, hubY, it]; });
-			var rx = vw / 2, ry = top - (wide ? 24 : 28); // the front page's spot (drawn last)
-			hubs.forEach(function (hb) {
-				centers.forEach(function (c) {
-					el('line', { x1: hb[0], y1: hb[1], x2: c[0], y2: c[1], stroke: '#8da6b9', 'stroke-opacity': 0.25, 'stroke-dasharray': '2 5', 'stroke-width': 1 }, svg);
-				});
-				if (root) el('line', { x1: rx, y1: ry, x2: hb[0], y2: hb[1], stroke: '#e7f0f8', 'stroke-opacity': 0.35, 'stroke-dasharray': '2 5', 'stroke-width': 1 }, svg);
-			});
-			linkLayer = el('g', { 'class': 'er-site-atlas-links' }, svg); // the picked entry's links: under the stars
-			cl.list.forEach(function (c, i) {
-				var cx = centers[i][0], cy = centers[i][1], rad = centers[i][2], tilt = centers[i][3], flat = centers[i][4], h = HUES[i % HUES.length];
-				// Stars scattered like a real constellation: each takes, of 12 random spots in the
-				// constellation's tilted, elongated area, the one farthest from the stars already
-				// placed. Seeded by entry and constellation: every star keeps its place on every visit,
-				// and a new entry adds a star without moving the others.
-				var placed = [];
-				var pts = c[1].map(function (it) {
-					var rr = rng(it.i + hash(c[0]) % 100000), best = null;
-					for (var k = 0; k < 12; k++) {
-						var a = rr() * 6.283, d = Math.sqrt(rr()), px = Math.cos(a) * d, py = Math.sin(a) * d * flat, gap = 9;
-						placed.forEach(function (q) { gap = Math.min(gap, Math.pow(q[0] - px, 2) + Math.pow(q[1] - py, 2)); });
-						if (!best || gap > best[2]) best = [px, py, gap];
-					}
-					placed.push(best);
-					var x = best[0] * Math.cos(tilt) - best[1] * Math.sin(tilt), y = best[0] * Math.sin(tilt) + best[1] * Math.cos(tilt);
-					return [cx + x * rad, cy + y * rad * 0.85, it];
-				});
-				var lowest = Math.max(centers[i][5], Math.max.apply(null, pts.map(function (p) { return p[1]; })) + 8); // below nebula and stars
-				// Constellation lines: each star joins its nearest star already in the figure
-				var inFig = [0];
-				while (inFig.length < pts.length) {
-					var best = null;
-					for (var a = 0; a < inFig.length; a++) {
-						for (var b = 0; b < pts.length; b++) {
-							if (inFig.indexOf(b) >= 0) continue;
-							var dd = Math.pow(pts[inFig[a]][0] - pts[b][0], 2) + Math.pow(pts[inFig[a]][1] - pts[b][1], 2);
-							if (!best || dd < best[2]) best = [inFig[a], b, dd];
-						}
-					}
-					inFig.push(best[1]);
-					// A line between two read stars lights up, so reading draws the figure
-					var lit = seen[pts[best[0]][2].i] && seen[pts[best[1]][2].i];
-					el('line', { x1: pts[best[0]][0], y1: pts[best[0]][1], x2: pts[best[1]][0], y2: pts[best[1]][1], stroke: h, 'stroke-opacity': lit ? 0.95 : 0.35, 'stroke-width': lit ? 1.6 : 1 }, svg);
-				}
-				var done = 0;
-				pts.forEach(function (p) { star(svg, p[0], p[1], p[2], h, false); if (seen[p[2].i]) done++; });
-				var full = done === c[1].length; // a completed constellation
-				// The name opens the constellation's own page (where there is one)
-				var url = links[current + '|' + c[0]], holder = url ? el('a', { href: url, tabindex: '-1', 'class': 'er-site-atlas-labellink' }, svg) : svg;
-				var ty = lowest + (wide ? 24 : 30); // a clear gap below the nebula (more on narrow screens: larger text)
-				nameBottom = Math.max(nameBottom, ty);
-				var t = el('text', { x: cx, y: ty, 'text-anchor': 'middle', 'class': 'er-site-atlas-label' + (full ? ' is-done' : ''), 'font-size': wide ? 13 : 16 }, holder);
-				t.textContent = c[0] + '  ' + done + '/' + c[1].length + (full ? ' ✓' : '');
-			});
-			hubs.forEach(function (hb) {
-				star(svg, hb[0], hb[1], hb[2], '#e7f0f8', true);
-				// Its name links like a constellation's: to its type's list, as the star does
-				var hl = el('a', { href: hb[2].a || hb[2].u, tabindex: '-1', 'class': 'er-site-atlas-labellink' }, svg);
-				var t = el('text', { x: hb[0], y: hb[1] + 26, 'text-anchor': 'middle', 'class': 'er-site-atlas-label', 'font-size': wide ? 13 : 16 }, hl);
-				t.textContent = hb[2].t;
-			});
-			// The front page on top, in gold (its line down to the overview is drawn with the others)
-			if (root) {
-				star(svg, rx, ry, root, '#ffd700', true);
-				var rl = el('a', { href: root.u, tabindex: '-1', 'class': 'er-site-atlas-labellink' }, svg); // its name links too
-				var rt = el('text', { x: rx, y: ry - 16, 'text-anchor': 'middle', 'class': 'er-site-atlas-label', 'font-size': wide ? 13 : 16 }, rl);
-				rt.textContent = root.t;
-			}
-			pickLayer = el('g', {}, svg); // the picked entry's ring: over everything
-			// A name low in the bottom row makes the galaxy a bit taller rather than being cut off or covered
-			// by the key: room for the key's real height + its bottom offset (10px) + a 12px gap, in galaxy units
-			// (the galaxy scales with its width, the key does not)
-			var room = Math.max(34, Math.ceil((S.querySelector('.er-site-atlas-key').offsetHeight + 22) * vw / (svg.clientWidth || vw)));
-			if (nameBottom + room > vh) svg.setAttribute('viewBox', '0 0 ' + vw + ' ' + (nameBottom + room));
-			fitVars();
-			drawPicked();
-			// The key names "next" only while its star is in this galaxy
-			var keyNext = S.querySelector('.er-site-atlas-keynext');
-			if (keyNext) keyNext.hidden = !svg.querySelector('.er-site-atlas-next');
-		}
-
-		// Switching type or view while the block is scrolled under the bar: a shorter view would leave the
-		// visitor below it. The page (or the enlarged view) moves so the bar stays where it was and the
-		// new view starts right under it.
-		function keepBar(change) {
-			var bar = S.querySelector('.er-site-atlas-tabbar'), at = bar.getBoundingClientRect().top;
-			var inside = S.getBoundingClientRect().top < at - 1; // the block's top has scrolled above the bar
-			change();
-			if (!inside) return;
-			var by = S.getBoundingClientRect().top - at, lay = S.closest('.er-enlarge-layer');
-			if (lay) lay.scrollTop += by; else window.scrollBy(0, by);
-		}
-
-		// Width of the enlarged block (CSS: .er-enlarge-layer): as wide as the whole Galaxy fits the window's height,
-		// plus the panel beside it. If that is narrower than on the page (Posts, Interests: too tall for any window),
-		// the full width.
-		function fitVars() {
-			if (!S.classList.contains('is-full')) return;
-			var vb = S.querySelector('.er-site-atlas-svg').viewBox.baseVal, side = getComputedStyle(P2).position === 'fixed' ? 0 : P2.offsetWidth;
-			var pad = Math.min(40, Math.max(10, 0.03 * Math.min(innerWidth, innerHeight))); // the layer's padding (Eric Companion CSS)
-			var fit = (innerHeight - 2 * pad - S.querySelector('.er-site-atlas-tabbar').offsetHeight) * vb.width / vb.height + side;
-			S.style.setProperty('--site-atlas-full-w', fit >= parseFloat(S.dataset.pageW) ? fit + 'px' : '100%');
-		}
-
-		function star(svg, x, y, it, hue, big) {
-			var a = el('a', { href: (big && it.a) || it.u, tabindex: '-1', 'class': 'er-site-atlas-star' }, svg); // hub star: its type's list
-			a.__it = it;
-			(pos[it.i] = pos[it.i] || []).push([x, y, big]);
-			el('circle', { cx: x, cy: y, r: S.querySelector('.er-site-atlas-galaxyview').clientWidth < 600 ? 12 : 9, fill: 'transparent' }, a); // easier to hit (more on narrow screens)
-			// Read stars shine white
-			if (seen[it.i]) {
-				el('circle', { cx: x, cy: y, r: big ? 11 : 7.5, fill: '#e7f0f8', opacity: 0.13 }, a);
-				var c = el('circle', { cx: x, cy: y, r: big ? 5.5 : 3.6, fill: '#ffffff', 'class': reduce ? '' : 'er-site-atlas-tw' }, a);
-				if (!reduce) c.style.animationDelay = (it.i % 37) / 10 + 's';
-			} else {
-				el('circle', { cx: x, cy: y, r: big ? 4.6 : 2.9, fill: '#070c12', stroke: hue, 'stroke-width': big ? 1.6 : 1.2 }, a);
-			}
-			// The next entry (on the card Read this next) pulses
-			if (it.i === nextId) el('circle', { cx: x, cy: y, r: big ? 6 : 4.5, 'class': 'er-site-atlas-next' }, a);
-		}
-
-		// The picked entry in the Galaxy: a ring round each of its stars, a pale line to each star it links with
-		function drawPicked() {
-			if (!linkLayer) return;
-			linkLayer.textContent = ''; pickLayer.textContent = '';
-			if (!picked || !pos[picked]) return;
-			linked(picked).forEach(function (id) {
-				(pos[id] || []).forEach(function (q) {
-					pos[picked].forEach(function (p) { el('line', { x1: p[0], y1: p[1], x2: q[0], y2: q[1] }, linkLayer); });
-				});
-			});
-			pos[picked].forEach(function (p) { el('circle', { cx: p[0], cy: p[1], r: p[2] ? 10 : 7.5, 'class': 'er-site-atlas-picked' }, pickLayer); });
-		}
-		function linked(id) { // Links Here and Links Out together, once each
-			var all = (here[id] || []).concat(byId[id].o || []);
-			return all.filter(function (x, k) { return byId[x] && all.indexOf(x) === k; });
-		}
-
-		// ---- The Index: the current type's part, read marks and counts (as the visitor's list stands) ----
-		function index() {
-			S.querySelectorAll('.er-site-atlas-ix').forEach(function (sec) { sec.hidden = sec.getAttribute('data-type') !== current; });
-			markIndex();
-		}
-		function markIndex() {
-			S.querySelectorAll('.er-site-atlas-topic').forEach(function (t) {
-				var rows = t.querySelectorAll('li[data-id]'), read = 0;
+		// ---- [er_site_atlas_constellations] ----
+		// The read marks, each card's count and bar, then the two cards that open: where the visitor comes from and Read this next
+		function cards() {
+			S.querySelectorAll('.er-site-atlas-topic').forEach(function (card) {
+				var rows = card.querySelectorAll('li'), read = 0;
 				rows.forEach(function (li) {
-					var id = +li.getAttribute('data-id'), on = !!seen[id], a = li.firstElementChild;
-					if (on) read++;
-					if (on !== li.classList.contains('is-read')) { // read: ✓ (styles) and, inside the link, the word for screen readers
-						li.classList.toggle('is-read', on);
-						var w = a.querySelector('.screen-reader-text');
-						if (on && !w) { w = document.createElement('span'); w.className = 'screen-reader-text'; w.textContent = ' (' + T.read + ')'; a.append(w); }
-						if (!on && w) w.remove();
-					}
-					li.classList.toggle('is-picked', id === picked);
-					if (id === picked) openTopic(t, true);
+					if (!seen[li.dataset.id]) return;
+					read++;
+					li.classList.add('is-read');
+					var word = document.createElement('span');
+					word.className = 'screen-reader-text';
+					word.textContent = ' (' + T.read + ')';
+					li.firstElementChild.after(word);
 				});
-				t.querySelector('.er-site-atlas-topicn').textContent = T.topicRead.replace('%1$d', read).replace('%2$d', rows.length);
+				card.querySelector('.er-site-atlas-count b').textContent = read;
+				card.style.setProperty('--site-atlas-read', read / rows.length);
+				card.classList.toggle('is-done', read === rows.length);
 			});
+			// Where from: the entry whose link was clicked (#pick, see RECORDING), else the last one read; Site Journey itself
+			// only if nothing else is read. An entry in several constellations opens the one most read.
+			var pick = /^#pick=(\d+)$/.exec(location.hash);
+			var from = load().filter(function (id) { return id !== CFG.self; }).reverse().concat(CFG.self);
+			if (pick) {
+				history.replaceState(null, '', location.pathname + location.search);
+				from.unshift(+pick[1]);
+			}
+			var last = from.map(function (id) { return S.querySelectorAll('li[data-id="' + id + '"]'); }).filter(function (found) { return found.length; })[0];
+			if (last) {
+				last = Array.from(last).sort(function (a, b) { return share(b) - share(a); })[0];
+				unfold(last, T.lastRead);
+				show(last.closest('.er-site-atlas-cols').id);
+			}
+			if (upNext) unfold(S.querySelector('#er-site-atlas-' + upNext.type + ' [data-topic="' + CSS.escape(upNext.name) + '"] li[data-id="' + upNext.id + '"]'), T.nextRead);
+			if (pick) S.scrollIntoView();
 		}
-		function openTopic(topic, on) { // phones: a topic's entries shown or not
-			topic.classList.toggle('is-open', on);
-			topic.querySelector('.er-site-atlas-topictoggle').setAttribute('aria-expanded', String(on));
+		function share(li) { return +li.closest('.er-site-atlas-topic').querySelector('.er-site-atlas-count b').textContent; }
+		function unfold(li, word) {
+			if (!li) return;
+			var mark = document.createElement('em');
+			mark.textContent = word;
+			li.firstElementChild.after(mark);
+			li.closest('.er-site-atlas-topic').open = true;
 		}
-
-		// ---- The panel: the picked entry, Links Here, Links Out, Open Entry (slides in; phones: a sheet at the bottom) ----
-		var P2 = S ? S.querySelector('.er-site-atlas-panel') : null, said = 0;
-		function panel() {
-			P2.textContent = '';
-			if (!picked) { P2.classList.remove('is-open'); return; }
-			var it = byId[picked], close = document.createElement('button');
-			close.type = 'button'; close.className = 'er-site-atlas-close'; close.textContent = '\u00d7'; close.setAttribute('aria-label', T.closePanel);
-			var title = document.createElement('p'); title.className = 'er-site-atlas-ptitle'; title.textContent = it.t;
-			var meta = document.createElement('p'); meta.className = 'er-site-atlas-pmeta';
-			meta.textContent = (it.g.length ? it.g.join(', ') + ' \u00b7 ' : '') + (seen[it.i] ? T.read : T.unread);
-			P2.append(close, title, meta);
-			[[T.arrowHere + ' ' + T.linksHere, here[picked] || []], [T.arrowOut + ' ' + T.linksOut, it.o || []]].forEach(function (part) {
-				var ids = part[1].filter(function (id) { return byId[id]; }).sort(function (a, b) { return byId[a].t.localeCompare(byId[b].t); });
-				var l = document.createElement('p'); l.className = 'er-site-atlas-plabel'; l.textContent = part[0] + ' (' + ids.length + ')';
-				P2.append(l);
-				if (!ids.length) return;
-				var ul = document.createElement('ul');
-				ids.forEach(function (id) {
-					var li = document.createElement('li'), a = document.createElement('a');
-					if (seen[id]) li.className = 'is-read';
-					a.href = byId[id].u; a.textContent = byId[id].t; a.setAttribute('data-pick', id);
-					li.append(a); ul.append(li);
+		function show(id) { // one type's cards
+			S.querySelectorAll('[role="tab"]').forEach(function (b) { b.setAttribute('aria-selected', String(b.getAttribute('aria-controls') === id)); });
+			S.querySelectorAll('.er-site-atlas-cols').forEach(function (p) { p.hidden = p.id !== id; });
+		}
+		// "6 links": the entries it links with, below it (written on the first click)
+		function linked(btn) {
+			var li = btn.parentElement, box = li.querySelector('.er-site-atlas-linked'), on = btn.getAttribute('aria-expanded') !== 'true';
+			if (!box) {
+				box = document.createElement('div');
+				box.className = 'er-site-atlas-linked';
+				[[T.linksHere, here[li.dataset.id]], [T.linksOut, byId[li.dataset.id].o]].forEach(function (part) {
+					if (!part[1]) return;
+					var line = document.createElement('div'), name = document.createElement('b');
+					name.textContent = part[0];
+					line.append(name);
+					part[1].map(function (id) { return byId[id]; }).sort(function (a, b) { return a.t.localeCompare(b.t); }).forEach(function (it, i) {
+						var a = document.createElement('a');
+						a.href = it.u; a.textContent = it.t;
+						line.append(i ? ', ' : ' ', a);
+					});
+					box.append(line);
 				});
-				P2.append(ul);
-			});
-			var go = document.createElement('a');
-			go.className = 'er-site-atlas-open wp-element-button'; go.href = it.u; go.textContent = T.openEntry;
-			P2.append(go);
-			P2.scrollTop = 0;
-			if (said !== picked) { said = picked; live.textContent = it.t; } // screen readers: what was picked
+				li.append(box);
+			}
+			box.hidden = !on;
+			btn.setAttribute('aria-expanded', String(on));
 		}
-
-		// Picks an entry: the panel shows it, the Galaxy rings it and draws its links, the Index marks it.
-		// An entry of another type switches the type first (the view stays).
-		function choose(id) {
-			if (!byId[id]) return;
-			picked = id;
-			if (!inType(byId[id], current)) { setType(byId[id].y); P2.classList.add('is-open'); return; }
-			if (view === 'galaxy') drawPicked(); else markIndex();
-			panel();
-			P2.classList.add('is-open'); // it slides in on a pick only, not when the view or type changes
-			remember();
-		}
-
-		// A plain click on a star, an Index entry or an entry in the panel picks it; Ctrl / Shift / middle click
-		// opens it as usual. The mouse shows a star's title beside it.
-		var tip = S ? S.querySelector('.er-site-atlas-tip') : null;
-		function events() {
-			var box = S.querySelector('.er-site-atlas-galaxybox');
-			var visited = S.getAttribute('data-visited'), notyet = S.getAttribute('data-notyet'), nextWord = S.getAttribute('data-next');
-			box.addEventListener('pointerover', function (e) {
-				if (e.pointerType !== 'mouse') return;
-				var a = e.target.closest && e.target.closest('.er-site-atlas-star');
-				if (!a || !a.__it) return;
-				var it = a.__it, r = a.getBoundingClientRect(), b = box.getBoundingClientRect();
-				tip.textContent = '';
-				var t = document.createElement('b'); t.textContent = it.t;
-				var s = document.createElement('span');
-				s.textContent = (it.g.length ? it.g.join(', ') + ' \u00b7 ' : '') + (seen[it.i] ? visited : notyet) + (it.i === nextId ? ' \u00b7 ' + nextWord : '');
-				tip.append(t, s);
-				tip.hidden = false;
-				var left = Math.min(Math.max(4, r.left - b.left + r.width / 2 - tip.offsetWidth / 2), b.width - tip.offsetWidth - 4);
-				var top = r.top - b.top - tip.offsetHeight - 6;
-				tip.style.left = left + 'px';
-				tip.style.top = (top < 4 ? r.bottom - b.top + 6 : top) + 'px';
-			});
-			box.addEventListener('pointerout', function (e) {
-				var a = e.target.closest && e.target.closest('.er-site-atlas-star');
-				if (a && !a.contains(e.relatedTarget)) tip.hidden = true;
-			});
-			box.addEventListener('click', function (e) {
-				var star = e.target.closest('.er-site-atlas-star'), entry = e.target.closest('.er-site-atlas-ix li[data-id] > a, [data-pick]');
-				if ((star || entry) && !(e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || e.button)) {
-					e.preventDefault();
-					choose(star ? star.__it.i : +(entry.getAttribute('data-pick') || entry.parentElement.getAttribute('data-id')));
-					return;
-				}
-				var sw = e.target.closest('.er-site-atlas-switchbtn');
-				if (sw && sw.getAttribute('data-view') !== view) { view = sw.getAttribute('data-view'); keepBar(show); remember(); return; }
-				var tg = e.target.closest('.er-site-atlas-topictoggle');
-				if (tg) { var t = tg.closest('.er-site-atlas-topic'); openTopic(t, !t.classList.contains('is-open')); return; }
-				if (e.target.closest('.er-site-atlas-reset')) { reset(); return; }
-				if (e.target.closest('.er-site-atlas-close')) { P2.classList.remove('is-open'); remember(); } // slides away, the entry stays picked
-			});
-		}
-
 
 		// ---- Buttons: any link or button block pointing to #site-atlas-new, #site-atlas-link or #site-atlas-qr ----
 		function somewhereNew(btn) {
@@ -1869,46 +1289,12 @@ add_action( 'wp_footer', function () {
 			numbers();
 			countryList();
 			document.addEventListener('er:visitor', numbers); // the own country arrives after the beacon
-			if (S) {
-				S.classList.add('is-ready'); // phones: the Index's topics open with their +
-				var was = arrive();
-				tabs(); show(); events();
-				if (was && picked && was.open) P2.classList.add('is-open');
-				// Scroll: with #pick to the block (that view is remembered at once); with the browser's Back to the
-				// remembered spot (the block is built after the page, so the browser's own scroll restore can land
-				// elsewhere). The spot is noted as the page is left
-				var nav = performance.getEntriesByType && performance.getEntriesByType('navigation')[0];
-				if (was && was.pick) { var hd = document.querySelector('.er-header'); scrollTo(0, S.getBoundingClientRect().top + scrollY - (hd ? hd.offsetHeight : 0) - 12); remember(); }
-				else if (was && nav && nav.type === 'back_forward') scrollTo(0, was.y);
-				addEventListener('pagehide', remember);
-				var w = S.querySelector('.er-site-atlas-galaxyview').clientWidth || S.clientWidth;
-				var refit = function () { // redrawn only where the Galaxy changes its layout (600px wide)
-					var now = S.querySelector('.er-site-atlas-galaxyview').clientWidth || S.clientWidth;
-					if ((now >= 600) !== (w >= 600)) { w = now; if (view === 'galaxy') galaxy(); } else fitVars();
-				};
-				window.addEventListener('resize', refit);
-
-				// Phones: the type list opens and closes with its button; a tap anywhere else or Esc closes it
-				var drawerBtn = S.querySelector('.er-site-atlas-drawerbtn');
-				if (drawerBtn) drawerBtn.addEventListener('click', function () { drawer(!S.querySelector('.er-site-atlas-tabbar').classList.contains('is-open')); });
-				document.addEventListener('click', function (e) { if (!S.querySelector('.er-site-atlas-tabbar').contains(e.target)) drawer(false); });
-				document.addEventListener('keydown', function (e) { if (e.key === 'Escape') drawer(false); });
-
-				// The sticky bar sits right under the header, the panel under the bar: their heights, kept up to date
-				// (the header shrinks on scroll, the bar wraps on narrow screens)
-				var header = document.querySelector('.er-header'), bar = S.querySelector('.er-site-atlas-tabbar');
-				if (window.ResizeObserver) {
-					if (header) new ResizeObserver(function () { S.style.setProperty('--site-atlas-top', header.offsetHeight + 'px'); }).observe(header);
-					new ResizeObserver(function () { S.style.setProperty('--site-atlas-bar', bar.offsetHeight + 'px'); }).observe(bar);
-				}
-
-				// Enlarge: the whole block over the window (shared: Eric Companion PHP 1f). Before: the page width
-				// (the enlarged block is never smaller); after: the tooltip closes, the block's width is set.
-				if (window.erEnlarge) window.erEnlarge(S, {
-					before: function (on) { if (on) S.dataset.pageW = S.offsetWidth; },
-					after: function () { tip.hidden = true; refit(); }
-				});
-			}
+			if (!S) return;
+			cards();
+			S.addEventListener('click', function (e) {
+				var b = e.target.closest('button');
+				if (b) { if (b.getAttribute('role') === 'tab') show(b.getAttribute('aria-controls')); else linked(b); }
+			});
 		}
 		fetch(CFG.ajax + '?action=er_site_atlas_data', { credentials: 'same-origin' })
 			.then(function (r) { return r.json(); })

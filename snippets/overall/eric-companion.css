@@ -317,12 +317,12 @@ body.dark-mode .er-timeline {--er-tl-end: var(--color-4);}
 @keyframes er-tl-pulse {0% {box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-1) 45%, transparent);} 70%, 100% {box-shadow: 0 0 0 9px transparent;}}
 @keyframes er-tl-in {from {opacity: 0; translate: -12px 0;} to {opacity: 1; translate: 0 0;}}
 
-/* ---- B10. Enlarge: a block over the whole window (Site Reach, Site Journey). Markup + script: Eric Companion
+/* ---- B10. Enlarge: a block over the whole window (Site Reach). Markup + script: Eric Companion
    PHP 1f. Each block places its enlarge button and sizes itself in the layer; the × sits top right of the
    nearest positioned ancestor (the block). A block taller than the window scrolls inside the layer. ---- */
-:is(.er-enlarge-btn, .er-enlarge-close, .er-site-atlas-reset) {padding: 0; border: 0; border-radius: 8px; background: rgba(7, 12, 18, 0.6); color: #e1e8ed; cursor: pointer;} /* No var Color: the dark chips of Site Reach's map and the Galaxy (its reset too) */
-:is(.er-enlarge-btn, .er-enlarge-close, .er-site-atlas-reset):hover {background: rgba(7, 12, 18, 0.85);}
-:is(.er-enlarge-btn, .er-site-atlas-reset) {width: 32px; height: 32px; display: flex; align-items: center; justify-content: center;}
+:is(.er-enlarge-btn, .er-enlarge-close) {padding: 0; border: 0; border-radius: 8px; background: rgba(7, 12, 18, 0.6); color: #e1e8ed; cursor: pointer;} /* No var Color: the dark chips of Site Reach's map */
+:is(.er-enlarge-btn, .er-enlarge-close):hover {background: rgba(7, 12, 18, 0.85);}
+.er-enlarge-btn {width: 32px; height: 32px; display: flex; align-items: center; justify-content: center;}
 .er-enlarge-close {position: absolute; z-index: 2; right: 10px; top: 10px; width: 36px; height: 36px; display: none; font: 400 26px/1 system-ui, sans-serif;}
 .er-enlarge-out, .is-full .er-enlarge-in {display: none;}
 .is-full .er-enlarge-out, .is-full .er-enlarge-close {display: block;}

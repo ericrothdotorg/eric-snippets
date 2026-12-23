@@ -49,7 +49,7 @@ function er_notes_settings() {
 			'todoCard'       => 'In %1$s, the card of %2$s shows nothing (%3$s).',
 			'todoCardDraft'  => 'not published',
 			'todoCardGone'   => 'deleted',
-			'todoNoTerm'     => 'Not in The Index, no %1$s: %2$s',
+			'todoNoTerm'     => 'In no constellation, no %1$s: %2$s',
 			// Standalone entries [er_notes_standalone] (2b): no Links Here, no Links Out
 			'standaloneNone' => 'Nothing standalone.',
 		),
@@ -73,7 +73,7 @@ function er_notes_settings() {
 			'quote_random'              => array( '[quote_random]', 'one random quote (sidebar)' ),
 			'quotes_slider'             => array( '[quotes_slider groups="about-me"]', 'quotes in a slider (groups: slugs, empty: all)' ),
 			'quotes_slider_context'     => array( '[quotes_slider_context]', 'quotes in a slider, the groups taken from the page it is on' ),
-			'er_site_atlas_galaxy'      => array( '[er_site_atlas_galaxy label="Choose a type:" visited="read" notyet="unread" next="next"]', 'Site Journey: the Galaxy | Index' ),
+			'er_site_atlas_constellations' => array( '[er_site_atlas_constellations]', 'Site Journey: the constellations, a foldable card each with its entries' ),
 			'er_site_atlas_countries'   => array( '[er_site_atlas_countries count="20" skip="0"]', "Site Journey: the explorers' countries, most first (after skip, count of them; 0: all)" ),
 			'er_site_atlas_stat'        => array( '[er_site_atlas_stat show="explorers" size="big"]', 'Site Journey: one number (show: which one; …-note: the line under a card)' ),
 			'er_site_atlas_qr_code'     => array( '[er_site_atlas_qr_code]', "Site Journey: where the personal link's QR code shows" ),
@@ -389,12 +389,12 @@ JS
 } );
 
 // ---- 2. [er_notes_todo]: what is up to me, on the private page Site Notes ----
-// Only what concerns connections (Eric Companion PHP 1g) and the Index (Site Atlas); anything else broken is for the broken-link
+// Only what concerns connections (Eric Companion PHP 1g) and the constellations (Site Atlas); anything else broken is for the broken-link
 // checks. Lists, each entry linked to the editor:
 //   planned rows whose entry is published by now (delete them),
 //   links to an entry's old address (renamed or moved: often still redirected, but not a connection),
 //   cards that show nothing (their entry is not published or deleted),
-//   entries left out of the Index (no category, topic …).
+//   entries left out of the constellations (no category, topic …).
 // Worked out when the page opens, then kept until anything is saved (transient er_notes_todo).
 // Texts: Eric Companion PHP SETTINGS (todo…).
 
@@ -515,7 +515,7 @@ function er_notes_todo_items() {
 		}
 	}
 
-	// 4. Entries left out of the Index: no term (as in Site Atlas: German items, My Pages and the front page aside)
+	// 4. Entries left out of the constellations: no term (as in Site Atlas: German items, My Pages and the front page aside)
 	$skip = array_merge( er_uncounted_ids(), array( er_things_hub_id(), (int) get_option( 'page_on_front' ) ) );
 	foreach ( $map as $type => $taxonomy ) {
 		$none = array();
@@ -545,7 +545,7 @@ add_shortcode( 'er_notes_todo', function () {
 } );
 
 // ---- 2b. [er_notes_standalone type="my-interests"]: entries without any link, on the private page Site Notes ----
-// Entries of one type in the Index (Site Atlas) with no Links Here and no Links Out: nothing links to them, they
+// Entries of one type in the constellations (Site Atlas) with no Links Here and no Links Out: nothing links to them, they
 // link nowhere. Standalone can be on purpose, so this is a list to look at, not a to-do. Shown like the planned
 // entries (1): "Name | Topic", sorted by topic, then name, the topic linked to its page.
 // Connections count only between published, counted entries (1d, 1g), as in Site Atlas. Worked out when the page
@@ -573,7 +573,7 @@ function er_notes_standalone_rows() {
 			if ( ! $terms || is_wp_error( $terms ) || $linked( er_links_to( $id ), $id ) || $linked( er_links_from( $id ), $id ) ) {
 				continue;
 			}
-			foreach ( $terms as $term ) { // in each of its topics, as in the Index
+			foreach ( $terms as $term ) { // in each of its topics, as in the constellations
 				$link           = get_term_link( $term );
 				$all[ $type ][] = array( html_entity_decode( get_the_title( $id ), ENT_QUOTES, 'UTF-8' ), html_entity_decode( $term->name, ENT_QUOTES, 'UTF-8' ), is_wp_error( $link ) ? '' : $link );
 			}
