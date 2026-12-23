@@ -90,7 +90,7 @@ defined( 'ER_SITE_ATLAS_LINKS_PER_HOUR' ) || define( 'ER_SITE_ATLAS_LINKS_PER_HO
 function er_site_atlas_texts() {
 	return array(
 		// [er_site_atlas_constellations] (the types' names: er_site_atlas_types())
-		'topicRead'    => '%1$s of %2$d read',	// a card, beside its name
+		'topicRead'    => '%1$s of %2$s read',	// a card, beside its name (both numbers bold)
 		'read'         => 'read',	// screen readers, after a read entry (the others see the ✓)
 		'link1'        => '1 link',	// the button after an entry: shows what it links with
 		'linkN'        => '%d links',
@@ -123,7 +123,7 @@ function er_site_atlas_texts() {
 
 		// Constellations completed: "3 of 36"
 		// A constellation = one term of a type's taxonomy (Pages: things, Posts: category, …): its entries
-		'doneOf'       => '%1$s of %2$d',	// the type buttons too
+		'doneOf'       => '%1$s of %2$s',	// the type buttons too (both numbers bold)
 		'done0'        => 'Your first one is waiting',	// 0
 		'done1'        => 'You’ve read every entry in it',	// 1
 		'doneN'        => 'You’ve read every entry in them',	// 2 or more
@@ -742,7 +742,7 @@ add_shortcode( 'er_site_atlas_constellations', function () {
 		}
 		$first = '' === $tabs;
 		$tabs .= '<button type="button" role="tab" aria-controls="er-site-atlas-' . esc_attr( $type ) . '" aria-selected="' . ( $first ? 'true' : 'false' ) . '">'
-			. esc_html( $names[0] ) . ' ' . sprintf( esc_html( $t['doneOf'] ), '<b data-site-atlas-stat="' . esc_attr( strtolower( $names[0] ) ) . '">0</b>', $totals[ $type ] ) . '</button>';
+			. esc_html( $names[0] ) . ' ' . sprintf( esc_html( $t['doneOf'] ), '<b data-site-atlas-stat="' . esc_attr( strtolower( $names[0] ) ) . '">0</b>', '<b>' . $totals[ $type ] . '</b>' ) . '</button>';
 		uksort( $topics[ $type ], 'strcasecmp' );
 		$cards = array();
 		foreach ( $topics[ $type ] as $topic => $places ) {
@@ -755,7 +755,7 @@ add_shortcode( 'er_site_atlas_constellations', function () {
 			}
 			$page    = $pages[ $type . '|' . $topic ] ?? '';
 			$cards[] = '<details class="er-site-atlas-topic card-highlight" data-topic="' . esc_attr( $topic ) . '"><summary><span class="er-site-atlas-name">' . esc_html( $topic ) . '</span>'
-				. '<span class="er-site-atlas-count">' . sprintf( esc_html( $t['topicRead'] ), '<b>0</b>', count( $places ) ) . '</span><span class="er-site-atlas-bar"></span></summary><ul>' . $rows . '</ul>'
+				. '<span class="er-site-atlas-count">' . sprintf( esc_html( $t['topicRead'] ), '<b>0</b>', '<b>' . count( $places ) . '</b>' ) . '</span><span class="er-site-atlas-bar"></span></summary><ul>' . $rows . '</ul>'
 				. ( $page ? '<p>' . sprintf( esc_html( $t['topicPage'] ), '<a href="' . esc_url( $page ) . '">' . esc_html( $topic ) . ' →</a>' ) . '</p>' : '' ) . '</details>';
 		}
 		$cols = '';
@@ -809,7 +809,7 @@ add_action( 'wp_head', function () {
 
 		/* CONSTELLATIONS: the type buttons (the site's pills: Eric Companion CSS B2), then the cards (card-highlight) */
 		.er-site-atlas-types {display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: var(--er-para-gap);}
-		.er-site-atlas-types button:not([aria-selected="true"]) b {color: var(--er-purple);}
+		.er-site-atlas-types button:not([aria-selected="true"]) b:first-child {color: var(--er-purple);}
 		.er-site-atlas-cols:not([hidden]) {display: flex; align-items: flex-start; gap: var(--er-para-gap);}
 		.er-site-atlas-cols > div {flex: 1 1 0; min-width: 0;}
 		.er-site-atlas-topic {--er-list-indent: 0px; margin-bottom: var(--er-para-gap);} /* the site's list indent: none here, the marks stand under the name */
@@ -821,7 +821,8 @@ add_action( 'wp_head', function () {
 		.er-site-atlas-name::after {content: "▾"; margin-left: 8px; font-size: var(--er-fs-body); color: var(--er-link);}
 		.er-site-atlas-topic[open] .er-site-atlas-name::after {content: "▴";}
 		.er-site-atlas-count {font-size: var(--er-fs-sm); font-weight: var(--er-fw-normal);}
-		.er-site-atlas-count b {font-size: var(--er-fs-body); color: var(--er-purple);}
+		.er-site-atlas-count b {font-size: var(--er-fs-body);}
+		.er-site-atlas-count b:first-child {color: var(--er-purple);}
 		.er-site-atlas-topic.is-done .er-site-atlas-count::after {content: " ✓";}
 		.er-site-atlas-bar {grid-column: 1 / -1; height: 7px; border-radius: 4px; background: linear-gradient(to right, var(--color-1) calc(var(--site-atlas-read) * 100%), var(--site-atlas-line) 0); transition: --site-atlas-read 0.8s ease;}
 		.er-site-atlas-topic > :is(ul, p) {margin-top: 12px;}
@@ -846,6 +847,9 @@ add_action( 'wp_head', function () {
 		.er-site-atlas-stat.is-big {display: block; font-size: var(--er-fs-xl); font-weight: var(--er-fw-bold); line-height: 1.2; color: var(--color-4);} /* xl: long constellation names wrap between words */
 		body.dark-mode .er-site-atlas-stat.is-big {color: var(--color-7);}
 		:is(body, body.dark-mode) .er-site-atlas-stat.is-big.is-num {color: var(--er-purple);} /* a number: the site's number purple (as the counters) */
+		.er-site-atlas-stat.is-big:has(> b) {font-weight: var(--er-fw-normal);} /* "3 of 36": the numbers bold, the first one purple */
+		.er-site-atlas-stat.is-big > b {font-weight: var(--er-fw-bold);}
+		.er-site-atlas-stat.is-big > b:first-child {color: var(--er-purple);}
 		.er-site-atlas-stat.is-note {display: block; font-style: italic; text-align: left;} /* the note under a card's value: no justified gaps */
 		/* ACHIEVEMENT CARDS: four in a row, equally high; the value a step smaller, so that nearly every title fits on one line */
 		.er-site-atlas-cards {display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--er-para-gap);} /* the gap of the columns with the explorer cards */
@@ -1017,7 +1021,7 @@ add_action( 'wp_footer', function () {
 			upNext = next && { id: next.i, type: near.type, name: near.name, left: near.left };
 			return {
 				level: lv[0], 'level-note': lv[1],
-				completed: T.doneOf.replace('%1$s', done).replace('%2$d', all.length), 'completed-note': done ? (done === 1 ? T.done1 : T.doneN) : T.done0,
+				completed: [{ b: String(done) }, T.doneOf.replace(/%\d\$s/g, ''), { b: String(all.length) }], 'completed-note': done ? (done === 1 ? T.done1 : T.doneN) : T.done0,
 				favourite: fav ? [constellationPart(fav)] : '—', 'favourite-note': fav ? T.favRead.replace('%1$d', fav.read).replace('%2$d', fav.list.length) : T.favNone,
 				next: near ? [{ a: [next.u, next.t] }] : '✓',
 				'next-note': near ? [(near.left === 1 ? T.nextLast : T.nextLeft.replace('%d', near.left - 1)) + ' ', constellationPart(near)] : T.nextNone
@@ -1054,12 +1058,12 @@ add_action( 'wp_footer', function () {
 			return s;
 		}
 		// A number on its own line (size="big"): purple, counting up (Number Counter's erCountUp; without it the
-		// value shows at once). The reading discs and the constellations completed ("3 of 36")
+		// value shows at once). The reading discs and the constellations completed (the 3 in "3 of 36")
 		// are purple too, but do not count: they sit at the top, a visitor would scroll past before they end.
 		function countUp(e, v) {
-			if (window.erCountUp && /^[\d,]+$/.test(v)) window.erCountUp(e, v); else e.textContent = v;
+			if (window.erCountUp) window.erCountUp(e, v); else e.textContent = v;
 		}
-		function isNumber(v) { return typeof v === 'string' && /^[\d,]+( of \d+)?$/.test(v); }
+		function isNumber(v) { return typeof v === 'string' && /^[\d,]+$/.test(v); }
 		function numbers() {
 			var c = counts(), s = stats(c);
 			document.querySelectorAll('[data-site-atlas-stat]').forEach(function (e) {
