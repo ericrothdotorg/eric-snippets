@@ -9,9 +9,8 @@
 //   0. SETTINGS                texts, numbers and links: change things here
 //   1. BUILDING BLOCKS         used by the rest: breadcrumbs, reading time, German pages,
 //                              enlarge view (Site Reach, Site Journey), connections (who links to whom)
-//   2. LOADING                 the main picture of a page loads first
-//   3. HEAD                    no white flash in dark mode; each topic's hero picture
-//   4. HERO                    the big banner at the top of pages [er_hero]
+//   3. HEAD                    no white flash in dark mode
+//   4. HERO                    the big banner at the top of pages, with its picture [er_hero]
 //   5. COLLECTION GRIDS        card grids on My Blog, My Interests …, filter pills, more cards on scroll
 //                              [er_cpt_archive]
 //   6. RELATED                 the cards below an entry [er_related_posts]
@@ -28,7 +27,8 @@
 // HOW TO READ IT
 //
 //   - Each section starts with "On the site:" in plain words, then the technical notes.
-//   - Cross-references like (1g) or (5b) point to a section of this snippet.
+//   - Cross-references like (1g) or (5b) point to a section of this snippet. There is no 2: the numbers stay as
+//     they are, because other snippets and the theme name them too.
 //   - The order in this file does not change what runs when: WordPress calls each part at its moment.
 //   - No styles here: they live in the theme's style.css and in the snippet "Eric Companion CSS".
 // ============================================================
@@ -858,38 +858,9 @@ add_action( 'admin_init', function () {
 } );
 
 // ======================================
-// 2. LOADING (performance)
-// ======================================
-// On the site: the main picture of a page loads first.
-
-// Switch singular featured images from lazy -> eager + fetchpriority="high".
-
-add_filter( 'render_block', function( $block_content, $block ) {
-	if ( $block['blockName'] !== 'core/post-featured-image' ) {
-		return $block_content;
-	}
-	if ( ! is_singular() ) {
-		return $block_content;
-	}
-	// Remove loading="lazy"
-	$block_content = preg_replace( '/\s*loading=["\']lazy["\']/', '', $block_content );
-	// Add fetchpriority="high" if not present
-	if ( strpos( $block_content, 'fetchpriority' ) === false ) {
-		$block_content = str_replace( '<img', '<img fetchpriority="high"', $block_content );
-	}
-	// Add loading="eager" if not present
-	if ( strpos( $block_content, 'loading=' ) === false ) {
-		$block_content = str_replace( '<img', '<img loading="eager"', $block_content );
-	}
-	return $block_content;
-}, 10, 2 );
-
-// ======================================
 // 3. HEAD (scripts in the page head)
 // ======================================
-// On the site: no white flash when dark mode is on; each topic page shows its own hero picture.
-
-// The dark-mode FOUC guard and the per-term hero background.
+// On the site: no white flash when dark mode is on.
 
 // Dark mode, step 1 of 2 (before the page is painted): decide once and paint <html> dark.
 // An explicit choice wins, with no choice on record we follow the OS.
@@ -909,69 +880,7 @@ add_action( 'wp_head', function() {
 	} catch(e) {}
 })();
 	</script>
-
 	<?php
-	// Term image (term meta er_term_image_id): injected into the hero
-	// NOTE: This intentionally uses two Strategies and reflects two genuinely different Page Contexts with different DOM States
-	// Valid taxonomy filter params = the taxonomies in er_taxonomy_map() (single
-	// source of truth). The filter-tab URL uses the taxonomy slug as the GET param
-	// (see [er_cpt_archive]: add_query_arg( $taxonomy, ... )), so the taxonomy IS
-	// the param name. Deriving from the map means a new CPT added there is picked
-	// up here automatically — no separate list to keep in sync.
-	$er_term = null;
-
-	// Strategy 1: GET param present (filter-tab URL on a static page)
-	foreach (er_taxonomy_map() as $er_taxonomy) {
-		if (!empty($_GET[$er_taxonomy])) {
-			$er_t = get_term_by('slug', sanitize_key($_GET[$er_taxonomy]), $er_taxonomy);
-			if ($er_t instanceof WP_Term) { $er_term = $er_t; break; }
-		}
-	}
-
-	// Strategy 2: Native Taxonomy Archive (no GET param, FSE renders no background span)
-	if (!$er_term && (is_tax() || is_category() || is_tag())) {
-		$er_queried = get_queried_object();
-		if ($er_queried instanceof WP_Term) {
-			$er_term = get_term_by('slug', $er_queried->slug, $er_queried->taxonomy);
-		}
-	}
-
-	if ($er_term instanceof WP_Term) {
-		$er_img_id  = (int) get_term_meta($er_term->term_id, 'er_term_image_id', true);
-		$er_img_url = $er_img_id ? wp_get_attachment_image_url($er_img_id, 'full') : '';
-		if ($er_img_url) :
-			if (is_tax() || is_category() || is_tag()) :
-			// Defer term image injection to footer — inject as background span into cover structure
-			add_action( 'wp_footer', function() use ( $er_img_url ) {
-				?>
-	<script id="er-companion-term-image-js">
-		document.addEventListener('DOMContentLoaded', function() {
-			var hero = document.querySelector('.er-hero-section');
-			if (!hero || hero.querySelector('.er-hero-bg')) return;
-			var span = document.createElement('span');
-			span.setAttribute('aria-hidden', 'true');
-			span.className = 'has-background-dim er-hero-bg';
-			span.style.backgroundImage = 'url(<?php echo esc_url($er_img_url); ?>)';
-			span.style.backgroundPosition = 'center center';
-			hero.insertBefore(span, hero.firstChild);
-			hero.classList.add('has-background-dim');
-		});
-	</script>
-			<?php
-			}, 5 );
-			?>
-			<?php else : ?>
-	<style id="er-companion-term-image-css">
-		/* Term image — override background on the cover span */
-		.er-hero-section[data-type] .er-hero-bg {background-image: url('<?php echo esc_url($er_img_url); ?>') !important;}
-	</style>
-			<?php endif;
-		endif;
-	}
-	?>
-
-<?php
-
 }, 5 ); // Head scripts early
 
 // Dark mode, step 2 of 2 (first thing in <body>): set body.dark-mode before any content is
@@ -988,137 +897,56 @@ add_action( 'wp_body_open', function() {
 // On the site: the big banner at the top of pages, with title, breadcrumbs and description.
 
 // [er_hero] — self-contained hero (div.er-hero-section), styled by er-hero-*
-// in the theme's style.css §11. Context-aware: taxonomy / singular / page / home / archive.
+// in the theme's style.css §11. Context-aware: taxonomy / singular / page / home.
+
+// The hero's picture, as attachment id (0: none): a topic's own (term meta er_term_image_id) on its archive and on a
+// list filtered by it (er_list_term(), 1a), else the featured image. Site Essentials preloads the same one.
+function er_hero_image_id() {
+	$queried = get_queried_object();
+	$archive = $queried instanceof WP_Term;
+	$term    = $archive ? $queried : er_list_term();
+	$image   = $term ? (int) get_term_meta( $term->term_id, 'er_term_image_id', true ) : 0;
+	return $image || $archive ? $image : (int) get_post_thumbnail_id( is_home() ? (int) get_option( 'page_for_posts' ) : get_the_ID() );
+}
 
 function er_hero_shortcode() {
-	$output = '';
-
-	// --------------------------------------------------------
-	// Shared helper: build background span from attachment ID
-	// --------------------------------------------------------
-	
-	// NOTE on the "has-background-dim" class below:
-	// This is WordPress's core cover-block class name, reused here ONLY as a
-	// flag meaning "this hero has a background image". It does NOT add any
-	// overlay/tint over the image — there is no layer over the image at all.
-	// The only dimming in the hero is the rgba(0,0,0,0.65) box behind the
-	// title/breadcrumbs, defined on .er-hero-inner in the theme style.css
-	
-	$build_bg_span = function( $img_id ) {
-		if ( ! $img_id ) return '';
-		$full = wp_get_attachment_image_url( $img_id, 'full' );
-		if ( ! $full ) return '';
-		$mobile = wp_get_attachment_image_url( $img_id, 'large' );
-		// Phones get 'large' (matches the preload). The term image overrides this
-		// on filter pages via the more specific [data-type] selector.
-		$css = ( $mobile && $mobile !== $full )
-			? '<style id="er-companion-hero-mobile-css">@media (max-width:781px){.er-hero-section .er-hero-bg{background-image:url(' . esc_url( $mobile ) . ') !important;}}</style>'
-			: '';
-		return $css . '<span'
-			. ' aria-hidden="true"'
-			. ' class="has-background-dim er-hero-bg"'
-			. ' style="background-image:url(' . esc_url( $full ) . ');background-position:center center;">'
-			. '</span>';
-	};
-
-	// Shared helper: build background span from post thumbnail
-	$build_bg_from_post = function( $post_id ) use ( $build_bg_span ) {
-		if ( ! has_post_thumbnail( $post_id ) ) return '';
-		return $build_bg_span( get_post_thumbnail_id( $post_id ) );
-	};
-
-	// --------------------------------------------------------
-	// CONTEXT: Taxonomy Archive (is_tax, is_category, is_tag)
-	// --------------------------------------------------------
 	if ( is_tax() || is_category() || is_tag() ) {
-		$term        = get_queried_object();
-		$title       = $term->name;
+		$type        = 'taxonomy';
+		$title       = get_queried_object()->name;
 		$description = term_description();
-		$term_img_id = (int) get_term_meta( $term->term_id, 'er_term_image_id', true );
-		$bg_span     = $build_bg_span( $term_img_id );
-		$has_image   = $bg_span ? ' has-background-dim' : ' er-hero--no-image';
-
-		$output .= '<div class="er-hero-section' . $has_image . '" data-type="taxonomy">';
-		$output .= $bg_span;
-		$output .= '<div class="er-hero-inner">';
-		$output .= '<header class="er-entry-header">';
-		$output .= '<h1 class="page-title">' . esc_html( $title ) . '</h1>';
-		if ( $description ) {
-			$output .= '<div class="page-description er-hidden-sm">' . wp_kses_post( $description ) . '</div>';
-		}
-		$output .= er_breadcrumbs();
-		$output .= '</header>';
-		$output .= '</div>';
-		$output .= '</div>';
-
-	// --------------------------------------------------------
-	// CONTEXT: Singular Post or CPT (not Page)
-	// --------------------------------------------------------
-	} elseif ( is_singular() && ! is_page() ) {
-		$post_id  = get_the_ID();
-		$title    = get_the_title();
-		$bg_span  = $build_bg_from_post( $post_id );
-		$has_image = $bg_span ? ' has-background-dim' : ' er-hero--no-image';
-
-		$output .= '<div class="er-hero-section' . $has_image . '" data-type="singular">';
-		$output .= $bg_span;
-		$output .= '<div class="er-hero-inner">';
-		$output .= '<header class="er-entry-header">';
-		$output .= '<h1 class="page-title">' . esc_html( $title ) . '</h1>';
-		if ( has_excerpt( $post_id ) ) {
-			$output .= '<div class="page-description er-hidden-sm">' . wp_kses_post( get_the_excerpt( $post_id ) ) . '</div>';
-		}
-		$output .= er_breadcrumbs();
-		$output .= '</header>';
-		$output .= '</div>';
-		$output .= '</div>';
-
-	// --------------------------------------------------------
-	// CONTEXT: Static Page
-	// --------------------------------------------------------
-	} elseif ( is_page() ) {
-		$post_id   = get_the_ID();
-		$title     = get_the_title();
-		$bg_span   = $build_bg_from_post( $post_id );
-		$has_image = $bg_span ? ' has-background-dim' : ' er-hero--no-image';
-
-		$output .= '<div class="er-hero-section' . $has_image . '" data-type="page">';
-		$output .= $bg_span;
-		$output .= '<div class="er-hero-inner">';
-		$output .= '<header class="er-entry-header">';
-		$output .= '<h1 class="page-title">' . esc_html( $title ) . '</h1>';
-		if ( has_excerpt( $post_id ) ) {
-			$output .= '<div class="page-description er-hidden-sm">' . wp_kses_post( get_the_excerpt( $post_id ) ) . '</div>';
-		}
-		$output .= er_breadcrumbs();
-		$output .= '</header>';
-		$output .= '</div>';
-		$output .= '</div>';
-
-	// --------------------------------------------------------
-	// CONTEXT: Blog Posts Index (is_home — assigned Posts page)
-	// --------------------------------------------------------
-	} elseif ( is_home() ) {
-		// Blog posts index (the Page assigned under Settings → Reading → Posts page)
-		$post_id   = (int) get_option( 'page_for_posts' );
-		$title     = $post_id ? get_the_title( $post_id ) : get_bloginfo( 'name' );
-		$bg_span   = $build_bg_from_post( $post_id );
-		$has_image = $bg_span ? ' has-background-dim' : ' er-hero--no-image';
-
-		$output .= '<div class="er-hero-section' . $has_image . '" data-type="home">';
-		$output .= $bg_span;
-		$output .= '<div class="er-hero-inner">';
-		$output .= '<header class="er-entry-header">';
-		$output .= '<h1 class="page-title">' . esc_html( $title ) . '</h1>';
-		if ( $post_id && has_excerpt( $post_id ) ) {
-			$output .= '<div class="page-description er-hidden-sm">' . wp_kses_post( get_the_excerpt( $post_id ) ) . '</div>';
-		}
-		$output .= er_breadcrumbs();
-		$output .= '</header>';
-		$output .= '</div>';
-		$output .= '</div>';
+	} elseif ( is_singular() || is_home() ) {
+		// Entry, page, or the blog's page (Settings → Reading → Posts page)
+		$type        = is_home() ? 'home' : ( is_page() ? 'page' : 'singular' );
+		$id          = is_home() ? (int) get_option( 'page_for_posts' ) : get_the_ID();
+		$title       = $id ? get_the_title( $id ) : get_bloginfo( 'name' );
+		$description = $id && has_excerpt( $id ) ? get_the_excerpt( $id ) : '';
+	} else {
+		return '';
 	}
-	return $output;
+
+	// Background; phones get 'large' (matches the preload in Site Essentials).
+	// NOTE on the "has-background-dim" class: this is WordPress's core cover-block class name, reused here ONLY as a
+	// flag meaning "this hero has a background image". It does NOT add any overlay/tint over the image. The only
+	// dimming in the hero is the rgba(0,0,0,0.65) box behind the title/breadcrumbs, defined on .er-hero-inner in the
+	// theme style.css.
+	$image = er_hero_image_id();
+	$full  = $image ? wp_get_attachment_image_url( $image, 'full' ) : '';
+	$bg    = '';
+	if ( $full ) {
+		$mobile = wp_get_attachment_image_url( $image, 'large' );
+		if ( $mobile && $mobile !== $full ) {
+			$bg = '<style id="er-companion-hero-mobile-css">@media (max-width:781px){.er-hero-section .er-hero-bg{background-image:url(' . esc_url( $mobile ) . ') !important;}}</style>';
+		}
+		$bg .= '<span aria-hidden="true" class="has-background-dim er-hero-bg" style="background-image:url(' . esc_url( $full ) . ');background-position:center center;"></span>';
+	}
+
+	return '<div class="er-hero-section' . ( $bg ? ' has-background-dim' : ' er-hero--no-image' ) . '" data-type="' . $type . '">'
+		. $bg
+		. '<div class="er-hero-inner"><header class="er-entry-header">'
+		. '<h1 class="page-title">' . esc_html( $title ) . '</h1>'
+		. ( $description ? '<div class="page-description er-hidden-sm">' . wp_kses_post( $description ) . '</div>' : '' )
+		. er_breadcrumbs()
+		. '</header></div></div>';
 }
 add_shortcode( 'er_hero', 'er_hero_shortcode' );
 
@@ -1156,11 +984,11 @@ function er_render_card( $post_id, $taxonomy, $label = '' ) {
 		echo '<span class="er-rel-linked is-plain">' . esc_html( $label ) . '</span>'; // no image: the label stands alone
 	}
 
-	echo '<ul class="entry-meta" data-type="icons:slash" data-id="eQBHSW">';
+	echo '<ul class="entry-meta">';
 	er_reading_time( $post_id, true );
 
 	if ( $term_obj ) {
-		echo '<li class="meta-categories" data-type="simple">'
+		echo '<li class="meta-categories">'
 		   . '<svg width="13" height="13" viewBox="0 0 15 15"><path d="M14.4,1.2H0.6C0.3,1.2,0,1.5,0,1.9V5c0,0.3,0.3,0.6,0.6,0.6h0.6v7.5c0,0.3,0.3,0.6,0.6,0.6h11.2c0.3,0,0.6-0.3,0.6-0.6V5.6h0.6C14.7,5.6,15,5.3,15,5V1.9C15,1.5,14.7,1.2,14.4,1.2z M12.5,12.5h-10V5.6h10V12.5z M13.8,4.4H1.2V2.5h12.5V4.4z M5.6,7.5c0-0.3,0.3-0.6,0.6-0.6h2.5c0.3,0,0.6,0.3,0.6,0.6S9.1,8.1,8.8,8.1H6.2C5.9,8.1,5.6,7.8,5.6,7.5z"></path></svg>'
 		   . '<a href="' . esc_url( get_term_link( $term_obj ) ) . '" rel="tag" class="er-term-' . esc_attr( $term_obj->term_id ) . '">'
 		   . esc_html( $term_obj->name )
@@ -1170,6 +998,26 @@ function er_render_card( $post_id, $taxonomy, $label = '' ) {
 
 	echo '</ul>';
 	echo '</article>';
+}
+
+// The entries of a listing, for the grid (5b) and its further batches (5c): one topic ($slug) or all. German items
+// never (1d); pages also without My Pages itself (hub setting, 1a).
+function er_grid_query( $post_type, $limit, $orderby, $order, $slug, $offset = 0 ) {
+	$taxonomy = er_taxonomy_map()[ $post_type ];
+	$args     = array(
+		'post_type'      => $post_type,
+		'posts_per_page' => $limit,
+		'post_status'    => 'publish',
+		'orderby'        => $orderby,
+		'order'          => 'ASC' === strtoupper( $order ) ? 'ASC' : 'DESC',
+		'offset'         => $offset,
+		'post__not_in'   => 'page' === $post_type ? array_merge( er_uncounted_ids(), array( er_things_hub_id() ) ) : er_uncounted_ids(),
+	);
+	$term = '' !== $slug ? get_term_by( 'slug', $slug, $taxonomy ) : null;
+	if ( $term ) {
+		$args['tax_query'] = array( array( 'taxonomy' => $taxonomy, 'field' => 'term_id', 'terms' => $term->term_id ) );
+	}
+	return new WP_Query( $args );
 }
 
 // ---- 5b. [er_cpt_archive] — filtered grid + filter pills + infinite-scroll sentinel ----
@@ -1294,35 +1142,10 @@ add_shortcode( 'er_cpt_archive', function( $atts ) {
 		echo '</div>';
 	}
 
-	// Query Args
-	$query_args = array(
-		'post_type'      => $post_type,
-		'posts_per_page' => intval( $atts['limit'] ),
-		'post_status'    => 'publish',
-		'orderby'        => in_array( sanitize_key( $atts['orderby'] ), [ 'date', 'title', 'rand', 'menu_order' ], true )
-					       ? sanitize_key( $atts['orderby'] )
-					       : 'rand',
-		'order'          => in_array( strtoupper( $atts['order'] ), [ 'ASC', 'DESC' ] ) ? strtoupper( $atts['order'] ) : 'DESC',
-	);
-	
-	// German items never in a listing (1d); pages also without My Pages itself (hub setting, 1a) — must match 5c
-	$query_args['post__not_in'] = $post_type === 'page' ? array_merge( er_uncounted_ids(), array( er_things_hub_id() ) ) : er_uncounted_ids();
-	
-	if ( $active_slug !== '' ) {
-		$term = get_term_by( 'slug', $active_slug, $taxonomy );
-		if ( $term && ! is_wp_error( $term ) ) {
-			$query_args['tax_query'] = array(
-				array(
-					'taxonomy' => $taxonomy,
-					'field'    => 'term_id',
-					'terms'    => $term->term_id,
-				),
-			);
-		}
-	}
-
 	// Post Grid
-	$loop = new WP_Query( $query_args );
+	$orderby = sanitize_key( $atts['orderby'] );
+	$orderby = in_array( $orderby, array( 'date', 'title', 'rand', 'menu_order' ), true ) ? $orderby : 'rand';
+	$loop    = er_grid_query( $post_type, intval( $atts['limit'] ), $orderby, $atts['order'], $active_slug );
 
 	if ( ! $loop->have_posts() ) {
 		echo '<p>' . esc_html( er_companion_texts()['noEntries'] ) . '</p>';
@@ -1334,9 +1157,8 @@ add_shortcode( 'er_cpt_archive', function( $atts ) {
 	// Tells section 9 to print the grid scripts (9b–9d): pages without a grid don't get them.
 	$GLOBALS['er_has_cpt_grid'] = true;
 
-	echo '<div class="er-cpt-grid" data-prefix="blog" data-archive="default"'
+	echo '<div class="er-cpt-grid"'
 		. ' data-post-type="' . esc_attr( $post_type ) . '"'
-		. ' data-taxonomy="' . esc_attr( $taxonomy ) . '"'
 		. ' data-limit="' . esc_attr( $atts['limit'] ) . '"'
 		. ' data-orderby="' . esc_attr( $atts['orderby'] ) . '"'
 		. ' data-order="' . esc_attr( $atts['order'] ) . '"'
@@ -1369,12 +1191,12 @@ function er_load_more_handler() {
 	// Read-only (published posts only, every input validated below), so no nonce:
 	// a nonce baked into a page cached for days expires and would break loading silently.
 
-	// Search mode: mixed post types, no taxonomy/term filter.
-	$search = isset( $_POST['search'] ) ? sanitize_text_field( wp_unslash( $_POST['search'] ) ) : '';
-	if ( $search !== '' ) {
-		$limit  = max( 1, min( 48, absint( $_POST['limit'] ?? ER_CARDS_PER_LOAD ) ) );
-		$offset = absint( $_POST['offset'] ?? 0 );
+	$limit  = max( 1, min( 48, absint( $_POST['limit'] ?? ER_CARDS_PER_LOAD ) ) );
+	$offset = absint( $_POST['offset'] ?? 0 );
+	$search = sanitize_text_field( wp_unslash( $_POST['search'] ?? '' ) );
 
+	if ( $search !== '' ) {
+		// Search mode: mixed post types, no taxonomy/term filter
 		$loop = new WP_Query( array(
 			's'              => $search,
 			'post_type'      => get_post_types( array( 'exclude_from_search' => false ), 'names' ),
@@ -1382,89 +1204,27 @@ function er_load_more_handler() {
 			'posts_per_page' => $limit,
 			'offset'         => $offset,
 		) );
-
-		if ( ! $loop->have_posts() ) {
-			wp_send_json_success( array( 'html' => '', 'has_more' => false ) );
-			wp_die();
+	} else {
+		$post_type = sanitize_key( wp_unslash( $_POST['post_type'] ?? '' ) );
+		if ( ! isset( er_taxonomy_map()[ $post_type ] ) ) {
+			wp_send_json_error( 'Invalid post_type.' );
 		}
-
-		ob_start();
-		while ( $loop->have_posts() ) {
-			$loop->the_post();
-			er_render_card( get_the_ID(), er_taxonomy_for_post( get_the_ID() ) );
-		}
-		wp_reset_postdata();
-
-		wp_send_json_success( array(
-			'html'     => ob_get_clean(),
-			'has_more' => $loop->found_posts > ( $offset + $limit ),
-		) );
-		wp_die();
-	}
-
-	$post_type       = sanitize_key( wp_unslash( $_POST['post_type'] ?? '' ) );
-	$limit           = max( 1, min( 48, absint( $_POST['limit'] ?? ER_CARDS_PER_LOAD ) ) );
-	$allowed_orderby = [ 'date', 'title', 'rand', 'menu_order' ];
-	$orderby         = sanitize_key( wp_unslash( $_POST['orderby'] ?? '' ) );
-	$orderby         = in_array( $orderby, $allowed_orderby, true ) ? $orderby : 'date';
-	$order           = strtoupper( sanitize_key( wp_unslash( $_POST['order'] ?? '' ) ) ) === 'ASC' ? 'ASC' : 'DESC';
-	$offset          = absint( $_POST['offset'] ?? 0 );
-	$active_slug     = sanitize_key( wp_unslash( $_POST['active_slug'] ?? '' ) );
-
-	$taxonomy_map = er_taxonomy_map();
-
-	if ( ! isset( $taxonomy_map[ $post_type ] ) ) {
-		wp_send_json_error( 'Invalid post_type.' );
-		wp_die();
-	}
-
-	$taxonomy = $taxonomy_map[ $post_type ]; // derived from validated post_type — $_POST['taxonomy'] ignored
-
-	$query_args = array(
-		'post_type'      => $post_type,
-		'posts_per_page' => $limit,
-		'post_status'    => 'publish',
-		'orderby'        => $orderby,
-		'order'          => $order,
-		'offset'         => $offset,
-	);
-
-	// German items never in a listing (1d); pages also without My Pages itself (hub setting, 1a) — must match 5b
-	$query_args['post__not_in'] = $post_type === 'page' ? array_merge( er_uncounted_ids(), array( er_things_hub_id() ) ) : er_uncounted_ids();
-
-	if ( $active_slug !== '' ) {
-		$term = get_term_by( 'slug', $active_slug, $taxonomy );
-		if ( $term && ! is_wp_error( $term ) ) {
-			$query_args['tax_query'] = array(
-				array(
-					'taxonomy' => $taxonomy,
-					'field'    => 'term_id',
-					'terms'    => $term->term_id,
-				),
-			);
-		}
-	}
-
-	$loop = new WP_Query( $query_args );
-
-	if ( ! $loop->have_posts() ) {
-		wp_send_json_success( [ 'html' => '', 'has_more' => false ] );
-		wp_die();
+		$orderby = sanitize_key( wp_unslash( $_POST['orderby'] ?? '' ) );
+		$orderby = in_array( $orderby, array( 'date', 'title', 'rand', 'menu_order' ), true ) ? $orderby : 'date';
+		$loop    = er_grid_query( $post_type, $limit, $orderby, sanitize_key( wp_unslash( $_POST['order'] ?? '' ) ), sanitize_key( wp_unslash( $_POST['active_slug'] ?? '' ) ), $offset );
 	}
 
 	ob_start();
-
 	while ( $loop->have_posts() ) {
 		$loop->the_post();
-		er_render_card( get_the_ID(), $taxonomy );
+		er_render_card( get_the_ID(), er_taxonomy_for_post( get_the_ID() ) );
 	}
-
 	wp_reset_postdata();
 
-	$html     = ob_get_clean();
-	$has_more = $loop->found_posts > ( $offset + $limit );
-
-	wp_send_json_success( [ 'html' => $html, 'has_more' => $has_more ] );
+	wp_send_json_success( array(
+		'html'     => ob_get_clean(),
+		'has_more' => $loop->found_posts > ( $offset + $limit ),
+	) );
 }
 
 // ======================================
@@ -1520,22 +1280,13 @@ add_shortcode( 'er_related_posts', function() {
 			'fields'         => 'ids',
 			'no_found_rows'  => true,
 		);
-		if ( isset( $taxonomy_map[ $post_type ] ) ) {
-			// CPT — match by its custom taxonomy
-			$terms = wp_get_post_terms( $post->ID, $taxonomy, array( 'fields' => 'ids' ) );
-			if ( ! empty( $terms ) && ! is_wp_error( $terms ) ) {
-				$query_args['tax_query'] = array( array(
-					'taxonomy' => $taxonomy,
-					'field'    => 'term_id',
-					'terms'    => $terms,
-				) );
-			}
-		} else {
-			// Standard post — match by category
-			$categories = wp_get_post_categories( $post->ID );
-			if ( ! empty( $categories ) ) {
-				$query_args['category__in'] = $categories;
-			}
+		$terms = wp_get_post_terms( $post->ID, $taxonomy, array( 'fields' => 'ids' ) );
+		if ( ! empty( $terms ) && ! is_wp_error( $terms ) ) {
+			$query_args['tax_query'] = array( array(
+				'taxonomy' => $taxonomy,
+				'field'    => 'term_id',
+				'terms'    => $terms,
+			) );
 		}
 		$ids = array_merge( $ids, get_posts( $query_args ) );
 	}
@@ -1702,12 +1453,21 @@ add_shortcode( 'er_entry_footer', function () {
 	return ob_get_clean();
 } );
 
+// Previous / next of an entry: never a German or password-protected one (1d)
+function er_adjacent_counted( $where ) {
+	$skip = er_uncounted_ids();
+	return $skip ? $where . ' AND p.ID NOT IN (' . implode( ',', $skip ) . ')' : $where;
+}
+add_filter( 'get_previous_post_where', 'er_adjacent_counted' );
+add_filter( 'get_next_post_where', 'er_adjacent_counted' );
+
 // ---- 7b. Helper: round neighbour thumbnail (empty if no featured image) ----
+// The title beside it is the same link: keyboard and screen readers get that one only.
 function er_entry_footer_thumb( $p, $url ) {
 	if ( ! has_post_thumbnail( $p ) ) {
 		return '';
 	}
-	return '<a class="er-postnav-thumb" href="' . esc_url( $url ) . '">'
+	return '<a class="er-postnav-thumb" href="' . esc_url( $url ) . '" tabindex="-1" aria-hidden="true">'
 		. get_the_post_thumbnail( $p, 'thumbnail', array( 'loading' => 'lazy', 'alt' => '' ) )
 		. '</a>';
 }
@@ -2063,6 +1823,7 @@ add_action( 'wp_footer', function() {
 		};
 
 		const revealCards = function( cards ) {
+			if ( window.matchMedia( '(prefers-reduced-motion: reduce)' ).matches ) return; // cards simply stand there
 			cards.forEach( function( card ) {
 				card.style.opacity   = '0';
 				card.style.transform = 'translateY(150px)';
@@ -2110,7 +1871,6 @@ add_action( 'wp_footer', function() {
 			let offset   = parseInt( grid.dataset.offset );
 
 			const postType  = grid.dataset.postType;
-			const taxonomy  = grid.dataset.taxonomy;
 			const limit     = parseInt( grid.dataset.limit );
 			const orderby   = grid.dataset.orderby;
 			const order     = grid.dataset.order;
@@ -2126,7 +1886,6 @@ add_action( 'wp_footer', function() {
 				const formData = new FormData();
 				formData.append( 'action',      'er_load_more' );
 				formData.append( 'post_type',   postType );
-				formData.append( 'taxonomy',    taxonomy );
 				formData.append( 'limit',       limit );
 				formData.append( 'orderby',     orderby );
 				formData.append( 'order',       order );
@@ -2221,9 +1980,9 @@ add_action( 'wp_footer', function() {
 				else { window.addEventListener('load', scrollToRestored, { once: true }); }
 			}
 
-			// On filter-tab mousedown: Save Index of each Ancestor <details> in the page-wide Details List
+			// On filter-tab click (mouse or Enter): Save Index of each Ancestor <details> in the page-wide Details List
 			document.querySelectorAll('.er-archive-filter .er-filter-tab').forEach(function(tab) {
-				tab.addEventListener('mousedown', function() {
+				tab.addEventListener('click', function() {
 					var allDetails  = Array.from(document.querySelectorAll('details'));
 					var openIndexes = [];
 					var node        = tab.parentElement;

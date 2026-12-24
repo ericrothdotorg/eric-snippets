@@ -154,9 +154,9 @@ add_action('wp_head', function() {
     if (!is_singular() || !$post) return;
     $preload_images = [];
     
-    // 1. Add featured Image to preload List
-    if (has_post_thumbnail() && !is_front_page()) {
-        $image_id = get_post_thumbnail_id();
+    // 1. Add the Hero's Image to preload List (featured Image, or the Topic's on a filtered List: Eric Companion PHP 4)
+    $image_id = function_exists('er_hero_image_id') ? er_hero_image_id() : 0;
+    if ($image_id && !is_front_page()) {
         $mobile_url = wp_get_attachment_image_url($image_id, 'large');
         $desktop_url = wp_get_attachment_image_url($image_id, 'full');
         if ($mobile_url && $desktop_url) {
