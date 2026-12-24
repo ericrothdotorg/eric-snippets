@@ -744,12 +744,13 @@ footer.wp-block-template-part .er-breadcrumbs [aria-current="page"] {color: var(
 main > .wp-block-columns { align-items: stretch; }
 
 /* ---- Hide below 1440px, content takes full width.
-   :has() targets the column holding the sidebar template part structurally,
-   so it works on any template with a sidebar — no per-template class.
-   !important overrides the inline flex-basis on the columns. ---- */
+   Columns directly in <main> are the template's own row: content first, sidebar second.
+   By position, not by what's inside (:has): the page is painted before the sidebar
+   arrives, so the content would start narrow and jump to full width.
+   !important overrides the inline flex-basis on the column. ---- */
 @media (max-width: 1439px) {
-	.wp-block-columns > .wp-block-column:has(> .wp-block-template-part) {display: none;}
-	.wp-block-columns:has(> .wp-block-column > .wp-block-template-part) > .wp-block-column {flex-basis: 100% !important;}
+	main > .wp-block-columns > .wp-block-column:first-child {flex-basis: 100% !important;}
+	main > .wp-block-columns > .wp-block-column:nth-child(2) {display: none;}
 }
 
 /* ---- Contain content within its column width.
