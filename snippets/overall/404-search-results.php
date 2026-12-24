@@ -46,12 +46,7 @@ function er_render_private_page( $slug, $loop_html = '' ) {
     $wp_query->queried_object     = $page;
     $wp_query->queried_object_id  = $page->ID;
 
-    $template = get_page_template();
-    if ( ! $template ) {
-        $template = get_template_directory() . '/index.php';
-    }
-
-    load_template( $template );
+    load_template( get_page_template() );
 	remove_filter( 'private_title_format', $remove_private_prefix );
     exit;
 }
