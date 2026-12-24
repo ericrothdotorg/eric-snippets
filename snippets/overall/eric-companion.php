@@ -1567,7 +1567,7 @@ add_shortcode( 'er_related_posts', function() {
 // On the site: below an entry or a published page, the synced pattern Entry End: What's More (entries),
 // This Entry (7g), then the share buttons and the links to the previous / next one (7a).
 // Entries: previous / next within the same topic. Pages: the page tour (7e), in a circle. Nothing on private
-// pages, among them the 404 and search pages (snippet 404 & Search Results shows them through the page template).
+// pages, among them the 404 and search pages (snippet 404 & Search & Results shows them through the page template).
 // German pages: German labels, no previous / next (they are outside the tour). Below it on pages: Random (7f).
 
 // A filtered list (er_list_term(), 1a: term archive, or an overview page with a filter pill) is no entry: it ends
@@ -1575,7 +1575,7 @@ add_shortcode( 'er_related_posts', function() {
 // pages.
 
 // Below which entries and pages the end of the entry shows (Entry End): a published entry or page, My Blog (the
-// posts page) too; not on private pages, nor on the 404 / search pages (404 & Search Results shows them as if
+// posts page) too; not on private pages, nor on the 404 / search pages (404 & Search & Results shows them as if
 // published: its flag), nor on a filtered list (er_list_term(), 1a).
 function er_entry_end_shown() {
 	$id = get_queried_object_id();
