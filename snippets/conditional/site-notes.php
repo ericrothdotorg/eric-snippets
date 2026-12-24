@@ -134,7 +134,6 @@ function er_notes_settings() {
 				'paragraph-highlight'      => array( 'Paragraph', 'the card look, large padding' ),
 				'card-highlight'           => array( 'Group, Column', 'the card look, tight lines (Site Journey)' ),
 				'er-tiles'                 => array( 'Custom HTML holding card-highlight boxes', 'four tiles in a row, each a title, er-tile-value and er-tile-note (Site Journey, This Entry)' ),
-				'box-background'           => array( 'Group', 'the card colours (light, dark)' ),
 				'box-shadow'               => array( 'Group', 'a shadow (dark mode: the card look)' ),
 				'resizable-box'            => array( 'Group', '350px high, scrolls, the height can be dragged' ),
 				'image-bedps'              => array( 'Image', "a card like Display Posts' (16:9, the caption as title)" ),
