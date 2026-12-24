@@ -155,8 +155,8 @@ function er_site_atlas_texts() {
 		'nextNone'     => 'You’ve read them all!',	// every constellation finished
 
 		// [er_site_atlas_stat show="my-country-note"] (card: explorers from the visitor's country; the value is their number)
-		'countryNote'  => 'Explorers from %s, you included',	// %s: the country, in bold
-		'countryNone'  => 'Explorers from your country, you included',	// the country is not known (yet)
+		'countryNote'  => 'From %s, like you',	// %s: the country, in bold
+		'countryNone'  => 'From your country, like you',	// the country is not known (yet)
 
 		// Buttons #site-atlas-new, #site-atlas-link (feedback on the button, 3 s)
 		'everywhere'   => 'You’ve read them all!',	// #site-atlas-new with nothing left unread
