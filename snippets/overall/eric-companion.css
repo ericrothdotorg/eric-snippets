@@ -227,9 +227,10 @@ body.dark-mode .wp-image-148107 {content: url("/wp-content/uploads/2025/07/githu
 	.image-bedps img {width: 100%; height: auto;}
 }
 .image-bedps img:hover {transform: scale(1.05);}
-/* bedps captions act as card titles (medium size, bold). Written specifically enough to win over the theme's figcaption rule and the base rule. */
+/* bedps captions act as card titles (medium size, bold; space above and below as in Display Posts' grid). Written specifically enough to win over the theme's figcaption rule and the base rule. */
 figure.image-bedps figcaption.wp-element-caption,
-div.image-bedps figcaption {margin-top: 16px; margin-bottom: 16px; font-size: var(--er-fs-md); font-weight: var(--er-fw-bold);}
+div.image-bedps figcaption {margin-top: 12px; margin-bottom: 12px; font-size: var(--er-fs-md); font-weight: var(--er-fw-bold);}
+div.image-bedps figure {margin: 0;} /* WordPress's margin below a figure: the caption brings its own space */
 div.image-bedps figcaption {color: var(--er-link);} /* Custom HTML (Photo Album, "The Countries"): the caption is inside the link */
 div.image-bedps figcaption:hover {color: var(--er-link-hover);}
 body.dark-mode .image-bedps {border-color: var(--er-card-bg);} /* image cards: no visible border in dark mode (as Display Posts' small cards) */
