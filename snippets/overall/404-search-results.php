@@ -86,6 +86,7 @@ add_filter( 'template_include', function( $template ) {
             $shown++;
         }
         $cards = ob_get_clean();
+        $GLOBALS['er_has_cpt_grid'] = true; // the scripts for more cards on scroll (Eric Companion PHP 9b–9d)
         global $wp_query;
         $loop_html = '<div class="er-cpt-grid" data-search="' . esc_attr( get_search_query() ) . '"'
                    . ' data-limit="' . esc_attr( $limit ) . '" data-offset="' . esc_attr( $shown ) . '">'
