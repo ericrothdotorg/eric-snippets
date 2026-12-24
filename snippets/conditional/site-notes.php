@@ -137,7 +137,6 @@ function er_notes_settings() {
 				'box-shadow'               => array( 'Group', 'a shadow (dark mode: the card look)' ),
 				'resizable-box'            => array( 'Group', '350px high, scrolls, the height can be dragged' ),
 				'image-bedps'              => array( 'Image', "a card like Display Posts' (16:9, the caption as title)" ),
-				'image-bedps-figcaption'   => array( 'caption in Custom HTML (Photo Album)', 'the card title' ),
 			),
 			'Images and video' => array(
 				'zoom'                     => array( 'Image', '35% wide, full size on hover' ),
