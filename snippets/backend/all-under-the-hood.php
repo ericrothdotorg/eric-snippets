@@ -29,6 +29,16 @@ function er_stay_logged_in($expiration, $user_id) {
 }
 add_filter('auth_cookie_expiration', 'er_stay_logged_in', 99, 2);
 
+// Security Headers for visitors' pages (WordPress sends its own on the login and in the admin)
+add_action('send_headers', function () {
+    header('Strict-Transport-Security: max-age=31536000'); // HTTPS only, for 1 year; this domain, not its subdomains
+    send_nosniff_header();                                 // File types as declared, no guessing
+    if (!is_embed()) {
+        send_frame_options_header();                       // No other site may frame a page; WordPress's embed cards stay possible
+    }
+    header_remove('X-Powered-By');                         // PHP version
+});
+
 // Remove Site Health Access
 remove_filter('user_has_cap', 'wp_maybe_grant_site_health_caps', 1, 4);
 
