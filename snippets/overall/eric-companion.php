@@ -13,7 +13,7 @@
 //   3. HEAD                    no white flash in dark mode; each topic's hero picture
 //   4. HERO                    the big banner at the top of pages [er_hero]
 //   5. COLLECTION GRIDS        card grids on My Blog, My Interests …, filter pills, more cards on scroll
-//                              [er_cpt_archive]
+//                              [er_cpt_archive]; the search also finds text in synced patterns
 //   6. RELATED                 the cards below an entry [er_related_posts]
 //   7. ENTRY END               the end of every entry and page [er_entry_end]: What's More, This Entry
 //                              [er_this_entry], share buttons and previous / next [er_entry_footer];
@@ -1466,6 +1466,26 @@ function er_load_more_handler() {
 
 	wp_send_json_success( [ 'html' => $html, 'has_more' => $has_more ] );
 }
+
+// ---- 5d. Search: the text of synced patterns counts too ----
+// An entry stores only a reference to a synced pattern ("ref":id), so WordPress search misses the text visitors
+// read there. Each search word may now also stand in a pattern the entry uses. Lives here, not in 404 & Search
+// Results: the load-more handler (5c) needs it too. The lists in the admin keep WordPress's own search.
+add_filter( 'posts_search', function( $search ) {
+	if ( $search === '' || ( is_admin() && ! wp_doing_ajax() ) ) {
+		return $search;
+	}
+	global $wpdb;
+	return preg_replace_callback(
+		"/\({$wpdb->posts}\.post_content LIKE ('(?:[^'\\\\]|\\\\.)*')\)/s",
+		fn( $m ) => "({$m[0]} OR EXISTS ( SELECT 1 FROM {$wpdb->posts} AS er_pattern
+			WHERE er_pattern.post_type = 'wp_block' AND er_pattern.post_status = 'publish' AND er_pattern.post_password = ''
+			AND er_pattern.post_content LIKE {$m[1]}
+			AND ( {$wpdb->posts}.post_content LIKE CONCAT( '%\"ref\":', er_pattern.ID, '}%' )
+				OR {$wpdb->posts}.post_content LIKE CONCAT( '%\"ref\":', er_pattern.ID, ',%' ) ) ))",
+		$search
+	) ?? $search;
+} );
 
 // ======================================
 // 6. RELATED
