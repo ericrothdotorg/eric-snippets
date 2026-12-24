@@ -942,11 +942,11 @@ function er_hero_shortcode() {
 
 	return '<div class="er-hero-section' . ( $bg ? ' has-background-dim' : ' er-hero--no-image' ) . '" data-type="' . $type . '">'
 		. $bg
-		. '<div class="er-hero-inner"><header class="er-entry-header">'
+		. '<div class="er-hero-inner"><div class="er-entry-header">'
 		. '<h1 class="page-title">' . esc_html( $title ) . '</h1>'
 		. ( $description ? '<div class="page-description er-hidden-sm">' . wp_kses_post( $description ) . '</div>' : '' )
 		. er_breadcrumbs()
-		. '</header></div></div>';
+		. '</div></div></div>';
 }
 add_shortcode( 'er_hero', 'er_hero_shortcode' );
 

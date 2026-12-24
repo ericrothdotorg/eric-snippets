@@ -35,7 +35,7 @@ function er_essentials_texts() {
         'cookieLabel'       => 'Cookie notice',            // screen readers
         'cookieClose'       => 'Close cookie notice',      // screen readers
         'cookieAcceptLabel' => 'Accept all cookies',       // screen readers
-        'cookieRejectLabel' => 'Reject optional cookies',  // screen readers
+        'cookieRejectLabel' => 'Essentials only, reject optional cookies',  // screen readers
         // [post_stats] in the sidebar (cached 1 hour per entry: CACHE_POST_STATS)
         'psMinutes'         => '%d min',
         'psRead'            => 'Read · %s Words',
