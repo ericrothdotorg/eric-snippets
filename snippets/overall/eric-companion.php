@@ -1878,7 +1878,7 @@ add_action( 'wp_footer', function() {
 			// Read active Filter from the grid (server-set: ?taxonomy on listing pages, the term on archives)
 			const activeSlug = grid.dataset.activeSlug || '';
 
-			// Fetch next batch and append — callable from the observer and the <details> open handler.
+			// Fetch next batch and append
 			function loadMore() {
 				if ( loading || ! hasMore ) return;
 				loading = true;
@@ -1908,39 +1908,24 @@ add_action( 'wp_footer', function() {
 						} else {
 							hasMore = false;
 						}
-						if ( ! hasMore ) { sentinel.remove(); } // list complete: the placeholder goes, the footer follows the last card
 						loading = false;
-						maybeLoad();
+						// List complete: the placeholder goes, the footer follows the last card. Else watch it anew: the
+						// observer reports only changes, so a placeholder still in reach after the new cards would stay silent.
+						observer.unobserve( sentinel );
+						if ( hasMore ) { observer.observe( sentinel ); } else { sentinel.remove(); }
 					} )
 					.catch( function() { loading = false; } );
 			}
 
-			// Load if this grid's sentinel is within 200px of the viewport now.
-			// A hidden sentinel (collapsed <details>) has a zero-size rect, so it's skipped.
-			function maybeLoad() {
-				if ( loading || ! hasMore ) return;
-				const rect = sentinel.getBoundingClientRect();
-				const inView = rect.top < ( window.innerHeight + 200 ) && rect.bottom > 0;
-				const hasLayout = rect.width > 0 || rect.height > 0;
-				if ( inView && hasLayout ) { loadMore(); }
-			}
-
+			// From 800px before the end, so fast scrolling doesn't pass it by. In a closed <details> the sentinel has
+			// no layout; opening it counts as a change, so the observer reports it then.
 			const observer = new IntersectionObserver( function( entries ) {
 				entries.forEach( function( entry ) {
 					if ( entry.isIntersecting ) { loadMore(); }
 				} );
-			}, { rootMargin: '200px' } );
+			}, { rootMargin: '800px' } );
 
 			observer.observe( sentinel );
-
-			// If this grid sits inside a <details>, its sentinel has no layout
-			// while collapsed, so the observer never fires. Re-check on open.
-			const detailsParent = grid.closest( 'details' );
-			if ( detailsParent ) {
-				detailsParent.addEventListener( 'toggle', function() {
-					if ( detailsParent.open ) { maybeLoad(); }
-				} );
-			}
 		} );
 
 <?php endif; ?>
