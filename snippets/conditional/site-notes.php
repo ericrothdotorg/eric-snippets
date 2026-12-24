@@ -120,7 +120,6 @@ function er_notes_settings() {
 			'Text' => array(
 				'two-columns-text'         => array( 'Paragraph, List', 'the text in 2 columns (1 below 782px)' ),
 				'three-columns-text'       => array( 'Paragraph, List', 'the text in 3 columns (1 below 782px)' ),
-				'four-columns-text'        => array( 'Paragraph, List', 'the text in 4 columns (1 below 782px)' ),
 				'left-align'               => array( 'any block', 'the text left; on a flex-container: the items left' ),
 				'emphasized-design-green'  => array( 'Paragraph', 'italic, green, a line on the left, indented' ),
 				'emphasized-design-orange' => array( 'Paragraph', 'italic, orange, a line on the left, indented' ),
@@ -135,11 +134,9 @@ function er_notes_settings() {
 				'card-highlight'           => array( 'Group, Column', 'the card look, tight lines (Site Journey)' ),
 				'er-tiles'                 => array( 'Custom HTML holding card-highlight boxes', 'four tiles in a row, each a title, er-tile-value and er-tile-note (Site Journey, This Entry)' ),
 				'box-shadow'               => array( 'Group', 'a shadow (dark mode: the card look)' ),
-				'resizable-box'            => array( 'Group', '350px high, scrolls, the height can be dragged' ),
 				'image-bedps'              => array( 'Image', "a card like Display Posts' (16:9, the caption as title)" ),
 			),
 			'Images and video' => array(
-				'zoom'                     => array( 'Image', '35% wide, full size on hover' ),
 				'zoom-x2'                  => array( 'Image', 'twice the size on hover' ),
 				'blob-animation'           => array( 'Image', 'a slowly changing blob shape, still on hover' ),
 				'profile-photo'            => array( 'Column with an Image', 'a round photo; from 782px the column a fixed width' ),
@@ -1011,8 +1008,8 @@ add_shortcode( 'er_shortcodes', function () {
 
 // ---- 6. [er_classes]: the classes to put on blocks, for the private page Site Notes ----
 // The classes in SETTINGS (0), by their groups there, sorted by name within a group. Where: every snippet or
-// theme file that names the class as a selector (.class; without a hyphen not right after a name, as obj.zoom in
-// a script) or, with a hyphen, also as a string ('class', e.g. a slider profile); this snippet left out. None:
+// theme file that names the class as a selector (.class, .a.b too) or as a string ('class', e.g. a slider profile);
+// this snippet left out. None:
 // "not found" (the class is gone, its row can go). Returns group => [ class => [ on, note, where (labels) ] ]
 function er_notes_class_rows() {
 	$sources = er_notes_sources();
@@ -1021,9 +1018,7 @@ function er_notes_class_rows() {
 		foreach ( $classes as $class => list( $on, $note ) ) {
 			$where   = array();
 			$name    = preg_quote( $class, '/' );
-			$pattern = false === strpos( $class, '-' )
-				? '/(?<![\w$)\]])\.' . $name . '(?![\w-])/'       // no hyphen: a selector not after a name (obj.zoom in a script is no class)
-				: '/(?:\.' . $name . '|[\'"]' . $name . '[\'"])(?![\w-])/'; // with one: any selector (.a.b too) or a string
+			$pattern = '/(?:\.' . $name . '|[\'"]' . $name . '[\'"])(?![\w-])/';
 			foreach ( $sources as $label => $code ) {
 				if ( false === strpos( $code, 'function er_notes_settings' ) && preg_match( $pattern, $code ) ) {
 					$where[] = $label;

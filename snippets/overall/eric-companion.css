@@ -48,13 +48,12 @@
 
 /* ---- Text as columns (also lists: the class on the List block). The line between the columns only
    for text: a list's bullets already separate its columns. ---- */
-.two-columns-text, .three-columns-text, .four-columns-text {column-gap: 40px;}
-:is(.two-columns-text, .three-columns-text, .four-columns-text):not(ul, ol) {column-rule: 1px solid var(--color-5);}
-body.dark-mode :is(.two-columns-text, .three-columns-text, .four-columns-text):not(ul, ol) {column-rule-color: var(--color-4);}
+.two-columns-text, .three-columns-text {column-gap: 40px;}
+:is(.two-columns-text, .three-columns-text):not(ul, ol) {column-rule: 1px solid var(--color-5);}
+body.dark-mode :is(.two-columns-text, .three-columns-text):not(ul, ol) {column-rule-color: var(--color-4);}
 .two-columns-text {column-count: 2;}
 .three-columns-text {column-count: 3;}
-.four-columns-text {column-count: 4;}
-@media (max-width:781px) {.two-columns-text, .three-columns-text, .four-columns-text {column-count: 1; column-gap: 0; column-rule: none;}}
+@media (max-width:781px) {.two-columns-text, .three-columns-text {column-count: 1; column-gap: 0; column-rule: none;}}
 
 /* ---- (Emphasized) design blocks ----
    Colours come from --er-orange / --er-green / --er-purple (style.css): they switch on dark
@@ -194,8 +193,6 @@ body.dark-mode .wp-block-tab-list button[aria-selected="true"] {background: var(
 /* ---- B3. Image styles & effects ---- */
 .wp-block-image a img {transition: transform 0.3s ease;}
 .wp-block-image a:hover img {transform: scale(1.05);}
-.zoom {width: 35%; transition: transform 1.5s ease-in-out;}
-.zoom:hover {transform: scale(2.857);} /* 100% / 35% = 2.857 */
 .zoom-x2 {transition: transform 1.5s ease-in-out;}
 .zoom-x2:hover {transform: scale(2);}
 .blob-animation img {animation: animate-blob 7.5s ease-in-out infinite alternate;}
@@ -248,7 +245,6 @@ body.dark-mode .image-bedps {border-color: var(--er-card-bg);} /* image cards: n
 
 /* ---- B7. Boxes ---- */
 .box-shadow {box-shadow: 6px 6px 9px rgba(0, 0, 0, 0.25);}
-.resizable-box {height: 350px; resize: vertical; overflow: auto; padding: 25px 25px 0; background: var(--er-card-bg); border: solid transparent; border-width: 1px 1px 25px; border-radius: 25px; outline: var(--er-card-border); outline-offset: -1px;} /* the bottom 25px are border, not padding: the content scrolls above them and never runs into the lower edge; the background shows through (no ::after: the editor owns it). The card's line is an outline on the edge, so it runs along the bottom too */
 :where(body.dark-mode) .box-shadow {background: var(--er-card-bg); border: var(--er-card-border);} /* dark mode: a shadow can't be seen, so the box gets the card look; :where() keeps it at class strength, so hover colours still win */
 
 /* ---- B7a. Round buttons, bottom right: back to top (Site Essentials & Cookies), language (Language Switcher),

@@ -252,7 +252,6 @@ function er_fix_wp_lightbox_js() {
         setTimeout(function() {
             var overlay = document.querySelector(".wp-lightbox-overlay");
             if (!overlay) return;
-            overlay.classList.remove("zoom");
             overlay.style.cssText += "position:fixed!important;top:0!important;left:0!important;width:100vw!important;height:100vh!important;height:100dvh!important;";
             var containers = document.querySelectorAll(".lightbox-image-container");
             containers.forEach(function(container) {
