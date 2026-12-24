@@ -85,9 +85,9 @@ body.dark-mode :is(.two-columns-text, .three-columns-text, .four-columns-text):n
 }
 .column-highlight {padding: 0.5rem 0.25rem;}
 .paragraph-highlight {padding: var(--wp--preset--spacing--large);}
-.card-highlight {padding: 20px 24px;}
+.card-highlight {padding: 25px;}
 .card-highlight > * {margin-block: 0;}
-.card-highlight > * + * {margin-top: 0.25rem;}
+.card-highlight > * + * {margin-top: 5px;}
 
 /* ---- Tiles: er-tiles, a row of card-highlight boxes (This Entry below an entry, Site Journey) ----
    Each box: its title, er-tile-value, er-tile-note. Four in a row, equally high. A number in the text is a <b>, the
@@ -245,7 +245,6 @@ body.dark-mode .image-bedps {border-color: var(--er-card-bg);} /* image cards: n
 .wp-element-button:hover, .wp-block-button__link:hover {transform: scale(1.05);}
 
 /* ---- B7. Boxes ---- */
-.text-box {overflow: hidden; padding: 25px; margin-bottom: 25px;}
 .box-background {background: var(--er-card-bg); border: var(--er-card-border); transition: background 0.2s ease;} /* the card colours, light + dark: theme tokens */
 .box-shadow {box-shadow: 6px 6px 9px rgba(0, 0, 0, 0.25);}
 .resizable-box {height: 350px; resize: vertical; overflow: auto; padding: 25px 25px 0; border-bottom: 25px solid transparent; border-radius: 25px;} /* the bottom 25px are border, not padding: the content scrolls above them and never runs into the lower edge; the background shows through (no ::after: the editor owns it) */
