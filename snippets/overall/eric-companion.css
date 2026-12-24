@@ -228,7 +228,10 @@ body.dark-mode .wp-image-148107 {content: url("/wp-content/uploads/2025/07/githu
 }
 .image-bedps img:hover {transform: scale(1.05);}
 /* bedps captions act as card titles (medium size, bold). Written specifically enough to win over the theme's figcaption rule and the base rule. */
-figure.image-bedps figcaption.wp-element-caption {margin-top: 16px; margin-bottom: 16px; font-size: var(--er-fs-md); font-weight: var(--er-fw-bold);}
+figure.image-bedps figcaption.wp-element-caption,
+div.image-bedps figcaption {margin-top: 16px; margin-bottom: 16px; font-size: var(--er-fs-md); font-weight: var(--er-fw-bold);}
+div.image-bedps figcaption {color: var(--er-link);} /* Custom HTML (Photo Album, "The Countries"): the caption is inside the link */
+div.image-bedps figcaption:hover {color: var(--er-link-hover);}
 .image-bedps-figcaption {margin-top: 16px !important; margin-bottom: 16px !important; font-size: var(--er-fs-md) !important; color: var(--er-link) !important;} /* Custom HTML: Photo Album "The Countries" */
 .image-bedps-figcaption:hover {color: var(--er-link-hover) !important;}
 body.dark-mode .image-bedps {border-color: var(--er-card-bg);} /* image cards: no visible border in dark mode (as Display Posts' small cards) */
