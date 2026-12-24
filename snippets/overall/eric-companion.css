@@ -247,8 +247,7 @@ body.dark-mode .image-bedps {border-color: var(--er-card-bg);} /* image cards: n
 /* ---- B7. Boxes ---- */
 .box-background {background: var(--er-card-bg); border: var(--er-card-border); transition: background 0.2s ease;} /* the card colours, light + dark: theme tokens */
 .box-shadow {box-shadow: 6px 6px 9px rgba(0, 0, 0, 0.25);}
-.resizable-box {height: 350px; resize: vertical; overflow: auto; padding: 25px 25px 0; border-bottom: 25px solid transparent; border-radius: 25px;} /* the bottom 25px are border, not padding: the content scrolls above them and never runs into the lower edge; the background shows through (no ::after: the editor owns it) */
-.resizable-box.box-background {border-color: transparent; outline: var(--er-card-border); outline-offset: -1px;} /* the card's line as an outline on the edge, so it runs along the bottom too */
+.resizable-box {height: 350px; resize: vertical; overflow: auto; padding: 25px 25px 0; background: var(--er-card-bg); border: solid transparent; border-width: 1px 1px 25px; border-radius: 25px; outline: var(--er-card-border); outline-offset: -1px;} /* the bottom 25px are border, not padding: the content scrolls above them and never runs into the lower edge; the background shows through (no ::after: the editor owns it). The card's line is an outline on the edge, so it runs along the bottom too */
 :where(body.dark-mode) .box-shadow {background: var(--er-card-bg); border: var(--er-card-border);} /* dark mode: a shadow can't be seen, so the box gets the card look; :where() keeps it at class strength, so hover colours still win */
 
 /* ---- B7a. Round buttons, bottom right: back to top (Site Essentials & Cookies), language (Language Switcher),

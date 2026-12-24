@@ -22,8 +22,8 @@ add_filter( 'the_content', 'er_counter_mark', 99 ); // counters from shortcodes 
 // ===========================================
 // STYLES → Head (critical, prevents CLS)
 // Markup: <div class="counter-grid counter-discs"> or <div class="counter-grid counter-tiles">,
-// each card <div class="counter-card box-background box-shadow"> (card colours, light + dark:
-// Eric Companion CSS). The shape is chosen in the markup, never by where the grid sits.
+// each card <div class="counter-card box-shadow"> (box-shadow: Eric Companion CSS).
+// The shape is chosen in the markup, never by where the grid sits.
 // ===========================================
 
 add_action('wp_head', function() {
@@ -32,7 +32,7 @@ add_action('wp_head', function() {
     <style id="er-counter-css">
         /* Shared by both shapes */
         .counter-grid {display: grid;}
-        .counter-card {display: flex; align-items: center; transition: transform 0.2s ease, background 0.2s ease;}
+        .counter-card {display: flex; align-items: center; background: var(--er-card-bg); border: var(--er-card-border); transition: transform 0.2s ease, background 0.2s ease;} /* the card colours, light + dark: theme tokens */
         .counter-card:hover {background: var(--er-card-bg-hover);}
         .counter-body {color: var(--color-3);}
         .counter-card a small {color: var(--er-link);} /* a linked title line: link colours (light + dark: theme tokens); unlinked counters (My Competencies) keep their grey */
