@@ -14,8 +14,8 @@
 //   5. COLLECTION GRIDS        card grids on My Blog, My Interests …, filter pills, more cards on scroll
 //                              [er_cpt_archive]
 //   6. RELATED                 the cards below an entry [er_related_posts]
-//   7. ENTRY END               the end of every entry and page [er_entry_end]: What's More, This Entry
-//                              [er_this_entry], share buttons and previous / next [er_entry_footer];
+//   7. ENTRY END               the end of every entry and page [er_entry_end]: This Entry [er_this_entry],
+//                              share buttons, What's More (entries), previous / next [er_entry_footer];
 //                              the page tour; Random [er_page_random]; a filtered list's end: the row
 //                              of the other topics
 //   8. HEADER                  header on scroll, icon links in the mobile menu
@@ -23,6 +23,7 @@
 //                              open accordions remembered, whole card clickable
 //  10. TEMPLATES               quotes and traits shown without sidebar
 //  11. WORDPRESS CORE          /random/ switched off (/surprise/ is the site's own)
+//  12. SIDEBAR                 the list of the entry's headings [er_contents]
 //
 // HOW TO READ IT
 //
@@ -70,6 +71,8 @@ function er_companion_texts() {
 		'nextPost'     => 'Next Post',
 		'prevPage'     => 'Previous Page',	// on pages (the page tour, 7e)
 		'nextPage'     => 'Next Page',
+		// Sidebar: the list of the entry's headings (12)
+		'contents'     => 'Contents',
 		// Dark mode switch (screen readers)
 		'darkOn'       => 'Dark mode enabled',
 		'darkOff'      => 'Light mode enabled',
@@ -1315,8 +1318,8 @@ add_shortcode( 'er_related_posts', function() {
 // ======================================
 // 7. ENTRY END (entries and pages)
 // ======================================
-// On the site: below an entry or a published page, the synced pattern Entry End: What's More (entries),
-// This Entry (7g), then the share buttons and the links to the previous / next one (7a).
+// On the site: below an entry or a published page, the synced pattern Entry End: This Entry (7g), the
+// share buttons (7a), What's More (entries), then the links to the previous / next one (7a).
 // Entries: previous / next within the same topic. Pages: the page tour (7e), in a circle. Nothing on private
 // pages, among them the 404 and search pages (snippet 404 & Search & Results shows them through the page template).
 // German pages: German labels, no previous / next (they are outside the tour). Below it on pages: Random (7f).
@@ -1354,13 +1357,15 @@ add_shortcode( 'er_entry_end', function ( $atts ) {
 	return er_synced_pattern( er_companion_links()['entryEnd'][ 'yes' === $a['sidebar'] ? 'sidebar' : 'noSidebar' ] );
 } );
 
-// ---- 7a. [er_entry_footer]: share row + previous / next, in both Entry End patterns below This Entry ----
+// ---- 7a. [er_entry_footer]: share row + previous / next, in both Entry End patterns ----
+// part="share" or part="nav": only one of them, where What's More stands between the two (Entry End - With Sidebar).
 // CSS: Eric Companion CSS "Entry footer"; the share-link opener JS is in 7d.
-add_shortcode( 'er_entry_footer', function () {
+add_shortcode( 'er_entry_footer', function ( $atts ) {
 
 	if ( ! er_entry_end_shown() ) {
 		return '';
 	}
+	$part = shortcode_atts( array( 'part' => '' ), $atts )['part'];
 	$post = get_queried_object(); // the page shown: on My Blog the posts page, not a post of its list
 
 	// Share Targets: Label => [ href, icon-key ]
@@ -1380,7 +1385,9 @@ add_shortcode( 'er_entry_footer', function () {
 	$tx   = er_companion_texts();
 	$de   = er_is_german( $post->ID );
 	$page = 'page' === get_post_type( $post );
-	if ( $page ) {
+	if ( 'share' === $part ) {
+		$prev = $next = null;
+	} elseif ( $page ) {
 		list( $prev, $next ) = er_page_tour_neighbours( $post->ID );
 	} else {
 		$taxonomy_map = er_taxonomy_map();
@@ -1388,11 +1395,15 @@ add_shortcode( 'er_entry_footer', function () {
 		$prev         = get_previous_post( true, '', $taxonomy ); // true = within same term
 		$next         = get_next_post( true, '', $taxonomy );
 	}
+	if ( 'nav' === $part && ! $prev && ! $next ) {
+		return '';
+	}
 
 	ob_start();
 	?>
 	<div class="er-entry-footer">
 
+		<?php if ( 'nav' !== $part ) : ?>
 		<div class="er-pf-net">
 			<span class="er-pf-net-label"><?php echo esc_html( $de ? $tx['shareThisDe'] : $tx['shareThis'] ); ?></span>
 			<div class="er-pf-net-links">
@@ -1414,6 +1425,10 @@ add_shortcode( 'er_entry_footer', function () {
 				<?php endforeach; ?>
 			</div>
 		</div>
+		<?php
+			echo er_entry_footer_js(); // share-opener JS, once per page; inside the box, so the output is one <div>
+		endif;
+		?>
 
 		<?php if ( $prev || $next ) : ?>
 		<nav class="er-postnav" aria-label="<?php echo esc_attr( $tx['postNav'] ); ?>">
@@ -1446,8 +1461,6 @@ add_shortcode( 'er_entry_footer', function () {
 
 		</nav>
 		<?php endif; ?>
-
-		<?php echo er_entry_footer_js(); // share-opener JS, once per page; inside the box, so the output is one <div> ?>
 	</div>
 	<?php
 	return ob_get_clean();
@@ -1614,42 +1627,24 @@ add_shortcode( 'er_page_random', function () {
 	return '<div class="er-page-random">' . er_synced_pattern( $id ) . '</div>';
 } );
 
-// ---- 7g. [er_this_entry place="sidebar|end" sidebar="yes"]: This Entry ----
+// ---- 7g. [er_this_entry]: This Entry ----
 // Where the entry stands in the whole: the frame is here, the content comes from other snippets through filters. Site
 // Atlas adds what the visitor has read (Site Journey), World Map where the entry is read (Site Reach); with those
-// snippets off nothing shows. Layout: Eric Companion CSS (This Entry, Tiles).
-// place="sidebar": in the theme's sidebar part (screens 1440px and wider, posts and interests).
-//   er_this_entry_parts ( $parts, $post_id ): each part one <div class="er-this-entry-part">, the page's card
-//   (er_this_entry_card), then its text in <div class="er-this-entry-text">.
-// place="end" (the default): in Entry End, before the share row; sidebar="yes" in "Entry End - With Sidebar", where it
-// shows only while the sidebar is hidden (below 1440px), so it never shows twice.
+// snippets off nothing shows. In both Entry End patterns, first. Layout: Eric Companion CSS (This Entry, Tiles).
 //   er_this_entry_tiles ( $tiles, $post_id ): each tile array( title, value, note ), value and note as HTML.
 //   er_this_entry_below ( $html, $post_id ): what stands below the tiles.
 // Not on German pages (outside Site Journey).
-// A part's card: the page it stands for ($path, as home_url() takes it) as a Display Posts card, its featured image
-// and title, as every card on the site.
-function er_this_entry_card( $path ) {
-	$page = get_page_by_path( trim( $path, '/' ) );
-	return $page ? do_shortcode( '[display-posts post_type="page" id="' . (int) $page->ID . '" image_size="medium" wrapper="div" wrapper_class="display-posts-listing er-this-entry-card"]' ) : '';
-}
-
-add_shortcode( 'er_this_entry', function ( $atts ) {
-	$a = shortcode_atts( array( 'place' => 'end', 'sidebar' => '' ), $atts );
-	if ( ! er_entry_end_shown() || er_is_german( get_queried_object_id() ) ) {
+add_shortcode( 'er_this_entry', function () {
+	$id = get_queried_object_id();
+	if ( ! er_entry_end_shown() || er_is_german( $id ) ) {
 		return '';
-	}
-	$id    = get_queried_object_id();
-	$title = esc_html( er_companion_texts()['thisEntry'] );
-	if ( 'sidebar' === $a['place'] ) {
-		$parts = apply_filters( 'er_this_entry_parts', array(), $id );
-		return $parts ? '<section class="er-this-entry is-sidebar"><h2 class="widget-title">' . $title . '</h2><div class="er-stack er-this-entry-parts">' . implode( '', $parts ) . '</div></section>' : '';
 	}
 	$tiles = '';
 	foreach ( apply_filters( 'er_this_entry_tiles', array(), $id ) as list( $name, $value, $note ) ) {
 		$tiles .= '<div class="card-highlight"><p><strong>' . esc_html( $name ) . '</strong></p><span class="er-tile-value">' . $value . '</span><span class="er-tile-note">' . $note . '</span></div>';
 	}
-	return $tiles ? '<section class="er-this-entry is-end' . ( 'yes' === $a['sidebar'] ? ' is-beside-sidebar' : '' ) . '" aria-labelledby="This-Entry">' // a heading like What's More, Related and Random
-		. '<h3 id="This-Entry" class="wp-block-heading er-this-entry-title">' . $title . '</h3><div class="er-tiles">' . $tiles . '</div>' . apply_filters( 'er_this_entry_below', '', $id ) . '</section>' : '';
+	return $tiles ? '<section class="er-this-entry" aria-labelledby="This-Entry">' // a heading like What's More, Related and Random
+		. '<h3 id="This-Entry" class="wp-block-heading er-this-entry-title">' . esc_html( er_companion_texts()['thisEntry'] ) . '</h3><div class="er-tiles">' . $tiles . '</div>' . apply_filters( 'er_this_entry_below', '', $id ) . '</section>' : '';
 } );
 
 // ---- 7h. The row of the other topics: the end of a filtered list ----
@@ -2047,3 +2042,23 @@ add_filter( 'single_template_hierarchy', 'er_route_no_sidebar' );
 // Must run everywhere (therefore not in Site Essentials snippet): WP also reads this filter in the admin, when it saves the permalinks.
 
 add_filter( 'wp_enable_random_content_redirect', '__return_false' );
+
+// ======================================
+// 12. SIDEBAR
+// ======================================
+// On the site: at the top of the sidebar, "Contents", the entry's headings as links to them.
+// Its H2 and H3 with an HTML anchor (Advanced → HTML anchor); one without an anchor is not listed. Noted while the
+// entry renders, so headings from synced patterns count too; the sidebar comes after it.
+
+add_filter( 'render_block_core/post-content', function ( $html ) {
+	preg_match_all( '#<h[23]\b[^>]*\sid="([^"]+)"[^>]*>(.*?)</h[23]>#s', $html, $GLOBALS['er_entry_headings'], PREG_SET_ORDER );
+	return $html;
+} );
+
+add_shortcode( 'er_contents', function () {
+	$links = '';
+	foreach ( $GLOBALS['er_entry_headings'] ?? array() as list( , $anchor, $text ) ) {
+		$links .= '<li><a href="#' . esc_attr( $anchor ) . '">' . esc_html( wp_strip_all_tags( $text ) ) . '</a></li>';
+	}
+	return $links ? '<section class="er-contents"><h2 class="widget-title">' . esc_html( er_companion_texts()['contents'] ) . '</h2><ul>' . $links . '</ul></section>' : '';
+} );

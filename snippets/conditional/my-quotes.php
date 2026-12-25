@@ -416,7 +416,7 @@ function er_q_output_styles() {
 		/* ---- [Q2] As the last block of a column / group: 25px below, as a plain quote there (style.css §8), not the base 70px ---- */
 		:root :where(.is-layout-flow) > .my-quote-text-content:last-child > .wp-block-quote {margin-block-end: 25px;}
 
-		/* ---- [Q8] RANDOM QUOTE in the sidebar: the quote box as wide as the card, flush left, the sidebar's small size (as This Entry there), the cite below it ---- */
+		/* ---- [Q8] RANDOM QUOTE in the sidebar: the quote box as wide as the card, flush left, the sidebar's small size (as Statistics there), the cite below it ---- */
 		.my-quote-random .wp-block-quote {width: auto; max-width: none; margin: 16px 0 0; padding: 0 14px;}
 		.my-quote-random .wp-block-quote :is(p, ul, li) {text-align: left; font-size: var(--er-fs-sm);}
 		.my-quote-random .wp-block-quote cite {position: static; display: block; margin-top: 0.6em; text-align: right;}

@@ -88,21 +88,22 @@ body.dark-mode :is(.two-columns-text, .three-columns-text):not(ul, ol) {column-r
 .card-highlight > * {margin-block: 0;}
 .card-highlight > * + * {margin-top: 5px;}
 
-/* ---- Tiles: er-tiles, a row of card-highlight boxes (This Entry below an entry, Site Journey) ----
-   Each box: its title, er-tile-value, er-tile-note. Four in a row, equally high. A number in the text is a <b>, the
-   first one purple ("3 of 36", "Then 8 left"; This Entry in the sidebar too), a name in bold a <strong>; is-num: the
-   whole value is a number. */
-.er-tiles {display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--er-para-gap);}
+/* ---- Tiles: er-tiles, card-highlight boxes (This Entry below an entry, Site Journey) ----
+   Each box: its title, er-tile-value, er-tile-note. A number in the text is a <b>, the first one purple ("3 of 36",
+   "Then 8 left"), a name in bold a <strong>; is-num: the whole value is a number.
+   Compact, as the tiles Views and Likes. Equally high; four in a row, two by two or one below the other, by the room
+   the tiles have, not by the screen: four from 920px (beside the sidebar: 932px), two from 2 × 270px. The columns'
+   minimum width does it: 22% lets four fit, 40% two (never three). */
+.er-tiles {display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, clamp(22%, (920px - 100%) * 999, max(40%, 270px))), 1fr)); gap: var(--er-para-gap); font-size: var(--er-fs-sm);}
+.er-tiles > .card-highlight {padding: 14px;}
 .er-tile-value {display: block; font-size: var(--er-fs-xl); font-weight: var(--er-fw-bold); line-height: 1.2; color: var(--color-4);}
-.er-tiles .er-tile-value {font-size: var(--er-fs-lg);} /* a step smaller, so that nearly every title fits on one line */
+.er-tiles .er-tile-value {font-size: var(--er-fs-quote);} /* 17-18 px, so that nearly every title fits on one line */
 body.dark-mode .er-tile-value {color: var(--color-7);}
 :is(body, body.dark-mode) .er-tile-value.is-num {color: var(--er-purple);}
 .er-tile-value:has(> b) {font-weight: var(--er-fw-normal);}
 .er-tile-note {display: block; font-style: italic; text-align: left;} /* no justified gaps */
-:is(.er-tile-value, .er-tile-note, .er-this-entry-text) :is(b, strong) {font-weight: var(--er-fw-bold);} /* as bold as the links beside them */
-:is(.er-tile-value, .er-tile-note, .er-this-entry-text) b:first-of-type {color: var(--er-purple);}
-@media (max-width: 959px) {.er-tiles {grid-template-columns: repeat(2, minmax(0, 1fr));}}
-@media (max-width: 599px) {.er-tiles {grid-template-columns: minmax(0, 1fr);}}
+:is(.er-tile-value, .er-tile-note) :is(b, strong) {font-weight: var(--er-fw-bold);} /* as bold as the links beside them */
+:is(.er-tile-value, .er-tile-note) b:first-of-type {color: var(--er-purple);}
 
 /* ============================================================
    B. COMPONENTS
@@ -507,7 +508,7 @@ body.dark-mode article > .er-related-posts {border-top: 1px solid var(--color-3)
 .er-rel-linked {position: absolute; z-index: 2; left: 12px; top: 12px; padding: 2px 10px; border-radius: 100px; background: rgba(7, 12, 18, 0.75); color: #fafbfc; font-size: var(--er-fs-xs); letter-spacing: 0.04em; pointer-events: none;} /* No var Color: the dark chip of the enlarge buttons */
 .er-rel-linked.is-plain {position: static; display: inline-block; margin: 0 0 0.75rem;}
 
-/* ---- Entry footer: share row + prev/next (emitted by [er_entry_footer], in Entry End below entries and pages).
+/* ---- Entry footer: share row + prev/next, together or one of them (emitted by [er_entry_footer], in Entry End).
    Isolated to this component; lives here for parity with related (PHP in Eric Companion PHP, CSS here).
    JS opener (data-share) stays in Eric Companion PHP. ---- */
 .er-entry-footer {
@@ -530,7 +531,8 @@ body.single-my-quotes .er-entry-footer {margin-block-start: var(--wp--preset--sp
 .er-pf-net-links .er-pf-net-link:hover {color: var(--color-3);} /* keep this colour — don't let the theme's link-hover override it */
 
 /* Prev / Next */
-.er-postnav {position: relative; display: flex; justify-content: space-between; gap: 2.5rem; margin-top: 3.5rem;}
+.er-postnav {position: relative; display: flex; justify-content: space-between; gap: 2.5rem;}
+.er-pf-net ~ .er-postnav {margin-top: 3.5rem;} /* below the share row */
 .er-postnav::before {content: ""; position: absolute; top: 50%; left: 50%; width: 1px; height: 2.5rem; transform: translate(-50%, -50%); background: var(--color-5);} /* centre divider */
 .er-postnav-side {flex: 1 1 0; min-width: 0;}
 .er-postnav-next {text-align: right;}
@@ -540,16 +542,11 @@ body.single-my-quotes .er-entry-footer {margin-block-start: var(--wp--preset--sp
 .er-postnav-text {display: flex; flex-direction: column; min-width: 0;}
 .er-postnav-title {overflow: hidden; text-overflow: ellipsis; white-space: nowrap;} /* colours + weight from the link rule (style.css §3) */
 
-/* This Entry [er_this_entry] (Eric Companion PHP 7g). Sidebar: each part the card of its page (Display Posts), then
-   its text. Below the entry: tiles (section A); hidden from 1440px where the sidebar has it. */
-.er-this-entry.is-end {margin-block: var(--wp--preset--spacing--medium) var(--wp--preset--spacing--large);} /* below it the gap "large", as above Related and Random */
-.is-layout-flow > .er-this-entry.is-end:not(.is-beside-sidebar) {padding-top: var(--wp--preset--spacing--small);} /* pages: inside flow groups "medium" is the paragraph gap (style.css §5), so a little more above */
-.er-this-entry-title {margin: 0 0 var(--wp--preset--spacing--medium);} /* the h3 below the entry: as far from its tiles as Random's from its slider */
-.er-this-entry-part + .er-this-entry-part {margin-top: 8px;} /* a little more than the stack's gap between the two parts */
-.er-this-entry-card {margin: 0 0 10px;} /* above its text */
-.er-this-entry-text {display: flex; flex-direction: column; gap: 6px;} /* its lines and the link, 6px apart */
-.er-this-entry-part p {margin: 0; font-size: var(--er-fs-sm); line-height: var(--er-lh-tight); text-align: left;} /* short lines: no justified gaps */
-@media (min-width: 1440px) {.er-this-entry.is-beside-sidebar {display: none;}}
+/* This Entry [er_this_entry] (Eric Companion PHP 7g): tiles (section A) */
+.er-this-entry {margin-block: var(--wp--preset--spacing--medium) 25px;}
+.er-this-entry + .er-entry-footer {margin-block-start: 0;} /* the 25px alone, also where "medium" is more */
+.is-layout-flow > .er-this-entry {margin-block-start: var(--wp--preset--spacing--medium); padding-top: var(--wp--preset--spacing--small);} /* entries and pages: inside flow groups "medium" is the paragraph gap (style.css §5), so a little more above, as above What's More */
+.er-this-entry-title {margin: 0 0 var(--wp--preset--spacing--medium);} /* as far from its tiles as Random's from its slider */
 
 /* Entry footer dark mode */
 body.dark-mode .er-pf-net-label {color: var(--color-7);}
@@ -802,7 +799,7 @@ main > .wp-block-columns { align-items: stretch; }
 /* ---- Search bar in the sidebar: extra space above and below it. ---- */
 .sidebar-content .wp-block-search {margin-block: 10px;}
 
-/* ---- Stack: a section's rows one below the other, 12px apart (My Blog, My Interests, This Entry). No box: the
+/* ---- Stack: a section's rows one below the other, 12px apart (My Blog, My Interests). No box: the
    sidebar's cards (Display Posts) stand on their own, its text under its heading. ---- */
 .er-stack {
 	display: flex;
@@ -817,6 +814,10 @@ main > .wp-block-columns { align-items: stretch; }
 	gap: 8px;
 }
 .er-count {white-space: nowrap;}
+
+/* ---- Contents [er_contents] (Eric Companion PHP 12): the links beside a line. ---- */
+.er-contents ul {display: flex; flex-direction: column; gap: 8px; padding-left: 14px; border-left: 3px solid var(--color-5); list-style: none; line-height: var(--er-lh-tight);}
+body.dark-mode .er-contents ul {border-left-color: var(--color-3);}
 
 /* ---- Statistics: a wide tile (Read Time + Words) over a 3-col grid of the remaining 9 metrics. Each tile has the
    sidebar's card look: the card tokens (light + dark) and round corners. ---- */

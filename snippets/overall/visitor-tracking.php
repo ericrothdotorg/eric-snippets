@@ -25,14 +25,11 @@
  *   er_trk_visitor_id()      id of the current visitor
  *   er_trk_is_datacenter()   true if the current visitor comes from a server centre
  *   er_trk_browser( $ua )    browser name from a user agent
- *   er_trk_page_reach( $url ) the cities and countries a page was read from, its
- *                            last read and its most frequent countries
- *                            (World Map: the card This Entry)
- *   er_trk_page_last( $url ) a page's last read: { city, at } (Unix time)
+ *   er_trk_page_reach( $url ) from how many countries a page was read, and the
+ *                            most frequent one (World Map: This Entry)
  *   In the browser: event "er:visitor", window.ERVisitor and sessionStorage
- *   "er_visitor", each { lat, lon, city, cc, page, browser, seen, last }, as
- *   soon as the answer to the beacon arrives; last: this page's last read
- *   before this visitor's (entries and pages only, else null).
+ *   "er_visitor", each { lat, lon, city, cc, page, browser, seen }, as soon as
+ *   the answer to the beacon arrives.
  *
  * USES
  *   er_track_post_views( $post_id ) — optional; without it the map data is
@@ -272,10 +269,7 @@ function er_trk_background_track() {
 		// Map's own per-view log (for the past table's reconcilable "X views from Y locations"). Independent of er_post_stats and the Views snippet.
 		// DEDUP: one row per visitor per page per 24h. The Past-list "views" column therefore reads as unique daily visitors, not raw page loads. Keyed on visitor_id + page_url. Does NOT affect the map dots (those read from er_live_visitors).
 		$dedup_key = 'lum_view_' . md5($visitor_id . '|' . $page_url);
-		$own_view  = (int) get_transient($dedup_key); // this visitor's row today: its id
-		// This page's last read before this visitor's (This Entry, World Map): entries and pages only
-		$last = (isset($_POST['post_id']) && absint($_POST['post_id'])) ? er_trk_page_last($page_url, $own_view) : null;
-		if (!$own_view) {
+		if (get_transient($dedup_key) === false) {
 			$wpdb->insert(
 				$wpdb->prefix . 'er_map_views',
 				array(
@@ -285,7 +279,7 @@ function er_trk_background_track() {
 				),
 				array('%s', '%s', '%s')
 			);
-			set_transient($dedup_key, (int) $wpdb->insert_id, DAY_IN_SECONDS);
+			set_transient($dedup_key, 1, DAY_IN_SECONDS);
 		}
 		// The visitor's own position, sent back to their browser only.
 		$me = array(
@@ -295,7 +289,6 @@ function er_trk_background_track() {
 			'cc'      => (string) $geo_data['countryCode'],
 			'page'    => (string) (wp_parse_url($page_url, PHP_URL_PATH) ?: '/'),
 			'browser' => er_trk_browser($user_agent),
-			'last'    => $last,
 		);
     }
     // View-Zaehlung: Gleiche Regel wie die Map (1 Besucher / 1 Seite / 24h).
@@ -374,10 +367,9 @@ function er_trk_should_skip_tracking($uri) {
     return false;
 }
 
-// Clean and normalize page URLs
-// Where a page was read from, the last ER_TRK_DAYS days: its cities (er_map_views) and, from the visitors in
-// those cities (er_live_visitors), their countries. Cities with the same name in two countries count as one.
-// Also its last read (er_trk_page_last) and its three most frequent countries by reads, most first (names).
+// Where a page was read from, the last ER_TRK_DAYS days: the number of countries, from its cities (er_map_views) and
+// the visitors in them (er_live_visitors), and the most frequent country by reads (top: its name in a list, empty: none
+// yet). Cities with the same name in two countries count as one.
 // Asked when a page is built (the cached copy then holds it); kept an hour per page.
 function er_trk_page_reach($page_url) {
     $key = 'er_trk_reach_' . md5($page_url);
@@ -403,27 +395,15 @@ function er_trk_page_reach($page_url) {
         "SELECT v.country FROM {$wpdb->prefix}er_map_views m
            JOIN (SELECT city, MAX(country) AS country FROM {$wpdb->prefix}er_live_visitors WHERE city <> '' AND country <> '' GROUP BY city) v ON v.city = m.city
           WHERE m.page_url = %s AND m.viewed_at >= %s
-          GROUP BY v.country ORDER BY COUNT(*) DESC, v.country LIMIT 3",
+          GROUP BY v.country ORDER BY COUNT(*) DESC, v.country LIMIT 1",
         $page_url, $since
     )) : array();
-    $reach = array('cities' => count($cities), 'countries' => $countries, 'last' => $cities ? er_trk_page_last($page_url) : null, 'top' => $top);
+    $reach = array('countries' => $countries, 'top' => $top);
     set_transient($key, $reach, HOUR_IN_SECONDS);
     return $reach;
 }
 
-// A page's last read with a known city, the last ER_TRK_DAYS days: { city, at } (Unix time), or null.
-// $skip: a view row left out (the beacon leaves out the visitor's own row of today).
-function er_trk_page_last($page_url, $skip = 0) {
-    global $wpdb;
-    $row = $wpdb->get_row($wpdb->prepare(
-        "SELECT city, viewed_at FROM {$wpdb->prefix}er_map_views
-          WHERE page_url = %s AND id <> %d AND city IS NOT NULL AND city <> '' AND viewed_at >= %s
-          ORDER BY viewed_at DESC, id DESC LIMIT 1",
-        $page_url, $skip, wp_date('Y-m-d H:i:s', time() - ER_TRK_DAYS * DAY_IN_SECONDS)
-    ));
-    return $row ? array('city' => $row->city, 'at' => (new DateTimeImmutable($row->viewed_at, wp_timezone()))->getTimestamp()) : null; // stored in site time
-}
-
+// Clean and normalize page URLs
 function er_trk_clean_page_url($uri) {
     // Remove query parameters for cleaner display (optional)
     $clean_uri = strtok($uri, '?');

@@ -18,7 +18,7 @@
  *                      [currently_visited_pages]       (table)
  *                      [past_visited_pages]            (table)
  *   4  This Entry .... where an entry was read (Eric Companion PHP 7g): a tile
- *                      below it, the part reach in the sidebar
+ *                      below it
  *
  * THE VIEWER
  *   The map draws the viewer at once from the answer of its own tracking
@@ -52,6 +52,7 @@ defined( 'ER_MAP_CACHE_HISTORY' ) || define( 'ER_MAP_CACHE_HISTORY', 120 ); // s
    Must match B (Site Reach JS). */
 defined( 'ER_MAP_BOX_REACH' ) || define( 'ER_MAP_BOX_REACH', '0 101.1 2000 1013.1' ); // 84°N – 60°S
 defined( 'ER_MAP_REACH_PAGE' ) || define( 'ER_MAP_REACH_PAGE', '/this-site/site-reach/' ); // This Entry links there
+defined( 'ER_MAP_ORIGIN' ) || define( 'ER_MAP_ORIGIN', '/this-site/site-journey/#Explorers-Origin' ); // the list of countries there: This Entry links to it
 
 // Every text the map and its tables show, grouped by where it shows
 function er_map_texts() {
@@ -76,7 +77,7 @@ function er_map_texts() {
 		'browser'     => 'Browser:',
 		'visitors'    => 'Visitors:',
 		'lastSeen'    => 'Last seen:',
-		'secondAgo'   => '%d second ago',	// also This Entry's "Last read"
+		'secondAgo'   => '%d second ago',
 		'secondsAgo'  => '%d seconds ago',
 		'minuteAgo'   => '%d minute ago',
 		'minutesAgo'  => '%d minutes ago',
@@ -97,19 +98,12 @@ function er_map_texts() {
 		'locationN'   => 'locations',	// "3 locations"
 		// This Entry (module 4): the tile below an entry
 		'tileTop'     => 'Most read in',	// then the country
-		'tileMore'    => 'plus %1$s countries, see %2$s',	// %1$s: the other countries, %2$s: the link to Site Reach
-		'tileMore1'   => 'plus %1$s country, see %2$s',
-		'tileMore0'   => 'See %2$s',	// no other one
+		'tileMore'    => 'plus %1$s %2$s',	// %1$s: how many other countries, %2$s: the next two texts, linked to Explorers' Origin
+		'tileOther'   => 'other',	// "plus 1 other"
+		'tileOthers'  => 'others',
+		'tileMore0'   => 'See %s',	// no other one: the link to Site Reach
 		'tileNew'     => 'Read around the world',	// no country yet: the link stands in its place
 		'tilePage'    => 'Site Reach',
-		// This Entry: the part reach in the sidebar
-		'entryReach'  => 'Read in %1$s cities, %2$s countries, last %3$d days',	// %1$s, %2$s: the numbers; also 0 cities, 0 countries
-		'entryReach1' => 'Read in %1$s cities, %2$s country, last %3$d days',
-		'entryReachCity' => 'Read in %1$s city, %2$s country, last %3$d days',	// 1 city
-		'entryLast'   => 'Last read %1$s, in %2$s',	// %1$s: "2 hours ago" (texts above), %2$s: the city
-		'entryTop'    => 'Most read in %s',	// the countries, most read first (from 2 countries on)
-		'entryAnd'    => ' and ',	// "Switzerland, Germany and the United States"
-		'entryThe'    => array( 'United', 'Republic', 'Islands', 'Kingdom', 'Netherlands', 'Philippines', 'Bahamas', 'Gambia', 'Maldives', 'Seychelles', 'Comoros' ),	// country names that take "the" (a word in them)
 	);
 }
 
@@ -1172,35 +1166,9 @@ JS;
  * 4  THIS ENTRY — where this entry or page is read (Eric Companion PHP 7g)
  *    The last ER_MAP_DAYS days (Visitor Tracking: er_trk_page_reach). Written into
  *    the page, so it shows at once; as current as the cached page. On every entry.
- *    Below the entry, one tile: the country it is read most in, how many others,
- *    the link to Site Reach.
- *    In the sidebar, the part reach: Site Reach's card, the number of cities and
- *    countries, its last read ("Last read 2 hours
- *    ago, in Lisbon") and the countries it is read most in. The last read's time
- *    is counted in the browser, and replaced by a newer one from the answer to the
- *    page view's tracking request (event "er:visitor": last).
+ *    Below the entry, one tile: the country it is read most in and how many others,
+ *    linked to Explorers' Origin on Site Journey.
  * ========================================================================== */
-
-// "2 hours ago", the number a <b> (texts secondAgo … daysAgo); the script below counts the same way
-function er_map_ago( $s ) {
-	$s = max( 0, (int) $s );
-	list( $u, $n ) = $s < 60 ? array( 'second', $s ) : ( $s < 3600 ? array( 'minute', intdiv( $s, 60 ) ) : ( $s < 86400 ? array( 'hour', intdiv( $s, 3600 ) ) : array( 'day', intdiv( $s, 86400 ) ) ) );
-	return str_replace( '%d', '<b>' . $n . '</b>', esc_html( er_map_texts()[ $u . ( 1 === $n ? 'Ago' : 'sAgo' ) ] ) );
-}
-
-// "Switzerland, Germany and the United States"
-function er_map_country_list( $names ) {
-	$t = er_map_texts();
-	foreach ( $names as &$name ) {
-		if ( 0 === strpos( $name, 'The ' ) ) { // the lookup's own "The Netherlands"
-			$name = 'the ' . substr( $name, 4 );
-		} elseif ( array_intersect( explode( ' ', $name ), $t['entryThe'] ) ) {
-			$name = 'the ' . $name;
-		}
-	}
-	$last = array_pop( $names );
-	return $names ? implode( ', ', $names ) . $t['entryAnd'] . $last : $last;
-}
 
 add_filter( 'er_this_entry_tiles', function ( $tiles, $post_id ) {
 	if ( ! function_exists( 'er_trk_page_reach' ) ) { // owner of the data: Visitor Tracking
@@ -1209,68 +1177,11 @@ add_filter( 'er_this_entry_tiles', function ( $tiles, $post_id ) {
 	$r       = er_trk_page_reach( get_permalink( $post_id ) );
 	$t       = er_map_texts();
 	$more    = $r['countries'] - 1;
-	$link    = '<a href="' . esc_url( home_url( ER_MAP_REACH_PAGE ) ) . '">' . esc_html( $t['tilePage'] ) . '</a>';
+	$link    = function ( $page, $text ) { return '<a href="' . esc_url( home_url( $page ) ) . '">' . esc_html( $text ) . '</a>'; };
+	$reach   = $link( ER_MAP_REACH_PAGE, $t['tilePage'] );
+	$note    = $more > 0 ? sprintf( esc_html( $t['tileMore'] ), '<b>' . $more . '</b>', $link( ER_MAP_ORIGIN, $t[ 1 === $more ? 'tileOther' : 'tileOthers' ] ) ) : sprintf( esc_html( $t['tileMore0'] ), $reach );
 	$tiles[] = $r['top']
-		? array( $t['tileTop'], esc_html( $r['top'][0] ), sprintf( esc_html( $t[ $more > 1 ? 'tileMore' : ( $more ? 'tileMore1' : 'tileMore0' ) ] ), '<b>' . $more . '</b>', $link ) )
-		: array( $t['tileNew'], $link, '' );
+		? array( $t['tileTop'], esc_html( $r['top'][0] ), $note )
+		: array( $t['tileNew'], $reach, '' );
 	return $tiles;
 }, 20, 2 );
-
-add_filter( 'er_this_entry_parts', function ( $parts, $post_id ) {
-	if ( ! function_exists( 'er_trk_page_reach' ) ) { // owner of the data: Visitor Tracking
-		return $parts;
-	}
-	$r = er_trk_page_reach( get_permalink( $post_id ) );
-	$t     = er_map_texts();
-	$num   = function ( $n ) { return '<b>' . number_format_i18n( $n ) . '</b>'; };
-	$text  = 1 === $r['cities'] ? $t['entryReachCity'] : ( 1 === $r['countries'] ? $t['entryReach1'] : $t['entryReach'] );
-	$lines = '<p>' . sprintf( esc_html( $text ), $num( $r['cities'] ), $num( $r['countries'] ), ER_MAP_DAYS ) . '</p>';
-	if ( ! empty( $r['last'] ) ) {
-		$lines .= '<p class="erm-te-last">' . sprintf( esc_html( $t['entryLast'] ),
-			'<time datetime="' . esc_attr( gmdate( 'c', $r['last']['at'] ) ) . '">' . er_map_ago( time() - $r['last']['at'] ) . '</time>',
-			'<span class="erm-te-city">' . esc_html( $r['last']['city'] ) . '</span>' ) . '</p>';
-		$GLOBALS['er_map_entry_last'] = true; // the script below keeps it current
-	}
-	if ( count( $r['top'] ?? array() ) > 1 ) {
-		$lines .= '<p>' . sprintf( esc_html( $t['entryTop'] ), esc_html( er_map_country_list( $r['top'] ) ) ) . '</p>';
-	}
-	$parts['reach'] = '<div class="er-this-entry-part erm-te">'
-		. ( function_exists( 'er_this_entry_card' ) ? er_this_entry_card( ER_MAP_REACH_PAGE ) : '' )
-		. '<div class="er-this-entry-text">' . $lines . '</div></div>';
-	return $parts;
-}, 20, 2 );
-
-// "Last read": counted from its time now (the cached page may be days old), then a newer last read from the
-// tracking answer replaces it. The line keeps its place and height.
-add_action( 'wp_footer', function () {
-	if ( empty( $GLOBALS['er_map_entry_last'] ) ) {
-		return;
-	}
-	$t = array_intersect_key( er_map_texts(), array_flip( array( 'secondAgo', 'secondsAgo', 'minuteAgo', 'minutesAgo', 'hourAgo', 'hoursAgo', 'dayAgo', 'daysAgo' ) ) );
-	?>
-	<script id="er-map-this-entry-js">
-	(function () {
-		var T = <?php echo wp_json_encode( $t ); ?>, at = 0;
-		function show(time, city) {
-			var s = Math.max(0, Math.floor(Date.now() / 1000 - time));
-			var u = s < 60 ? ['second', s] : s < 3600 ? ['minute', Math.floor(s / 60)] : s < 86400 ? ['hour', Math.floor(s / 3600)] : ['day', Math.floor(s / 86400)];
-			var text = T[u[0] + (u[1] === 1 ? 'Ago' : 'sAgo')].split('%d');
-			at = time;
-			document.querySelectorAll('.erm-te-last').forEach(function (p) {
-				var t = p.querySelector('time'), n = document.createElement('b');
-				n.textContent = u[1];
-				t.dateTime = new Date(time * 1000).toISOString();
-				t.replaceChildren(text[0], n, text[1]);
-				if (city) { p.querySelector('.erm-te-city').textContent = city; }
-			});
-		}
-		var first = document.querySelector('.erm-te-last time');
-		if (first) { show(Date.parse(first.dateTime) / 1000); }
-		document.addEventListener('er:visitor', function (e) {
-			var l = e.detail && e.detail.last;
-			if (l && l.at > at) { show(l.at, l.city); }
-		});
-	})();
-	</script>
-	<?php
-}, 20 );
