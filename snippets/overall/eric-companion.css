@@ -815,9 +815,11 @@ main > .wp-block-columns { align-items: stretch; }
 }
 .er-count {white-space: nowrap;}
 
-/* ---- Contents [er_contents] (Eric Companion PHP 12): the links beside a line. ---- */
-.er-contents ul {display: flex; flex-direction: column; gap: 8px; padding-left: 14px; border-left: 3px solid var(--color-5); list-style: none; line-height: var(--er-lh-tight);}
-body.dark-mode .er-contents ul {border-left-color: var(--color-3);}
+/* ---- Contents [er_contents] (Eric Companion PHP 12): a list, each level indented and 1px smaller (16, 15, 14px). ---- */
+.er-contents ul {margin-bottom: 0; padding-left: 18px; line-height: var(--er-lh-tight);}
+.er-contents ul ul {font-size: calc((var(--er-fs-body) + var(--er-fs-sm)) / 2);}
+.er-contents ul ul ul {font-size: var(--er-fs-sm);}
+.er-contents :is(li + li, li > ul) {margin-top: 0.45em;}
 
 /* ---- Statistics: a wide tile (Read Time + Words) over a 3-col grid of the remaining 9 metrics. Each tile has the
    sidebar's card look: the card tokens (light + dark) and round corners. ---- */

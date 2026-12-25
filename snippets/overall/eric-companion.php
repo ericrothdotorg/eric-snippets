@@ -2046,19 +2046,34 @@ add_filter( 'wp_enable_random_content_redirect', '__return_false' );
 // ======================================
 // 12. SIDEBAR
 // ======================================
-// On the site: at the top of the sidebar, "Contents", the entry's headings as links to them.
-// Its H2 and H3 with an HTML anchor (Advanced → HTML anchor); one without an anchor is not listed. Noted while the
-// entry renders, so headings from synced patterns count too; the sidebar comes after it.
+// On the site: at the top of the sidebar, "Contents", the entry's headings as links to them, each below the one it
+// belongs to. Every heading (H2 to H6) with an HTML anchor (Advanced → HTML anchor); one without an anchor is not
+// listed. Noted while the entry renders, so headings from synced patterns count too; the sidebar comes after it.
 
 add_filter( 'render_block_core/post-content', function ( $html ) {
-	preg_match_all( '#<h[23]\b[^>]*\sid="([^"]+)"[^>]*>(.*?)</h[23]>#s', $html, $GLOBALS['er_entry_headings'], PREG_SET_ORDER );
+	preg_match_all( '#<h([2-6])\b[^>]*\sid="([^"]+)"[^>]*>(.*?)</h\1>#s', $html, $GLOBALS['er_entry_headings'], PREG_SET_ORDER );
 	return $html;
 } );
 
 add_shortcode( 'er_contents', function () {
-	$links = '';
-	foreach ( $GLOBALS['er_entry_headings'] ?? array() as list( , $anchor, $text ) ) {
-		$links .= '<li><a href="#' . esc_attr( $anchor ) . '">' . esc_html( wp_strip_all_tags( $text ) ) . '</a></li>';
+	$list = '';
+	$open = array(); // the levels of the lists open now, the outer one first
+	foreach ( $GLOBALS['er_entry_headings'] ?? array() as list( , $level, $anchor, $text ) ) {
+		$level = max( 3, (int) $level ); // H2 as H3: both are main headings
+		$last  = count( $open ) - 1;
+		if ( ! $open || $level > $open[ $last ] ) {
+			$open[] = $level;
+			$list  .= '<ul>';
+		} else {
+			$list .= '</li>';
+			for ( ; $last && $level <= $open[ $last - 1 ]; $last-- ) {
+				array_pop( $open );
+				$list .= '</ul></li>';
+			}
+			$open[ $last ] = $level;
+		}
+		$list .= '<li><a href="#' . esc_attr( $anchor ) . '">' . esc_html( wp_strip_all_tags( $text ) ) . '</a>';
 	}
-	return $links ? '<section class="er-contents"><h2 class="widget-title">' . esc_html( er_companion_texts()['contents'] ) . '</h2><ul>' . $links . '</ul></section>' : '';
+	$list .= str_repeat( '</li></ul>', count( $open ) );
+	return $list ? '<section class="er-contents"><h2 class="widget-title">' . esc_html( er_companion_texts()['contents'] ) . '</h2>' . $list . '</section>' : '';
 } );
