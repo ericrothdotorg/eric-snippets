@@ -71,6 +71,8 @@ function er_companion_texts() {
 		'nextPost'     => 'Next Post',
 		'prevPage'     => 'Previous Page',	// on pages (the page tour, 7e)
 		'nextPage'     => 'Next Page',
+		'prevPageDe'   => 'Vorherige Seite',	// the same on German pages
+		'nextPageDe'   => 'Nächste Seite',
 		// Sidebar: the list of the entry's headings (12)
 		'contents'     => 'Contents',
 		// Dark mode switch (screen readers)
@@ -97,8 +99,9 @@ function er_companion_links() {
 		// Pages whose links are not connections, because they list everything (1g)
 		'notConnections' => array( '/this-site/site-overview/' ),
 		// The page tour (7e): pages left out, by a part of their address (with the pages below them). Left out
-		// anyway: the front page. The tour = the list on Site Overview and Previous / Next on pages.
-		'tourSkip'       => array( '/berufswelt/', '/dummy/', '/terra-gate/', '/ueber-mich/' ),
+		// anyway: the front page. The tour = the list on Site Overview and Previous / Next on pages; German
+		// pages have their own.
+		'tourSkip'       => array( '/dummy/', '/terra-gate/' ),
 		// Entry End below every entry and page (7): the synced patterns' ids, by template
 		'entryEnd'       => array( 'sidebar' => 123844, 'noSidebar' => 163931 ),
 		// Random at the end of every page (7f): the synced pattern's id, English and German
@@ -1388,7 +1391,7 @@ add_shortcode( 'er_entry_footer', function ( $atts ) {
 	if ( 'share' === $part ) {
 		$prev = $next = null;
 	} elseif ( $page ) {
-		list( $prev, $next ) = er_page_tour_neighbours( $post->ID );
+		list( $prev, $next ) = er_page_tour_neighbours( $post->ID, $de );
 	} else {
 		$taxonomy_map = er_taxonomy_map();
 		$taxonomy     = isset( $taxonomy_map[ get_post_type( $post ) ] ) ? $taxonomy_map[ get_post_type( $post ) ] : 'category';
@@ -1439,7 +1442,7 @@ add_shortcode( 'er_entry_footer', function ( $atts ) {
 					<div class="er-postnav-card">
 						<?php echo er_entry_footer_thumb( $prev, $prev_url ); ?>
 						<span class="er-postnav-text">
-							<span class="er-postnav-tag"><?php echo esc_html( $page ? $tx['prevPage'] : $tx['prevPost'] ); ?></span>
+							<span class="er-postnav-tag"><?php echo esc_html( $page ? $tx[ $de ? 'prevPageDe' : 'prevPage' ] : $tx['prevPost'] ); ?></span>
 							<a class="er-postnav-title" href="<?php echo esc_url( $prev_url ); ?>"><?php echo esc_html( get_the_title( $prev ) ); ?></a>
 						</span>
 					</div>
@@ -1451,7 +1454,7 @@ add_shortcode( 'er_entry_footer', function ( $atts ) {
 					$next_url = get_permalink( $next ); ?>
 					<div class="er-postnav-card">
 						<span class="er-postnav-text">
-							<span class="er-postnav-tag"><?php echo esc_html( $page ? $tx['nextPage'] : $tx['nextPost'] ); ?></span>
+							<span class="er-postnav-tag"><?php echo esc_html( $page ? $tx[ $de ? 'nextPageDe' : 'nextPage' ] : $tx['nextPost'] ); ?></span>
 							<a class="er-postnav-title" href="<?php echo esc_url( $next_url ); ?>"><?php echo esc_html( get_the_title( $next ) ); ?></a>
 						</span>
 						<?php echo er_entry_footer_thumb( $next, $next_url ); ?>
@@ -1542,6 +1545,7 @@ function er_entry_footer_js() {
 // title: the same as the core block Page List). Left out: the front page and the pages in SETTINGS
 // 'tourSkip', each with the pages below it. One list for both: the Page List on Site Overview (class
 // site-overview) shows exactly these pages, and Previous / Next on pages walk them in a circle.
+// German pages are in no page list (1d); $de: their own tour, in the same order, for their Previous / Next.
 function er_page_tour_skip() {
 	static $skip = null;
 	if ( null !== $skip ) {
@@ -1559,14 +1563,13 @@ function er_page_tour_skip() {
 	return $skip;
 }
 
-function er_page_tour() {
-	static $tour = null;
-	if ( null !== $tour ) {
-		return $tour;
-	}
+function er_page_tour( $de ) {
 	$skip     = er_page_tour_skip();
 	$children = array(); // parent => [ ids in order ]
-	foreach ( get_pages( array( 'sort_column' => 'menu_order,post_title', 'sort_order' => 'asc' ) ) as $p ) {
+	$pages    = $de
+		? get_posts( array( 'post_type' => 'page', 'posts_per_page' => -1, 'orderby' => 'menu_order title', 'order' => 'ASC', 'tax_query' => array( array( 'taxonomy' => 'er_language', 'field' => 'slug', 'terms' => 'german' ) ) ) )
+		: get_pages( array( 'sort_column' => 'menu_order,post_title', 'sort_order' => 'asc' ) );
+	foreach ( $pages as $p ) {
 		$children[ $p->post_parent ][] = $p->ID;
 	}
 	$tour = array();
@@ -1584,8 +1587,8 @@ function er_page_tour() {
 }
 
 // [ previous, next ] of a page in the tour, in a circle (the last one's next is the first); none outside it
-function er_page_tour_neighbours( $id ) {
-	$tour = er_page_tour();
+function er_page_tour_neighbours( $id, $de ) {
+	$tour = er_page_tour( $de );
 	$at   = array_search( (int) $id, $tour, true );
 	if ( false === $at || count( $tour ) < 2 ) {
 		return array( null, null );
