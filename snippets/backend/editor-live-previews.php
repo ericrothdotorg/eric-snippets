@@ -8,6 +8,7 @@
  *      as the page it sits on (is_singular(), get_the_ID() etc. work). Also for
  *      a synced pattern with shortcodes inside: its blocks can't be selected there.
  *   B  Canvas styling: same CSS, scoped under .editor-styles-wrapper.
+ *   C  Entry End note: a line below the text, naming what the site adds there.
  * CSS comes live from its real sources, nothing copied: theme.json, the
  * theme's style.css and per-block CSS (assets/styles), site-css snippets, and
  * the CSS inside every active PHP snippet not tagged Backend.
@@ -776,3 +777,23 @@ function er_shortcode_live_preview_scope_css( $css, $scope ) {
 
     return $out;
 }
+
+// 5  ENTRY END NOTE — below the text of an entry or page: what the site adds there. Drawn by CSS, so it is
+// never part of the text. Not on the homepage, which has no Entry End; German pages have no This Entry.
+// Its 90% is the text's width in the editor (Admin Interface, BLOCK EDITOR).
+function er_entry_end_note( $settings, $context ) {
+    $post  = $context->post;
+    $types = [ 'post', 'my-interests', 'page', 'my-quotes', 'my-traits' ];
+    if ( ! $post || ! in_array( $post->post_type, $types, true ) || (int) get_option( 'page_on_front' ) === $post->ID ) {
+        return $settings;
+    }
+    $parts = array_filter( [
+        function_exists( 'er_is_german' ) && er_is_german( $post->ID ) ? '' : 'This Entry',
+        'Share This',
+        in_array( $post->post_type, [ 'post', 'my-interests' ], true ) ? 'What’s More' : '',
+        'Previous / Next',
+    ] );
+    $settings['styles'][] = [ 'css' => '.is-root-container::after {content: "Entry End follows here automatically: ' . implode( ' · ', $parts ) . '"; display: block; box-sizing: border-box; max-width: 90%; margin: 32px auto 0; padding: 14px 18px; border: 1px dashed #94a3b3; border-radius: 10px; color: #5b6673; font-size: 14px;}' ];
+    return $settings;
+}
+add_filter( 'block_editor_settings_all', 'er_entry_end_note', 10, 2 );
