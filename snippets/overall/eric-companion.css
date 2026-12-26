@@ -30,7 +30,7 @@
    ------------------------------------------------------------
    CONTENTS
      A. TYPOGRAPHY & TEXT HELPERS   colour, text-columns, design blocks
-     B. COMPONENTS                  details / accordion, pills (tag cloud, core tabs), image effects,
+     B. COMPONENTS                  details / accordion, pills (tag cloud, core tabs, page links), image effects,
                                     bedps cards, embeds / video, buttons, boxes, social-icon rows,
                                     enlarge (full-window view)
      C. CONTENT COMPONENTS          grid / cards / related slider / entry footer
@@ -150,12 +150,13 @@ summary:hover {color: var(--er-link-hover);}
 .details-accordion > :where(:not(summary)) {margin-left: 1.25rem; margin-right: 1.25rem;}
 body.dark-mode .details-accordion > summary:focus {background: var(--er-card-bg-hover);} /* dark mode: the focused header too */
 
-/* ---- B2. Pills: one look for the tag cloud, the filter tabs (section E)
-   and the core Tabs block's tabs. A pill has no margin: the row it sits in sets the space
-   between the pills (tag cloud here, filter tabs in E, core tabs below). ---- */
+/* ---- B2. Pills: one look for the tag cloud, the filter tabs (section E), the core Tabs block's
+   tabs and the page links of an entry split into pages. A pill has no margin: the row it sits in sets the space
+   between the pills (tag cloud here, filter tabs in E, core tabs below, page links in style.css §4). ---- */
 .tag-cloud a,
 .er-archive-filter .er-filter-tab,
-.wp-block-tab-list button {
+.wp-block-tab-list button,
+.post-nav-links .post-page-numbers {
 	background: var(--color-8);
 	font-weight: var(--er-fw-normal);
 	font-size: var(--er-fs-sm);
@@ -173,22 +174,28 @@ body.dark-mode .details-accordion > summary:focus {background: var(--er-card-bg-
 .er-archive-filter .er-filter-tab:hover,
 .er-archive-filter .er-filter-tab:focus-visible,
 .wp-block-tab-list button:hover,
-.wp-block-tab-list button:focus-visible {background: none; color: var(--er-link-hover);}
+.wp-block-tab-list button:focus-visible,
+.post-nav-links a:hover,
+.post-nav-links a:focus-visible {background: none; color: var(--er-link-hover);}
 .tag-cloud {display: flex; flex-wrap: wrap; gap: 5px;} /* tag cloud: 5px between the pills (many tags, kept dense); left or centred by the block's alignment */
 .left-align {text-align: left;}
 .tag-cloud-footer .tag-separator {color: var(--color-9); padding-left: 5px; padding-right: 5px;}
 .tag-cloud-footer .tag-count {font-weight: var(--er-fw-normal); font-style: italic;}
 body.dark-mode .tag-cloud a,
 body.dark-mode .er-archive-filter .er-filter-tab,
-body.dark-mode .wp-block-tab-list button {background: var(--color-10);}
+body.dark-mode .wp-block-tab-list button,
+body.dark-mode .post-nav-links .post-page-numbers {background: var(--color-10);}
 body.dark-mode .tag-cloud a:hover,
 body.dark-mode .er-archive-filter .er-filter-tab:hover,
-body.dark-mode .wp-block-tab-list button:hover {background: none;}
-/* Core Tabs block: 10px between the tabs; buttons take the link colour (links get it, buttons don't); the open tab is filled; core's underline goes */
+body.dark-mode .wp-block-tab-list button:hover,
+body.dark-mode .post-nav-links a:hover {background: none;}
+/* Core Tabs block: 10px between the tabs; buttons take the link colour (links get it, buttons don't); the open tab is filled, as is the current page link; core's underline goes */
 .wp-block-tabs .wp-block-tab-list {gap: 10px;}
 .wp-block-tab-list button {color: var(--er-link);}
 .wp-block-tab-list button[aria-selected="true"],
-body.dark-mode .wp-block-tab-list button[aria-selected="true"] {background: var(--color-1); color: var(--color-8); cursor: default;}
+body.dark-mode .wp-block-tab-list button[aria-selected="true"],
+.post-nav-links .post-page-numbers.current,
+body.dark-mode .post-nav-links .post-page-numbers.current {background: var(--color-1); color: var(--color-8); cursor: default;}
 .wp-block-tab-list button[aria-selected="true"]::before {content: none;}
 
 /* ---- B3. Image styles & effects ---- */
