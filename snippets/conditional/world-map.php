@@ -52,7 +52,7 @@ defined( 'ER_MAP_CACHE_HISTORY' ) || define( 'ER_MAP_CACHE_HISTORY', 120 ); // s
    Must match B (Site Reach JS). */
 defined( 'ER_MAP_BOX_REACH' ) || define( 'ER_MAP_BOX_REACH', '0 101.1 2000 1013.1' ); // 84°N – 60°S
 defined( 'ER_MAP_REACH_PAGE' ) || define( 'ER_MAP_REACH_PAGE', '/this-site/site-reach/' ); // This Entry links there
-defined( 'ER_MAP_ORIGIN' ) || define( 'ER_MAP_ORIGIN', '/this-site/site-journey/#Explorers-Origin' ); // the list of countries there: This Entry links to it
+defined( 'ER_MAP_ORIGIN' ) || define( 'ER_MAP_ORIGIN', "/this-site/site-journey/#Explorers'-Origin" ); // the list of countries there: This Entry links to it
 
 // Every text the map and its tables show, grouped by where it shows
 function er_map_texts() {
