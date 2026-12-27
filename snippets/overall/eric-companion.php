@@ -22,7 +22,7 @@
 //   9. FOOTER SCRIPTS          dark-mode switch, cards fading in, more cards on scroll,
 //                              open accordions remembered, whole card clickable
 //  10. TEMPLATES               quotes and traits shown without sidebar
-//  11. WORDPRESS CORE          /random/ switched off (/surprise/ is the site's own); short dashes only
+//  11. WORDPRESS CORE          /random/ switched off (/surprise/ is the site's own); short dashes and normal spaces only
 //  12. CONTENTS                the list of the entry's headings: in the sidebar [er_contents], or a pill above the text
 //
 // HOW TO READ IT
@@ -2042,7 +2042,7 @@ add_filter( 'single_template_hierarchy', 'er_route_no_sidebar' );
 // ======================================
 // 11. WORDPRESS CORE
 // ======================================
-// On the site: the WordPress address /random/ does nothing; /surprise/ is the site's own. Dashes are always short.
+// On the site: the WordPress address /random/ does nothing; /surprise/ is the site's own. Dashes are always short, spaces always normal.
 // /random/ (new in WP 7.2) off: /surprise/ (Frontpage Stuff) does the same and leaves German items out (1d).
 // Must run everywhere (therefore not in Site Essentials snippet): WP also reads this filter in the admin, when it saves the permalinks.
 
@@ -2053,16 +2053,20 @@ add_filter( 'gettext_with_context_default', function ( $translation, $text, $con
 	return 'en dash' === $context ? '-' : $translation;
 }, 10, 3 );
 
-// A long dash pasted into an entry, a pattern or a menu becomes "-" on save: "a—b" and "a – b" → "a - b", but
-// "1877–1962" → "1877-1962" and "–5" → "-5". Tags with their attributes (HTML anchors, links) and web addresses stay.
+// Pasted text is cleaned on save, in entries, patterns and menus. Tags with their attributes (HTML anchors, links) stay.
+// A fixed space, which keeps a line from breaking, becomes a normal one; it stays in code and where it stands alone (an empty line).
+function er_normal_spaces( $text ) {
+	$skip  = '(?:<(pre|code|script|style)\b.*?</\1>|<(p|td|th|div|span)\b[^>]*>(?:\s|&nbsp;|\x{A0})*</\2>|<[^>]*>)(*SKIP)(*F)|';
+	$fixed = '(?:[\x{A0}\x{2009}\x{202F}]|&nbsp;|&\#160;)';
+	return preg_replace( "~$skip *$fixed(?: |$fixed)*~su", ' ', $text ) ?? $text;
+}
+
+// A long dash becomes "-": "a—b" and "a – b" → "a - b", but "1877–1962" → "1877-1962" and "–5" → "-5". Web addresses stay.
 add_filter( 'wp_insert_post_data', function ( $data ) {
 	$skip = '(?:<(?!!)[^>]*>|https?://\S+)(*SKIP)(*F)|';
 	foreach ( array( 'post_title', 'post_content', 'post_excerpt' ) as $field ) {
-		$data[ $field ] = preg_replace(
-			array( "~$skip(?<=\S)–(?=\S)|–(?=\d)~u", "~$skip(?:[ \x{A0}]|&nbsp;)*[–—](?:[ \x{A0}]|&nbsp;)*~u" ),
-			array( '-', ' - ' ),
-			$data[ $field ]
-		) ?? $data[ $field ];
+		$text           = er_normal_spaces( $data[ $field ] );
+		$data[ $field ] = preg_replace( array( "~$skip(?<=\S)–(?=\S)|–(?=\d)~u", "~$skip *[–—] *~u" ), array( '-', ' - ' ), $text ) ?? $text;
 	}
 	return $data;
 } );
