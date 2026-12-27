@@ -22,7 +22,7 @@
 //   9. FOOTER SCRIPTS          dark-mode switch, cards fading in, more cards on scroll,
 //                              open accordions remembered, whole card clickable
 //  10. TEMPLATES               quotes and traits shown without sidebar
-//  11. WORDPRESS CORE          /random/ switched off (/surprise/ is the site's own); a typed " - " stays short
+//  11. WORDPRESS CORE          /random/ switched off (/surprise/ is the site's own); short dashes only
 //  12. SIDEBAR                 the list of the entry's headings [er_contents]
 //
 // HOW TO READ IT
@@ -2040,17 +2040,30 @@ add_filter( 'single_template_hierarchy', 'er_route_no_sidebar' );
 // ======================================
 // 11. WORDPRESS CORE
 // ======================================
-// On the site: the WordPress address /random/ does nothing; /surprise/ is the site's own. A dash shows as typed.
+// On the site: the WordPress address /random/ does nothing; /surprise/ is the site's own. Dashes are always short.
 // /random/ (new in WP 7.2) off: /surprise/ (Frontpage Stuff) does the same and leaves German items out (1d).
 // Must run everywhere (therefore not in Site Essentials snippet): WP also reads this filter in the admin, when it saves the permalinks.
 
 add_filter( 'wp_enable_random_content_redirect', '__return_false' );
 
 // A typed " - " stays "-": WordPress (wptexturize) would show it as a long dash, "–". Curly quotes stay on.
-// A "–" typed in an entry is not touched.
 add_filter( 'gettext_with_context_default', function ( $translation, $text, $context ) {
 	return 'en dash' === $context ? '-' : $translation;
 }, 10, 3 );
+
+// A long dash pasted into an entry, a pattern or a menu becomes "-" on save: "a—b" and "a – b" → "a - b", but
+// "1877–1962" → "1877-1962" and "–5" → "-5". Tags with their attributes (HTML anchors, links) and web addresses stay.
+add_filter( 'wp_insert_post_data', function ( $data ) {
+	$skip = '(?:<(?!!)[^>]*>|https?://\S+)(*SKIP)(*F)|';
+	foreach ( array( 'post_title', 'post_content', 'post_excerpt' ) as $field ) {
+		$data[ $field ] = preg_replace(
+			array( "~$skip(?<=\S)–(?=\S)|–(?=\d)~u", "~$skip(?:[ \x{A0}]|&nbsp;)*[–—](?:[ \x{A0}]|&nbsp;)*~u" ),
+			array( '-', ' - ' ),
+			$data[ $field ]
+		) ?? $data[ $field ];
+	}
+	return $data;
+} );
 
 // ======================================
 // 12. SIDEBAR
