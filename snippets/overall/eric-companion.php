@@ -23,7 +23,7 @@
 //                              open accordions remembered, whole card clickable
 //  10. TEMPLATES               quotes and traits shown without sidebar
 //  11. WORDPRESS CORE          /random/ switched off (/surprise/ is the site's own); short dashes only
-//  12. SIDEBAR                 the list of the entry's headings [er_contents]
+//  12. CONTENTS                the list of the entry's headings: in the sidebar [er_contents], or a pill above the text
 //
 // HOW TO READ IT
 //
@@ -45,6 +45,7 @@ defined( 'ER_CARDS_PER_LOAD' ) || define( 'ER_CARDS_PER_LOAD', 12 ); // collecti
 defined( 'ER_RELATED_MAX' )    || define( 'ER_RELATED_MAX', 12 );    // related entries below an entry (at most)
 defined( 'ER_SLIDER_FROM' )    || define( 'ER_SLIDER_FROM', 5 );     // card rows: from this many cards a slider, below that a static row
 defined( 'ER_READING_WPM' )    || define( 'ER_READING_WPM', 200 );   // reading speed (words per minute): "min read" on cards and in [post_stats] (Site Essentials)
+defined( 'ER_CONTENTS_FROM' )  || define( 'ER_CONTENTS_FROM', 3 );  // Contents pill above the text (12): from this many main headings
 
 // Every text this snippet writes, grouped by where it shows (keep %d)
 function er_companion_texts() {
@@ -73,8 +74,9 @@ function er_companion_texts() {
 		'nextPage'     => 'Next Page',
 		'prevPageDe'   => 'Vorherige Seite',	// the same on German pages
 		'nextPageDe'   => 'Nächste Seite',
-		// Sidebar: the list of the entry's headings (12)
+		// The list of the entry's headings: sidebar, and the pill above the text (12)
 		'contents'     => 'Contents',
+		'contentsDe'   => 'Inhalt',	// the pill on German entries and pages
 		// Dark mode switch (screen readers)
 		'darkOn'       => 'Dark mode enabled',
 		'darkOff'      => 'Light mode enabled',
@@ -2066,23 +2068,53 @@ add_filter( 'wp_insert_post_data', function ( $data ) {
 } );
 
 // ======================================
-// 12. SIDEBAR
+// 12. CONTENTS
 // ======================================
-// On the site: at the top of the sidebar, "Contents", the entry's headings as links to them, each below the one it
-// belongs to. Every heading (H2 to H6) with an HTML anchor (Advanced → HTML anchor); one without an anchor is not
-// listed. Noted while the entry renders, so headings from synced patterns count too; the sidebar comes after it.
+// On the site: "Contents", the entry's headings as links to them, each below the one it belongs to. At the top of the
+// sidebar [er_contents]; where no sidebar shows (Eric Companion CSS, "Hide below 1440px") as a pill above the text that opens
+// the list: posts and interests in smaller windows, traits and pages always. The pill needs ER_CONTENTS_FROM main headings
+// in the text; none on the front page, on private pages and on lists (er_entry_end_shown(), 7).
+// Listed: every heading (H2 to H6) with an HTML anchor (Advanced → HTML anchor) that is not inside an accordion, then
+// those of the entry's end (This Entry, What's More, Random). Noted while the page renders, so headings from synced
+// patterns count too: the templates' shortcodes (the end) come first, then the text, the sidebar last.
+
+// The main headings in a piece of HTML: array( level, anchor, text ) each
+function er_main_headings( $html ) {
+	$headings = array();
+	$inside   = 0; // accordions open at this place
+	preg_match_all( '#<(/?)details\b|<h([2-6])\b[^>]*\sid="([^"]+)"[^>]*>(.*?)</h\2>#s', $html, $found, PREG_SET_ORDER );
+	foreach ( $found as $m ) {
+		if ( ! isset( $m[2] ) ) {
+			$inside += $m[1] ? -1 : 1;
+		} elseif ( ! $inside ) {
+			$headings[] = array( max( 3, (int) $m[2] ), html_entity_decode( $m[3], ENT_QUOTES | ENT_HTML5 ), $m[4] ); // H2 as H3: both are main headings
+		}
+	}
+	return $headings;
+}
+
+add_filter( 'do_shortcode_tag', function ( $html, $tag ) {
+	if ( 'er_entry_end' === $tag || 'er_page_random' === $tag ) {
+		$GLOBALS['er_entry_headings'] = array_merge( $GLOBALS['er_entry_headings'] ?? array(), er_main_headings( $html ) );
+	}
+	return $html;
+}, 10, 2 );
 
 add_filter( 'render_block_core/post-content', function ( $html ) {
-	preg_match_all( '#<h([2-6])\b[^>]*\sid="([^"]+)"[^>]*>(.*?)</h\1>#s', $html, $GLOBALS['er_entry_headings'], PREG_SET_ORDER );
-	return $html;
+	$headings                     = er_main_headings( $html );
+	$GLOBALS['er_entry_headings'] = array_merge( $headings, $GLOBALS['er_entry_headings'] ?? array() );
+	if ( count( $headings ) < ER_CONTENTS_FROM || is_front_page() || ! er_entry_end_shown() ) {
+		return $html;
+	}
+	$title = er_companion_texts()[ er_is_german( get_queried_object_id() ) ? 'contentsDe' : 'contents' ];
+	return '<details class="er-contents alignwide tts-skip"><summary><span>' . esc_html( $title ) . '</span></summary>' . er_contents_list() . '</details>' . $html;
 } );
 
-add_shortcode( 'er_contents', function () {
+function er_contents_list() {
 	$list = '';
 	$open = array(); // the levels of the lists open now, the outer one first
-	foreach ( $GLOBALS['er_entry_headings'] ?? array() as list( , $level, $anchor, $text ) ) {
-		$level = max( 3, (int) $level ); // H2 as H3: both are main headings
-		$last  = count( $open ) - 1;
+	foreach ( $GLOBALS['er_entry_headings'] ?? array() as list( $level, $anchor, $text ) ) {
+		$last = count( $open ) - 1;
 		if ( ! $open || $level > $open[ $last ] ) {
 			$open[] = $level;
 			$list  .= '<ul>';
@@ -2094,8 +2126,12 @@ add_shortcode( 'er_contents', function () {
 			}
 			$open[ $last ] = $level;
 		}
-		$list .= '<li><a href="#' . esc_attr( $anchor ) . '">' . esc_html( wp_strip_all_tags( $text ) ) . '</a>';
+		$list .= '<li><a href="#' . esc_attr( $anchor ) . '">' . esc_html( wptexturize( wp_strip_all_tags( $text ) ) ) . '</a>';
 	}
-	$list .= str_repeat( '</li></ul>', count( $open ) );
+	return $list . str_repeat( '</li></ul>', count( $open ) );
+}
+
+add_shortcode( 'er_contents', function () {
+	$list = er_contents_list();
 	return $list ? '<section class="er-contents"><h2 class="widget-title">' . esc_html( er_companion_texts()['contents'] ) . '</h2>' . $list . '</section>' : '';
 } );

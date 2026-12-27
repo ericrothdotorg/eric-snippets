@@ -30,7 +30,7 @@
    ------------------------------------------------------------
    CONTENTS
      A. TYPOGRAPHY & TEXT HELPERS   colour, text-columns, design blocks
-     B. COMPONENTS                  details / accordion, pills (tag cloud, core tabs, page links), image effects,
+     B. COMPONENTS                  details / accordion, pills (tag cloud, core tabs, page links, Contents), image effects,
                                     bedps cards, embeds / video, buttons, boxes, social-icon rows,
                                     enlarge (full-window view)
      C. CONTENT COMPONENTS          grid / cards / related slider / entry footer
@@ -151,12 +151,13 @@ summary:hover {color: var(--er-link-hover);}
 body.dark-mode .details-accordion > summary:focus {background: var(--er-card-bg-hover);} /* dark mode: the focused header too */
 
 /* ---- B2. Pills: one look for the tag cloud, the filter tabs (section E), the core Tabs block's
-   tabs and the page links of an entry split into pages. A pill has no margin: the row it sits in sets the space
-   between the pills (tag cloud here, filter tabs in E, core tabs below, page links in style.css §4). ---- */
+   tabs, the page links of an entry split into pages and Contents above the text. A pill has no margin: the row it sits in sets the space
+   between the pills (tag cloud here, filter tabs in E, core tabs below, page links and Contents in style.css §4). ---- */
 .tag-cloud a,
 .er-archive-filter .er-filter-tab,
 .wp-block-tab-list button,
-.post-nav-links .post-page-numbers {
+.post-nav-links .post-page-numbers,
+.er-contents > summary > span {
 	background: var(--color-8);
 	font-weight: var(--er-fw-normal);
 	font-size: var(--er-fs-sm);
@@ -176,7 +177,9 @@ body.dark-mode .details-accordion > summary:focus {background: var(--er-card-bg-
 .wp-block-tab-list button:hover,
 .wp-block-tab-list button:focus-visible,
 .post-nav-links a:hover,
-.post-nav-links a:focus-visible {background: none; color: var(--er-link-hover);}
+.post-nav-links a:focus-visible,
+.er-contents > summary:hover > span,
+.er-contents > summary:focus-visible > span {background: none; color: var(--er-link-hover);}
 .tag-cloud {display: flex; flex-wrap: wrap; gap: 5px;} /* tag cloud: 5px between the pills (many tags, kept dense); left or centred by the block's alignment */
 .left-align {text-align: left;}
 .tag-cloud-footer .tag-separator {color: var(--color-9); padding-left: 5px; padding-right: 5px;}
@@ -184,18 +187,23 @@ body.dark-mode .details-accordion > summary:focus {background: var(--er-card-bg-
 body.dark-mode .tag-cloud a,
 body.dark-mode .er-archive-filter .er-filter-tab,
 body.dark-mode .wp-block-tab-list button,
-body.dark-mode .post-nav-links .post-page-numbers {background: var(--color-10);}
+body.dark-mode .post-nav-links .post-page-numbers,
+body.dark-mode .er-contents > summary > span {background: var(--color-10);}
 body.dark-mode .tag-cloud a:hover,
 body.dark-mode .er-archive-filter .er-filter-tab:hover,
 body.dark-mode .wp-block-tab-list button:hover,
-body.dark-mode .post-nav-links a:hover {background: none;}
-/* Core Tabs block: 10px between the tabs; buttons take the link colour (links get it, buttons don't); the open tab is filled, as is the current page link; core's underline goes */
+body.dark-mode .post-nav-links a:hover,
+body.dark-mode .er-contents > summary:hover > span {background: none;}
+/* Core Tabs block: 10px between the tabs; buttons take the link colour (links get it, buttons don't); the open tab is filled, as are the current page link and Contents when open; core's underline goes */
 .wp-block-tabs .wp-block-tab-list {gap: 10px;}
 .wp-block-tab-list button {color: var(--er-link);}
 .wp-block-tab-list button[aria-selected="true"],
 body.dark-mode .wp-block-tab-list button[aria-selected="true"],
 .post-nav-links .post-page-numbers.current,
-body.dark-mode .post-nav-links .post-page-numbers.current {background: var(--color-1); color: var(--color-8); cursor: default;}
+body.dark-mode .post-nav-links .post-page-numbers.current,
+.er-contents[open] > summary > span,
+body.dark-mode .er-contents[open] > summary > span {background: var(--color-1); color: var(--color-8);}
+:is(.wp-block-tab-list button[aria-selected="true"], .post-nav-links .current) {cursor: default;}
 .wp-block-tab-list button[aria-selected="true"]::before {content: none;}
 
 /* ---- B3. Image styles & effects ---- */
@@ -753,6 +761,13 @@ main > .wp-block-columns { align-items: stretch; }
 	main > .wp-block-columns > .wp-block-column:nth-child(2) {display: none;}
 }
 
+/* ---- With the sidebar, its Contents replaces the pill above the text (Eric Companion PHP 12); the text stays the
+   column's first element, without the gap after the pill. ---- */
+@media (min-width: 1440px) {
+	main > .wp-block-columns details.er-contents {display: none;}
+	main > .wp-block-columns details.er-contents + .wp-block-post-content {margin-block-start: 0;}
+}
+
 /* ---- Contain content within its column width.
    Belt-and-suspenders against children (selects, wide list items, images)
    overflowing the narrow sidebar column. min-width:0 lets flex children
@@ -823,11 +838,13 @@ main > .wp-block-columns { align-items: stretch; }
 }
 .er-count {white-space: nowrap;}
 
-/* ---- Contents [er_contents] (Eric Companion PHP 12): a list, each level indented and 1px smaller (16, 15, 14px). ---- */
+/* ---- Contents (Eric Companion PHP 12), sidebar and pill: a list, each level indented and 1px smaller (16, 15, 14px).
+   Opened from the pill (look: B2, lines: style.css §4) it stands centred below it. ---- */
 .er-contents ul {margin-bottom: 0; padding-left: 18px; line-height: var(--er-lh-tight);}
 .er-contents ul ul {font-size: calc((var(--er-fs-body) + var(--er-fs-sm)) / 2);}
 .er-contents ul ul ul {font-size: var(--er-fs-sm);}
 .er-contents :is(li + li, li > ul) {margin-top: 0.45em;}
+.er-contents > summary + ul {width: fit-content; margin: 1rem auto 0;}
 
 /* ---- Statistics: a wide tile (Read Time + Words) over a 3-col grid of the remaining 9 metrics. Each tile has the
    sidebar's card look: the card tokens (light + dark) and round corners. ---- */
