@@ -150,61 +150,40 @@ summary:hover {color: var(--er-link-hover);}
 .details-accordion > :where(:not(summary)) {margin-left: 1.25rem; margin-right: 1.25rem;}
 body.dark-mode .details-accordion > summary:focus {background: var(--er-card-bg-hover);} /* dark mode: the focused header too */
 
-/* ---- B2. Pills: one look for the tag cloud, the filter tabs (section E), the core Tabs block's
-   tabs, the page links of an entry split into pages and Contents above the text. A pill has no margin: the row it sits in sets the space
-   between the pills (tag cloud here, filter tabs in E, core tabs below, page links and Contents in style.css §4). ---- */
-.tag-cloud a,
-.er-archive-filter .er-filter-tab,
-.wp-block-tab-list button,
-.post-nav-links .post-page-numbers,
-.er-contents > summary > span {
-	background: var(--color-8);
+/* ---- B2. Pills: one look and one behaviour for the tag cloud, the filter tabs (row: section E), the core Tabs block's
+   tabs, the page links of an entry split into pages and Contents above the text. Outlined; hover: text and outline red;
+   current or open: filled. A pill has no margin: the row it sits in sets the space between the pills (tag cloud and
+   core tabs below, filter tabs in E, page links and Contents in style.css §4). ---- */
+:is(.tag-cloud a, .er-archive-filter .er-filter-tab, .wp-block-tab-list button, .post-nav-links .post-page-numbers, .er-contents > summary > span) {
+	background: var(--er-card-bg);
+	color: var(--er-link);
 	font-weight: var(--er-fw-normal);
 	font-size: var(--er-fs-sm);
 	line-height: 1.75;
 	min-height: 25px;
 	padding: 3px 15px;
 	margin: 0; /* also cancels core's margin-right on tag-cloud links */
-	border: 1px solid var(--color-1);
+	border: 1px solid currentColor;
 	border-radius: 100px;
 	display: inline-block;
-	transition: background 0.2s ease;
+	text-decoration: none;
+	cursor: pointer;
+	transition: color 0.2s ease, background 0.2s ease;
 }
-.tag-cloud a:hover,
-.tag-cloud a:focus-visible,
-.er-archive-filter .er-filter-tab:hover,
-.er-archive-filter .er-filter-tab:focus-visible,
-.wp-block-tab-list button:hover,
-.wp-block-tab-list button:focus-visible,
-.post-nav-links a:hover,
-.post-nav-links a:focus-visible,
-.er-contents > summary:hover > span,
-.er-contents > summary:focus-visible > span {background: none; color: var(--er-link-hover);}
-.tag-cloud {display: flex; flex-wrap: wrap; gap: 5px;} /* tag cloud: 5px between the pills (many tags, kept dense); left or centred by the block's alignment */
+:is(.tag-cloud a, .er-archive-filter .er-filter-tab, .wp-block-tab-list button, .post-nav-links a):is(:hover, :focus-visible),
+.er-contents > summary:is(:hover, :focus-visible) > span {color: var(--er-link-hover);}
+:is(.er-filter-tab.er-active, .wp-block-tab-list button[aria-selected="true"], .post-nav-links .current, .er-contents[open] > summary > span) {
+	background: var(--color-1);
+	color: var(--color-8);
+	border-color: transparent;
+}
+:is(.er-filter-tab.er-active, .wp-block-tab-list button[aria-selected="true"], .post-nav-links .current) {cursor: default;} /* not Contents: a click closes it */
+.wp-block-tab-list button[aria-selected="true"]::before {content: none;} /* core's underline */
+.wp-block-tabs .wp-block-tab-list {gap: 10px;}
+.tag-cloud {display: flex; flex-wrap: wrap; gap: 5px;} /* many tags, kept dense; left or centred by the block's alignment */
 .left-align {text-align: left;}
 .tag-cloud-footer .tag-separator {color: var(--color-9); padding-left: 5px; padding-right: 5px;}
 .tag-cloud-footer .tag-count {font-weight: var(--er-fw-normal); font-style: italic;}
-body.dark-mode .tag-cloud a,
-body.dark-mode .er-archive-filter .er-filter-tab,
-body.dark-mode .wp-block-tab-list button,
-body.dark-mode .post-nav-links .post-page-numbers,
-body.dark-mode .er-contents > summary > span {background: var(--color-10);}
-body.dark-mode .tag-cloud a:hover,
-body.dark-mode .er-archive-filter .er-filter-tab:hover,
-body.dark-mode .wp-block-tab-list button:hover,
-body.dark-mode .post-nav-links a:hover,
-body.dark-mode .er-contents > summary:hover > span {background: none;}
-/* Core Tabs block: 10px between the tabs; buttons take the link colour (links get it, buttons don't); the open tab is filled, as are the current page link and Contents when open; core's underline goes */
-.wp-block-tabs .wp-block-tab-list {gap: 10px;}
-.wp-block-tab-list button {color: var(--er-link);}
-.wp-block-tab-list button[aria-selected="true"],
-body.dark-mode .wp-block-tab-list button[aria-selected="true"],
-.post-nav-links .post-page-numbers.current,
-body.dark-mode .post-nav-links .post-page-numbers.current,
-.er-contents[open] > summary > span,
-body.dark-mode .er-contents[open] > summary > span {background: var(--color-1); color: var(--color-8);}
-:is(.wp-block-tab-list button[aria-selected="true"], .post-nav-links .current) {cursor: default;}
-.wp-block-tab-list button[aria-selected="true"]::before {content: none;}
 
 /* ---- B3. Image styles & effects ---- */
 .wp-block-image a img {transition: transform 0.3s ease;}
@@ -704,8 +683,6 @@ footer.wp-block-template-part {
 /* ---- Filter tabs (pill row; .er-active = current). The pill's look: section B2. Here the row: centred,
    10px between the pills, 45px to the grid below. ---- */
 .er-archive-filter {display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-bottom: 45px;}
-.er-archive-filter .er-filter-tab {text-decoration: none;}
-.er-archive-filter .er-filter-tab.er-active {background: none; color: var(--er-link-hover);}
 
 /* ---- Breadcrumbs (inline trail: home icon, chevrons, links). One wrapped row, uppercase, small, muted chevrons; dark + light contexts. ---- */
 .er-breadcrumbs {font-size: var(--er-fs-sm);} /* the same small size in the hero and the footer */
