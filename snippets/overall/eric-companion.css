@@ -163,7 +163,7 @@ body.dark-mode .details-accordion > summary:focus {background: var(--er-card-bg-
 	min-height: 25px;
 	padding: 3px 15px;
 	margin: 0; /* also cancels core's margin-right on tag-cloud links */
-	border: 1px solid currentColor;
+	border: 1px solid var(--er-link); /* not currentColor: it would follow the text while that fades */
 	border-radius: 100px;
 	display: inline-block;
 	text-decoration: none;
@@ -175,7 +175,7 @@ body.dark-mode .details-accordion > summary:focus {background: var(--er-card-bg-
 :is(.er-filter-tab.er-active, .wp-block-tab-list button[aria-selected="true"], .post-nav-links .current, .er-contents[open] > summary > span) {
 	background: var(--color-1);
 	color: var(--color-8);
-	border-color: transparent;
+	border-color: var(--color-1);
 }
 :is(.er-filter-tab.er-active, .wp-block-tab-list button[aria-selected="true"], .post-nav-links .current) {cursor: default;} /* not Contents: a click closes it */
 .wp-block-tab-list button[aria-selected="true"]::before {content: none;} /* core's underline */
