@@ -504,12 +504,9 @@ body.dark-mode article > .er-related-posts {border-top: 1px solid var(--color-3)
 	margin-block-start: var(--wp--preset--spacing--medium);
 	padding-block-end: 0;
 }
-
-/* [Q5] Single quote page: tighter gap above the entry footer */
-body.single-my-quotes .er-entry-footer {margin-block-start: var(--wp--preset--spacing--small);}
+.wp-block-heading + .er-entry-footer {margin-block-start: 0.85rem;} /* the share row, below its heading */
 
 /* Share row */
-.er-pf-net-label {display: block; margin-bottom: 0.85rem; color: var(--color-4); font-weight: var(--er-fw-bold); font-size: var(--er-fs-md);} /* Share This */
 .er-pf-net-links {display: flex; flex-wrap: wrap; gap: 2.5rem;}
 
 /* Written specifically enough that the icon keeps its own colour instead of the theme's link colour. Colour stays the same on hover and in dark mode, on purpose. */
@@ -528,14 +525,7 @@ body.single-my-quotes .er-entry-footer {margin-block-start: var(--wp--preset--sp
 .er-postnav-text {display: flex; flex-direction: column; min-width: 0;}
 .er-postnav-title {overflow: hidden; text-overflow: ellipsis; white-space: nowrap;} /* colours + weight from the link rule (style.css §3) */
 
-/* This Entry [er_this_entry] (Eric Companion PHP 7g): tiles (section A) */
-.er-this-entry {margin-block: var(--wp--preset--spacing--medium) 25px;}
-.er-this-entry + .er-entry-footer {margin-block-start: 0;} /* the 25px alone, also where "medium" is more */
-.is-layout-flow > .er-this-entry {margin-block-start: var(--wp--preset--spacing--medium); padding-top: var(--wp--preset--spacing--small);} /* entries and pages: inside flow groups "medium" is the paragraph gap (style.css §5), so a little more above, as above What's More */
-.er-this-entry-title {margin: 0 0 var(--wp--preset--spacing--medium);} /* as far from its tiles as Random's from its slider */
-
 /* Entry footer dark mode */
-body.dark-mode .er-pf-net-label {color: var(--color-7);}
 body.dark-mode .er-postnav::before {background: var(--color-3);}
 
 /* Entry footer mobile: keep prev/next on ONE line, tighten thumb + gap */

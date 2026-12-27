@@ -14,7 +14,7 @@
 //   5. COLLECTION GRIDS        card grids on My Blog, My Interests …, filter pills, more cards on scroll
 //                              [er_cpt_archive]
 //   6. RELATED                 the cards below an entry [er_related_posts]
-//   7. ENTRY END               the end of every entry and page [er_entry_end]: This Entry [er_this_entry],
+//   7. ENTRY END               the end of every entry and page [er_entry_end]: the tiles of This Entry [er_this_entry],
 //                              share buttons, What's More (entries), previous / next [er_entry_footer];
 //                              the page tour; Random [er_page_random]; a filtered list's end: the row
 //                              of the other topics
@@ -61,12 +61,9 @@ function er_companion_texts() {
 		'linkedTo'     => 'Linked to',			// this entry links to the card's entry
 		'linkedFrom'   => 'Linked from',		// the card's entry links to this entry
 		'linkedBoth'   => 'Linked to / from',	// both
-		// Below an entry or a page: This Entry (7g), share row and previous / next
-		'thisEntry'    => 'This Entry',
-		'shareThis'    => 'Share This',
+		// Below an entry or a page: share row and previous / next (the headings are in the Entry End patterns)
 		'shareOn'      => 'Share on %s',	// screen readers, on each icon
-		'shareThisDe'  => 'Teilen',	// the same on German pages
-		'shareOnDe'    => 'Auf %s teilen',
+		'shareOnDe'    => 'Auf %s teilen',	// the same on German pages
 		'postNav'      => 'Post navigation',	// screen readers
 		'prevPost'     => 'Previous Post',
 		'nextPost'     => 'Next Post',
@@ -104,8 +101,8 @@ function er_companion_links() {
 		// anyway: the front page. The tour = the list on Site Overview and Previous / Next on pages; German
 		// pages have their own.
 		'tourSkip'       => array( '/dummy/', '/terra-gate/' ),
-		// Entry End below every entry and page (7): the synced patterns' ids, by template
-		'entryEnd'       => array( 'sidebar' => 123844, 'noSidebar' => 163931 ),
+		// Entry End below every entry and page (7): the synced patterns' ids, by template; German pages have their own
+		'entryEnd'       => array( 'sidebar' => 123844, 'noSidebar' => 163931, 'de' => 164621 ),
 		// Random at the end of every page (7f): the synced pattern's id, English and German
 		'random'         => array( 'en' => 115505, 'de' => 158478 ),
 		// Share row below an entry, in this order: label => [ address ({url}, {title}), icon ]
@@ -1350,7 +1347,8 @@ function er_synced_pattern( $id ) {
 
 // [er_entry_end sidebar="yes"]: Entry End, placed by the theme's templates right after the content. sidebar="yes"
 // (single.html: posts, My Interests) gets the pattern "Entry End - With Sidebar", every other template "Entry End -
-// No Sidebar" (SETTINGS 'entryEnd'). On a filtered list (er_list_term(), 1a) the row of the other topics instead (7h).
+// No Sidebar", German pages and quotes "Entry End - German" (SETTINGS 'entryEnd'). All headings and texts are in the
+// patterns. On a filtered list (er_list_term(), 1a) the row of the other topics instead (7h).
 add_shortcode( 'er_entry_end', function ( $atts ) {
 	if ( er_list_term() ) {
 		return er_other_topics_row( er_list_term() );
@@ -1358,11 +1356,12 @@ add_shortcode( 'er_entry_end', function ( $atts ) {
 	if ( ! er_entry_end_shown() ) {
 		return '';
 	}
-	$a = shortcode_atts( array( 'sidebar' => '' ), $atts );
-	return er_synced_pattern( er_companion_links()['entryEnd'][ 'yes' === $a['sidebar'] ? 'sidebar' : 'noSidebar' ] );
+	$a   = shortcode_atts( array( 'sidebar' => '' ), $atts );
+	$key = er_is_german( get_queried_object_id() ) ? 'de' : ( 'yes' === $a['sidebar'] ? 'sidebar' : 'noSidebar' );
+	return er_synced_pattern( er_companion_links()['entryEnd'][ $key ] );
 } );
 
-// ---- 7a. [er_entry_footer]: share row + previous / next, in both Entry End patterns ----
+// ---- 7a. [er_entry_footer]: share row + previous / next, in every Entry End pattern ----
 // part="share" or part="nav": only one of them, where What's More stands between the two (Entry End - With Sidebar).
 // CSS: Eric Companion CSS "Entry footer"; the share-link opener JS is in 7d.
 add_shortcode( 'er_entry_footer', function ( $atts ) {
@@ -1410,7 +1409,6 @@ add_shortcode( 'er_entry_footer', function ( $atts ) {
 
 		<?php if ( 'nav' !== $part ) : ?>
 		<div class="er-pf-net">
-			<span class="er-pf-net-label"><?php echo esc_html( $de ? $tx['shareThisDe'] : $tx['shareThis'] ); ?></span>
 			<div class="er-pf-net-links">
 				<?php
 				foreach ( $networks as $label => $data ) :
@@ -1632,24 +1630,21 @@ add_shortcode( 'er_page_random', function () {
 	return '<div class="er-page-random">' . er_synced_pattern( $id ) . '</div>';
 } );
 
-// ---- 7g. [er_this_entry]: This Entry ----
-// Where the entry stands in the whole: the frame is here, the content comes from other snippets through filters. Site
-// Atlas adds what the visitor has read (Site Journey), World Map where the entry is read (Site Reach); with those
-// snippets off nothing shows. In both Entry End patterns, first. Layout: Eric Companion CSS (This Entry, Tiles).
-//   er_this_entry_tiles ( $tiles, $post_id ): each tile array( title, value, note ), value and note as HTML.
-//   er_this_entry_below ( $html, $post_id ): what stands below the tiles.
-// Not on German pages (outside Site Journey).
+// ---- 7g. [er_this_entry]: the tiles of This Entry ----
+// Where the entry stands in the whole: the frame is here, the tiles come from other snippets through the filter
+// er_this_entry_tiles ( $tiles, $post_id ), each tile array( title, value, note ), value and note as HTML. Site Atlas
+// adds what the visitor has read (Site Journey), World Map where the entry is read (Site Reach). In every
+// Entry End pattern; the visitor's level below it is Site Atlas's [er_site_atlas_levels compact="yes"].
+// Layout: Eric Companion CSS (Tiles).
 add_shortcode( 'er_this_entry', function () {
-	$id = get_queried_object_id();
-	if ( ! er_entry_end_shown() || er_is_german( $id ) ) {
+	if ( ! er_entry_end_shown() ) {
 		return '';
 	}
 	$tiles = '';
-	foreach ( apply_filters( 'er_this_entry_tiles', array(), $id ) as list( $name, $value, $note ) ) {
+	foreach ( apply_filters( 'er_this_entry_tiles', array(), get_queried_object_id() ) as list( $name, $value, $note ) ) {
 		$tiles .= '<div class="card-highlight"><p><strong>' . esc_html( $name ) . '</strong></p><span class="er-tile-value">' . $value . '</span><span class="er-tile-note">' . $note . '</span></div>';
 	}
-	return $tiles ? '<section class="er-this-entry" aria-labelledby="This-Entry">' // a heading like What's More, Related and Random
-		. '<h3 id="This-Entry" class="wp-block-heading er-this-entry-title">' . esc_html( er_companion_texts()['thisEntry'] ) . '</h3><div class="er-tiles">' . $tiles . '</div>' . apply_filters( 'er_this_entry_below', '', $id ) . '</section>' : '';
+	return $tiles ? '<div class="er-tiles">' . $tiles . '</div>' : '';
 } );
 
 // ---- 7h. The row of the other topics: the end of a filtered list ----

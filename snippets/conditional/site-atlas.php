@@ -100,7 +100,7 @@ function er_site_atlas_texts() {
 		'goOnN'        => 'Continue here: %d entries left',
 		'nextRead'     => 'next',	// the mark on the entry of the card Read this next
 
-		// This Entry (Eric Companion PHP 7g): the tiles below an entry (%s: the constellation) and the visitor's level below them
+		// This Entry (Eric Companion PHP 7g): the tiles below an entry (%s: the constellation)
 		'tileRead'     => 'You’ve read',	// then doneOf
 		'tileIn'       => 'in %s',
 		'tileNext'     => 'Read this next',
@@ -115,7 +115,6 @@ function er_site_atlas_texts() {
 		'tileNone'     => 'None in %s',	// only outside
 		'teNoLinks'    => 'No links yet',
 		'tileAlone'    => 'Standing on its own for now',	// the line under it, until the first link
-		'levelOn'      => 'Your level on %s:',	// %s: the link to Site Journey
 		'journey'      => 'Site Journey',
 
 		// The achievement cards: each card's title is in the editor, here is the line under its value
@@ -235,6 +234,36 @@ function er_site_atlas_hub() {
 // THE PLACES
 // ======================================
 
+// One place, without its links (keys: below)
+function er_site_atlas_item( $p ) {
+	$types   = er_site_atlas_types();
+	$type    = $p->post_type;
+	$groups  = array();
+	$no_term = false;
+	if ( $p->ID !== er_site_atlas_hub() ) {
+		$terms = get_the_terms( $p, $types[ $type ][1] );
+		if ( $terms && ! is_wp_error( $terms ) ) {
+			foreach ( $terms as $term ) {
+				$groups[] = er_site_atlas_constellation( $type, $term );
+			}
+		} elseif ( 'page' !== $type ) {
+			$groups[] = 'my-traits' === $type ? 'My Traits' : $types[ $type ][0];
+			$no_term  = true; // This Entry shows it under its type; the cards on Site Journey leave it out
+		}
+	}
+	$item = array(
+		'i' => $p->ID,
+		't' => html_entity_decode( get_the_title( $p ), ENT_QUOTES, 'UTF-8' ),
+		'u' => wp_make_link_relative( get_permalink( $p ) ),
+		'y' => $type,
+		'g' => $groups,
+	);
+	if ( $no_term ) {
+		$item['n'] = 1;
+	}
+	return $item;
+}
+
 // All places: id, title, relative url, type, groups (g: its constellations = the terms of its
 // type's taxonomy, as on the filter pills; n: no term of its own, g holds its type's name; o: the
 // places it links to, Eric Companion PHP 1g; the other direction, Links Here, follows from these).
@@ -246,10 +275,8 @@ function er_site_atlas_items() {
 	if ( is_array( $items ) ) {
 		return $items;
 	}
-	$types = er_site_atlas_types();
-	$hub   = er_site_atlas_hub();
 	$posts = get_posts( array(
-		'post_type'      => array_keys( $types ),
+		'post_type'      => array_keys( er_site_atlas_types() ),
 		'post_status'    => 'publish',
 		'has_password'   => false,
 		'post__not_in'   => er_site_atlas_excluded(),
@@ -260,31 +287,7 @@ function er_site_atlas_items() {
 	) );
 	$items = array();
 	foreach ( $posts as $p ) {
-		$type    = $p->post_type;
-		$groups  = array();
-		$no_term = false;
-		if ( $p->ID !== $hub ) {
-			$terms = get_the_terms( $p, $types[ $type ][1] );
-			if ( $terms && ! is_wp_error( $terms ) ) {
-				foreach ( $terms as $term ) {
-					$groups[] = er_site_atlas_constellation( $type, $term );
-				}
-			} elseif ( 'page' !== $type ) {
-				$groups[] = 'my-traits' === $type ? 'My Traits' : $types[ $type ][0];
-				$no_term  = true; // This Entry shows it under its type; the cards on Site Journey leave it out
-			}
-		}
-		$item = array(
-			'i' => $p->ID,
-			't' => html_entity_decode( get_the_title( $p ), ENT_QUOTES, 'UTF-8' ),
-			'u' => wp_make_link_relative( get_permalink( $p ) ),
-			'y' => $type,
-			'g' => $groups,
-		);
-		if ( $no_term ) {
-			$item['n'] = 1;
-		}
-		$items[] = $item;
+		$items[] = er_site_atlas_item( $p );
 	}
 	// Links Out: only to places (the same counting rule), never to itself
 	if ( function_exists( 'er_links_to' ) ) { // owner: Eric Companion PHP 1g
@@ -519,6 +522,8 @@ add_action( 'wp_footer', function () {
 // of the constellation the visitor has read and the next unread one (erSiteAtlasLib.next, as the card Read this next).
 // As tiles below the entry, and below them the visitor's level. The read marks come from the browser list, so the script
 // below fills in what depends on them.
+// A German page or quote is no place (reading it does not count), but it shows the same: a page what its English version
+// shows, a quote the constellation of its own topic.
 function er_site_atlas_this_entry( $id ) {
 	static $done = array();
 	if ( isset( $done[ $id ] ) ) {
@@ -530,6 +535,10 @@ function er_site_atlas_this_entry( $id ) {
 		$by[ $it['i'] ] = $it;
 	}
 	$me    = $by[ $id ] ?? null;
+	if ( ! $me && er_site_atlas_german() === $id ) {
+		$me      = er_site_atlas_item( get_post( $id ) );
+		$me['o'] = array_values( array_intersect( er_links_to( $id ), array_keys( $by ) ) );
+	}
 	$whole = $id === er_site_atlas_hub();
 	if ( ! $me || ( ! $me['g'] && ! $whole ) ) {
 		return $done[ $id ] = null;
@@ -552,10 +561,16 @@ function er_site_atlas_this_entry( $id ) {
 	return $done[ $id ] = array( 'type' => $me['y'], 'topic' => $topic, 'members' => $members, 'inside' => $inside, 'outside' => count( $linked ) - count( $inside ) );
 }
 
-// This page's constellation for the filters below, or null; marks the page for the script. topicLink: its name, linked to
+// On a German page the id of its English version, on a German quote its own, elsewhere 0
+function er_site_atlas_german() {
+	$id = is_singular( array_keys( er_site_atlas_types() ) ) ? (int) get_queried_object_id() : 0;
+	return $id && function_exists( 'er_is_german' ) && er_is_german( $id ) ? ( er_lang_counterpart( $id ) ?: $id ) : 0; // owner: Eric Companion PHP
+}
+
+// This page's constellation for the tiles and the level, or null; marks the page for the script. topicLink: its name, linked to
 // its own page, as on Site Journey
 function er_site_atlas_this_page() {
-	$id = er_site_atlas_place();
+	$id = er_site_atlas_place() ?: er_site_atlas_german();
 	$c  = $id ? er_site_atlas_this_entry( $id ) : null;
 	if ( $c ) {
 		$GLOBALS['er_site_atlas_card'] = $id;
@@ -565,7 +580,7 @@ function er_site_atlas_this_page() {
 	return $c;
 }
 
-// Three tiles ("—" until the script has filled them) …
+// Three tiles ("—" until the script has filled them)
 add_filter( 'er_this_entry_tiles', function ( $tiles ) {
 	$c = er_site_atlas_this_page();
 	if ( ! $c ) {
@@ -584,19 +599,9 @@ add_filter( 'er_this_entry_tiles', function ( $tiles ) {
 	return $tiles;
 } );
 
-// … and the visitor's level
-add_filter( 'er_this_entry_below', function ( $html ) {
-	if ( empty( $GLOBALS['er_site_atlas_card'] ) ) {
-		return $html;
-	}
-	$t = er_site_atlas_texts();
-	return $html . '<p class="er-te-level">' . sprintf( esc_html( $t['levelOn'] ), '<a href="' . esc_url( home_url( ER_SITE_ATLAS_PAGE ) ) . '">' . esc_html( $t['journey'] ) . '</a>' ) . '</p>'
-		. er_site_atlas_levels( true ) . '<p class="er-site-atlas-goon er-te-here">&nbsp;</p>';
-} );
-
-// Styles on every place's page (in the head: This Entry is in the page itself) and wherever a building block stands
+// Styles wherever This Entry or a building block stands
 add_action( 'wp_head', function () {
-	if ( ! er_site_atlas_place() && empty( $GLOBALS['er_site_atlas_journey'] ) ) {
+	if ( empty( $GLOBALS['er_site_atlas_card'] ) && empty( $GLOBALS['er_site_atlas_journey'] ) ) {
 		return;
 	}
 	?>
@@ -630,8 +635,7 @@ add_action( 'wp_head', function () {
 		}
 		@media (prefers-reduced-motion: reduce) {.er-site-atlas-levels > div::after, .er-site-atlas-bar {transition: none;}}
 
-		/* THIS ENTRY: the visitor's level below the tiles */
-		.er-te-level {margin: var(--er-para-gap) 0 16px;}
+		/* THIS ENTRY: the visitor's level below the tiles, on phones its line */
 		.er-te-here {margin: 10px 0 0;}
 		@media (min-width: 960px) {.er-te-here {display: none;}}
 	</style>
@@ -655,6 +659,7 @@ add_action( 'wp_footer', function () {
 	);
 	?>
 	<script id="er-site-atlas-this-entry-js">
+	<?php echo er_site_atlas_js_lib(); ?>
 	(function () {
 		var CFG = <?php echo wp_json_encode( $cfg ); ?>, T = CFG.texts, LIB = erSiteAtlasLib;
 		var seen = new Set(LIB.load(CFG.list));
@@ -790,7 +795,7 @@ add_filter( 'render_block', function ( $html ) {
 
 // Each level is a stop with the line to the next one. "You are here" is written by the script; until then its line is
 // kept free below the first level, so nothing moves.
-// $compact: This Entry, only the stops on small screens.
+// compact="yes": This Entry (in the Entry End patterns), only the stops on small screens.
 function er_site_atlas_levels( $compact = false ) {
 	$t     = er_site_atlas_texts();
 	$stops = '';
@@ -802,7 +807,10 @@ function er_site_atlas_levels( $compact = false ) {
 	}
 	return '<div class="er-site-atlas-levels' . ( $compact ? ' is-compact' : '' ) . '" role="list">' . $stops . '</div>';
 }
-add_shortcode( 'er_site_atlas_levels', function () {
+add_shortcode( 'er_site_atlas_levels', function ( $atts ) {
+	if ( 'yes' === shortcode_atts( array( 'compact' => '' ), $atts )['compact'] ) {
+		return er_site_atlas_this_page() ? '<div>' . er_site_atlas_levels( true ) . '<p class="er-site-atlas-goon er-te-here">&nbsp;</p></div>' : '';
+	}
 	er_site_atlas_mark();
 	return er_site_atlas_levels();
 } );

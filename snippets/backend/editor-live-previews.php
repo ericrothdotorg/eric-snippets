@@ -791,7 +791,8 @@ function er_entry_end_note( $settings, $context ) {
         'my-traits'    => 'No Sidebar',
     ];
     if ( $post && isset( $patterns[ $post->post_type ] ) && (int) get_option( 'page_on_front' ) !== $post->ID ) {
-        $settings['styles'][] = [ 'css' => '.is-root-container::after {content: "Entry End - ' . $patterns[ $post->post_type ] . ' gets published here automatically"; display: block; box-sizing: border-box; max-width: 90%; margin: 32px auto 0; padding: 14px 18px; border: 1px dashed #94a3b3; border-radius: 10px; color: #5b6673; font-size: 14px;}' ];
+        $pattern = function_exists( 'er_is_german' ) && er_is_german( $post->ID ) ? 'German' : $patterns[ $post->post_type ]; // owner: Eric Companion PHP
+        $settings['styles'][] = [ 'css' => '.is-root-container::after {content: "Entry End - ' . $pattern . ' gets published here automatically"; display: block; box-sizing: border-box; max-width: 90%; margin: 32px auto 0; padding: 14px 18px; border: 1px dashed #94a3b3; border-radius: 10px; color: #5b6673; font-size: 14px;}' ];
     }
     return $settings;
 }
