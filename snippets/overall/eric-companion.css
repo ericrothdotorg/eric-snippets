@@ -151,8 +151,8 @@ summary:hover {color: var(--er-link-hover);}
 body.dark-mode .details-accordion > summary:focus {background: var(--er-card-bg-hover);} /* dark mode: the focused header too */
 
 /* ---- B2. Pills: one look and one behaviour for the tag cloud, the filter tabs (row: section E), the core Tabs block's
-   tabs, the page links of an entry split into pages and Contents above the text. Outlined; hover: text and outline red;
-   current or open: filled. A pill has no margin: the row it sits in sets the space between the pills (tag cloud and
+   tabs, the page links of an entry split into pages and Contents above the text. Outlined;
+   hover, current or open: filled. A pill has no margin: the row it sits in sets the space between the pills (tag cloud and
    core tabs below, filter tabs in E, page links and Contents in style.css §4). ---- */
 :is(.tag-cloud a, .er-archive-filter .er-filter-tab, .wp-block-tab-list button, .post-nav-links .post-page-numbers, .er-contents > summary > span) {
 	background: var(--er-card-bg);
@@ -170,8 +170,8 @@ body.dark-mode .details-accordion > summary:focus {background: var(--er-card-bg-
 	cursor: pointer;
 	transition: color 0.2s ease, background 0.2s ease;
 }
-:is(.tag-cloud a, .er-archive-filter .er-filter-tab, .wp-block-tab-list button, .post-nav-links a):is(:hover, :focus-visible),
-.er-contents > summary:is(:hover, :focus-visible) > span {color: var(--er-link-hover);}
+:is(.tag-cloud a, .er-archive-filter .er-filter-tab, .wp-block-tab-list button, .post-nav-links a, .er-contents > summary > span):is(:hover, :focus-visible),
+.er-contents > summary:focus-visible > span,
 :is(.er-filter-tab.er-active, .wp-block-tab-list button[aria-selected="true"], .post-nav-links .current, .er-contents[open] > summary > span) {
 	background: var(--color-1);
 	color: var(--color-8);
