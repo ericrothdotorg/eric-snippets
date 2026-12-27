@@ -23,7 +23,7 @@
 //                              open accordions remembered, whole card clickable
 //  10. TEMPLATES               quotes and traits shown without sidebar
 //  11. WORDPRESS CORE          /random/ switched off (/surprise/ is the site's own); short dashes and normal spaces only
-//  12. CONTENTS                the list of the entry's headings: in the sidebar [er_contents], or a pill above the text
+//  12. CONTENTS                the list of the entry's headings: a pill above the text opens it
 //
 // HOW TO READ IT
 //
@@ -71,9 +71,9 @@ function er_companion_texts() {
 		'nextPage'     => 'Next Page',
 		'prevPageDe'   => 'Vorherige Seite',	// the same on German pages
 		'nextPageDe'   => 'Nächste Seite',
-		// The list of the entry's headings: sidebar, and the pill above the text (12)
+		// The pill above the text that opens the list of the entry's headings (12)
 		'contents'     => 'Contents',
-		'contentsDe'   => 'Inhalt',	// the pill on German entries and pages
+		'contentsDe'   => 'Inhalt',	// on German pages
 		// Dark mode switch (screen readers)
 		'darkOn'       => 'Dark mode enabled',
 		'darkOff'      => 'Light mode enabled',
@@ -2069,13 +2069,12 @@ add_filter( 'wp_insert_post_data', function ( $data ) {
 // ======================================
 // 12. CONTENTS
 // ======================================
-// On the site: "Contents", the entry's headings as links to them, each below the one it belongs to. At the top of the
-// sidebar [er_contents]; where no sidebar shows (Eric Companion CSS, "Hide below 1440px") as a pill above the text that opens
-// the list: posts and interests in smaller windows, traits and pages always. The pill needs ER_CONTENTS_FROM main headings
-// in the text; none on the front page, on private pages and on lists (er_entry_end_shown(), 7).
+// On the site: "Contents", a pill above the text that opens the list of the entry's headings, as links to them, each below
+// the one it belongs to. It needs ER_CONTENTS_FROM main headings in the text; none on the front page, on private pages and
+// on lists (er_entry_end_shown(), 7).
 // Listed: every heading (H2 to H6) with an HTML anchor (Advanced → HTML anchor) that is not inside an accordion, then
 // those of the entry's end (This Entry, What's More, Random). Noted while the page renders, so headings from synced
-// patterns count too: the templates' shortcodes (the end) come first, then the text, the sidebar last.
+// patterns count too: the templates' shortcodes (the end) come before the text.
 
 // The main headings in a piece of HTML: array( level, anchor, text ) each
 function er_main_headings( $html ) {
@@ -2094,25 +2093,24 @@ function er_main_headings( $html ) {
 
 add_filter( 'do_shortcode_tag', function ( $html, $tag ) {
 	if ( 'er_entry_end' === $tag || 'er_page_random' === $tag ) {
-		$GLOBALS['er_entry_headings'] = array_merge( $GLOBALS['er_entry_headings'] ?? array(), er_main_headings( $html ) );
+		$GLOBALS['er_end_headings'] = array_merge( $GLOBALS['er_end_headings'] ?? array(), er_main_headings( $html ) );
 	}
 	return $html;
 }, 10, 2 );
 
 add_filter( 'render_block_core/post-content', function ( $html ) {
-	$headings                     = er_main_headings( $html );
-	$GLOBALS['er_entry_headings'] = array_merge( $headings, $GLOBALS['er_entry_headings'] ?? array() );
+	$headings = er_main_headings( $html );
 	if ( count( $headings ) < ER_CONTENTS_FROM || is_front_page() || ! er_entry_end_shown() ) {
 		return $html;
 	}
 	$title = er_companion_texts()[ er_is_german( get_queried_object_id() ) ? 'contentsDe' : 'contents' ];
-	return '<details class="er-contents alignwide tts-skip"><summary><span>' . esc_html( $title ) . '</span></summary>' . er_contents_list() . '</details>' . $html;
+	return '<details class="er-contents alignwide tts-skip"><summary><span>' . esc_html( $title ) . '</span></summary>' . er_contents_list( array_merge( $headings, $GLOBALS['er_end_headings'] ?? array() ) ) . '</details>' . $html;
 } );
 
-function er_contents_list() {
+function er_contents_list( $headings ) {
 	$list = '';
 	$open = array(); // the levels of the lists open now, the outer one first
-	foreach ( $GLOBALS['er_entry_headings'] ?? array() as list( $level, $anchor, $text ) ) {
+	foreach ( $headings as list( $level, $anchor, $text ) ) {
 		$last = count( $open ) - 1;
 		if ( ! $open || $level > $open[ $last ] ) {
 			$open[] = $level;
@@ -2129,8 +2127,3 @@ function er_contents_list() {
 	}
 	return $list . str_repeat( '</li></ul>', count( $open ) );
 }
-
-add_shortcode( 'er_contents', function () {
-	$list = er_contents_list();
-	return $list ? '<section class="er-contents"><h2 class="widget-title">' . esc_html( er_companion_texts()['contents'] ) . '</h2>' . $list . '</section>' : '';
-} );

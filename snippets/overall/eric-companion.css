@@ -185,6 +185,22 @@ body.dark-mode .details-accordion > summary:focus {background: var(--er-card-bg-
 .tag-cloud-footer .tag-separator {color: var(--color-9); padding-left: 5px; padding-right: 5px;}
 .tag-cloud-footer .tag-count {font-weight: var(--er-fw-normal); font-style: italic;}
 
+/* Contents (Eric Companion PHP 12; its lines: style.css §4): on every screen 32px below the hero (not <main>'s "large", 32
+   to 48px) and 32px above whatever the text starts with. Seen gaps, so the start brings no space of its own: a title or
+   paragraph moves up by the empty part of its line above the capitals, a title beside the flag (Ninja Services) by as
+   much in px, a quote loses its margin; pictures and cards have none. */
+details.er-contents:first-child {margin-block: calc(2rem - var(--wp--preset--spacing--large)) 2rem;}
+.er-contents + .wp-block-post-content > :is(p, h2, h3, h4, h5, h6):first-child,
+.er-contents + .wp-block-post-content > .wp-block-columns:first-child > .wp-block-column > :is(p, h2, h3, h4, h5, h6):first-child {margin-block-start: calc((1cap - 1lh) / 2);}
+.er-contents + .wp-block-post-content > .lang-heading-row:first-child {margin-block-start: -10px;}
+.er-contents + .wp-block-post-content > .my-quote-text-content:first-child > .wp-block-quote {margin-block-start: 0;}
+/* Opened: the list centred below the pill, each level indented and 1px smaller (16, 15, 14px) */
+.er-contents > ul {width: fit-content; margin: 1rem auto 0;}
+.er-contents ul {margin-bottom: 0; padding-left: 18px; line-height: var(--er-lh-tight);}
+.er-contents ul ul {font-size: calc((var(--er-fs-body) + var(--er-fs-sm)) / 2);}
+.er-contents ul ul ul {font-size: var(--er-fs-sm);}
+.er-contents :is(li + li, li > ul) {margin-top: 0.45em;}
+
 /* ---- B3. Image styles & effects ---- */
 .wp-block-image a img {transition: transform 0.3s ease;}
 .wp-block-image a:hover img {transform: scale(1.05);}
@@ -719,13 +735,6 @@ main > .wp-block-columns { align-items: stretch; }
 	main > .wp-block-columns > .wp-block-column:nth-child(2) {display: none;}
 }
 
-/* ---- With the sidebar, its Contents replaces the pill above the text (Eric Companion PHP 12); the text stays the
-   column's first element, without the gap after the pill. ---- */
-@media (min-width: 1440px) {
-	main > .wp-block-columns details.er-contents {display: none;}
-	main > .wp-block-columns details.er-contents + .wp-block-post-content {margin-block-start: 0;}
-}
-
 /* ---- Contain content within its column width.
    Belt-and-suspenders against children (selects, wide list items, images)
    overflowing the narrow sidebar column. min-width:0 lets flex children
@@ -795,14 +804,6 @@ main > .wp-block-columns { align-items: stretch; }
 	gap: 8px;
 }
 .er-count {white-space: nowrap;}
-
-/* ---- Contents (Eric Companion PHP 12), sidebar and pill: a list, each level indented and 1px smaller (16, 15, 14px).
-   Opened from the pill (look: B2, lines: style.css §4) it stands centred below it. ---- */
-.er-contents ul {margin-bottom: 0; padding-left: 18px; line-height: var(--er-lh-tight);}
-.er-contents ul ul {font-size: calc((var(--er-fs-body) + var(--er-fs-sm)) / 2);}
-.er-contents ul ul ul {font-size: var(--er-fs-sm);}
-.er-contents :is(li + li, li > ul) {margin-top: 0.45em;}
-.er-contents > summary + ul {width: fit-content; margin: 1rem auto 0;}
 
 /* ---- Statistics: a wide tile (Read Time + Words) over a 3-col grid of the remaining 9 metrics. Each tile has the
    sidebar's card look: the card tokens (light + dark) and round corners. ---- */

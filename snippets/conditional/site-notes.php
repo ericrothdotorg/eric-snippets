@@ -69,7 +69,6 @@ function er_notes_settings() {
 			'er_entry_footer'           => array( '[er_entry_footer part="share"]', 'share row and Previous / Next, or one of them: part="share", part="nav" (in the Entry End patterns)' ),
 			'er_page_random'            => array( '[er_page_random]', 'template only: Random at the end of a page' ),
 			'er_this_entry'             => array( '[er_this_entry]', 'This Entry: the tiles (in the Entry End patterns)' ),
-			'er_contents'               => array( '[er_contents]', "links to the entry's headings (sidebar: Contents)" ),
 			'er_frontpage_cover'        => array( '[er_frontpage_cover]', 'front page: the cover (first block of a Group with the class er-cover-host)' ),
 			'quote_text'                => array( '[quote_text id="123"]', 'the quote of an entry (id: one or several, the first with a quote; empty: this entry)' ),
 			'quote_random'              => array( '[quote_random]', 'one random quote (sidebar)' ),
