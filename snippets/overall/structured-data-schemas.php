@@ -98,7 +98,7 @@ add_action('wp_footer', function() {
             "name" => "Where are you from?",
             "acceptedAnswer" => array(
                 "@type" => "Answer",
-                "text" => "The Universe → Solar System → The Earth → Europe → Switzerland. I grew up in Thun, Switzerland — the gateway to the Bernese Oberland."
+                "text" => "The Universe → Solar System → The Earth → Europe → Switzerland. I grew up in Thun, Switzerland - the gateway to the Bernese Oberland."
             )
         ),
         array(
@@ -106,7 +106,7 @@ add_action('wp_footer', function() {
             "name" => "Any endorsemonials?",
             "acceptedAnswer" => array(
                 "@type" => "Answer",
-                "text" => "Yep → But the term endorsemonial does not exist – I just made it up and it's a playful word combination of endorsement and testimonial."
+                "text" => "Yep → But the term endorsemonial does not exist - I just made it up and it's a playful word combination of endorsement and testimonial."
             )
         ),
         array(
@@ -122,7 +122,7 @@ add_action('wp_footer', function() {
             "name" => "Your interests?",
             "acceptedAnswer" => array(
                 "@type" => "Answer",
-                "text" => "My interests include everything you'll find on this site — especially traveling, global politics and the occasional philosophical rabbit hole."
+                "text" => "My interests include everything you'll find on this site - especially traveling, global politics and the occasional philosophical rabbit hole."
             )
         ),
         array(
@@ -162,7 +162,7 @@ add_action('wp_footer', function() {
             "name" => "What about this site?",
             "acceptedAnswer" => array(
                 "@type" => "Answer",
-                "text" => "This site is a handcrafted blend of codes and storytelling — a digital reflection of my analog self."
+                "text" => "This site is a handcrafted blend of codes and storytelling - a digital reflection of my analog self."
             )
         ),
         array(
