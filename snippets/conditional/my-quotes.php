@@ -30,7 +30,7 @@
 //
 // The quote content itself is a my-quotes post holding one core/quote block (cite "Eric Roth").
 // [Q2]–[Q5] render that block; [Q1]–[Q3] therefore share the base look in style.css §8.
-// [Q2]–[Q3] run it through wptexturize() like the_content does: curly quotes, – before the name.
+// [Q2]–[Q3] run it through wptexturize() like the_content does: curly quotes.
 
 // =======================================
 // SHARED [Q2]–[Q5] · META BOX: LINKED CONTENT
@@ -113,7 +113,7 @@ function er_q_should_load_assets() {
 }
 
 // Renders a Quote's Block Content as safe HTML. Handles Gutenberg Blocks via do_blocks()
-// wptexturize(): same typography as the_content (“ ” ’ –) — shortcode output comes after the_content's own pass
+// wptexturize(): same typography as the_content (“ ” ’) — shortcode output comes after the_content's own pass
 function er_q_render_content( $post_obj ) {
     if ( empty( $post_obj->post_content ) ) return '';
     return wp_kses_post( wptexturize( do_blocks( $post_obj->post_content ) ) );
