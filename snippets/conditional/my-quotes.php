@@ -22,7 +22,7 @@
 //                              + Eric Companion CSS (entry footer gap) + Eric Companion PHP §10 (template)
 //   [Q6] Pullquote in content  core/pullquote block typed in content (My Quotes page, "About my Quotes")
 //                              → style.css §9 + animate.js (zoomIn). No code here.
-//   [Q7] Quote marker          ring icon on my-quotes cards and Site Journey quote groups
+//   [Q7] Quote marker          on the image of my-quotes cards; in a ring at Site Journey quote groups
 //                              → Eric Companion CSS. No code here.
 //   [Q8] Random quote          [quote_random] in the theme's sidebar: a random quote's Display Posts card,
 //                              one of its quotes below as [Q2], sized for the sidebar
