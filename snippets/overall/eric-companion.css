@@ -313,13 +313,14 @@ body.dark-mode .image-bedps {border-color: var(--er-card-bg);} /* image cards: n
 .er-timeline:not(:first-child) {margin-block-start: calc(var(--er-tl-pad) + 0.5rem) !important;}
 .er-timeline:not(:last-child) {margin-block-end: calc(var(--er-tl-pad) + 0.5rem);}
 .er-timeline > li {position: relative; margin-block: 0 var(--er-tl-gap) !important; margin-inline-end: var(--er-tl-pad);
+	--er-tl-fade: calc(0.2s * var(--er-tl-on, 0)) ease; /* fades in, off at once: neighbouring cards overlap, so never two at a time */
 	--er-tl-card: color-mix(in srgb, var(--er-card-bg) calc(100% * var(--er-tl-on, 0)), transparent); /* the card colour, see-through when off */
 	border-radius: calc(var(--er-card-radius) - var(--er-tl-pad)); /* shadow and outline add the padding: the card's corners = --er-card-radius */
 	background-color: var(--er-tl-card); box-shadow: 0 0 0 var(--er-tl-pad) var(--er-tl-card);
 	outline: var(--er-card-border); outline-width: calc(1px * var(--er-tl-on, 0)); outline-offset: var(--er-tl-pad); /* the card's border; no width when off */
-	transition: background-color .2s ease, box-shadow .2s ease, outline-width .2s ease;}
+	transition: background-color var(--er-tl-fade), box-shadow var(--er-tl-fade), outline-width var(--er-tl-fade);}
 .er-timeline > li:last-child {margin-block-end: 0 !important;}
-.er-timeline > li::before {content: ""; position: absolute; left: calc(-1 * var(--er-tl-indent) - 1px - var(--er-tl-dot) / 2); font-size: var(--er-fs-sm); top: calc(0.5lh - var(--er-tl-dot) / 2); width: var(--er-tl-dot); height: var(--er-tl-dot); box-sizing: border-box; border: 3px solid var(--color-1); border-radius: 50%; background: var(--color-1); --er-tl-hollow: calc(1 - var(--er-tl-on, 0)); box-shadow: inset 0 0 0 calc(3px * var(--er-tl-hollow)) var(--er-card-bg), 0 0 0 4px color-mix(in srgb, var(--color-1) calc(25% * var(--er-tl-on, 0)), transparent); transition: box-shadow .2s ease;} /* hollow: the gap between ring and core, gone when on; halo: only when on */
+.er-timeline > li::before {content: ""; position: absolute; left: calc(-1 * var(--er-tl-indent) - 1px - var(--er-tl-dot) / 2); font-size: var(--er-fs-sm); top: calc(0.5lh - var(--er-tl-dot) / 2); width: var(--er-tl-dot); height: var(--er-tl-dot); box-sizing: border-box; border: 3px solid var(--color-1); border-radius: 50%; background: var(--color-1); --er-tl-hollow: calc(1 - var(--er-tl-on, 0)); box-shadow: inset 0 0 0 calc(3px * var(--er-tl-hollow)) var(--er-card-bg), 0 0 0 4px color-mix(in srgb, var(--color-1) calc(25% * var(--er-tl-on, 0)), transparent); transition: box-shadow var(--er-tl-fade);} /* hollow: the gap between ring and core, gone when on; halo: only when on */
 .er-timeline > li:first-child::before {--er-tl-hollow: 0;}
 .er-timeline > li:focus-within {--er-tl-on: 1;}
 @media (hover: hover) {.er-timeline > li:hover {--er-tl-on: 1;}}
