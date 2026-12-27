@@ -163,12 +163,11 @@ body.dark-mode .details-accordion > summary:focus {background: var(--er-card-bg-
 	min-height: 25px;
 	padding: 3px 15px;
 	margin: 0; /* also cancels core's margin-right on tag-cloud links */
-	border: 1px solid var(--er-link); /* not currentColor: it would follow the text while that fades */
+	border: 1px solid var(--er-link);
 	border-radius: 100px;
 	display: inline-block;
 	text-decoration: none;
 	cursor: pointer;
-	transition: color 0.2s ease, background 0.2s ease;
 }
 :is(.tag-cloud a, .er-archive-filter .er-filter-tab, .wp-block-tab-list button, .post-nav-links a, .er-contents > summary > span):is(:hover, :focus-visible),
 .er-contents > summary:focus-visible > span,
