@@ -289,18 +289,6 @@ function er_unwrap_shortcode_blocks($content) {
 add_filter('the_content', 'er_unwrap_shortcode_blocks', 20);
 add_filter('render_block_core/block', 'er_unwrap_shortcode_blocks', 20);
 
-// [reusable id="123"] - Display reusable Content Blocks
-add_shortcode('reusable', 'er_get_reusable_block');
-function er_get_reusable_block($atts) {
-    $atts = shortcode_atts(['id' => ''], $atts);
-    $id = absint($atts['id']);
-    if (!$id) return '';
-    // Additional Security: Check Post Type
-    $post = get_post($id);
-    if (!$post || $post->post_status !== 'publish' || $post->post_type !== 'wp_block') return '';
-    return apply_filters('the_content', $post->post_content);
-}
-
 // [total_post], [total_page], etc. - Display Post Type Counts: what counts (German items do not)
 // comes from Eric Companion PHP 1d. LiteSpeed caches the page, so no cache of its own.
 if (!is_admin()) {
@@ -441,16 +429,21 @@ add_shortcode( 'merged_tag_cloud', 'er_merged_tag_cloud_shortcode' );
 // SEO & ACCESSIBILITY
 // ======================================
 
-// Auto-generate ALT Text for Images (or mark decorative Images)
+// ALT Text for an Image without one: its Title in the Media Library, else its File Name ("Crop_Circles_02.jpg" →
+// "Crop Circles 02"). Empty for decorative Images.
+function er_image_alt($src, $attachment_id) {
+    if (preg_match(REGEX_DECORATIVE_IMAGES, $src) || preg_match(REGEX_LOGO_PATTERNS, $src)) return '';
+    $alt = $attachment_id ? (get_post_meta($attachment_id, '_wp_attachment_image_alt', true) ?: get_the_title($attachment_id)) : '';
+    if (!$alt) {
+        $name = preg_replace('/-(\d+x\d+|scaled)$/', '', pathinfo(rawurldecode((string) parse_url($src, PHP_URL_PATH)), PATHINFO_FILENAME));
+        $alt = ucfirst(trim(preg_replace('/[-_\s]+/u', ' ', $name)));
+    }
+    return mb_substr(wp_strip_all_tags($alt), 0, ALT_TEXT_MAX_LENGTH);
+}
+
+// Images on Cards, in Heroes etc.
 add_filter('wp_get_attachment_image', function($html, $attachment_id) {
-    $alt = get_post_meta($attachment_id, '_wp_attachment_image_alt', true);
-    $src = wp_get_attachment_url($attachment_id);
-    // Mark decorative Images with empty ALT
-	if ($src && (preg_match(REGEX_DECORATIVE_IMAGES, $src) || preg_match(REGEX_LOGO_PATTERNS, $src))) {
-		$alt = '';
-	} elseif (empty($alt)) {
-		$alt = get_the_title($attachment_id);
-	}
+    $alt = er_image_alt((string) wp_get_attachment_url($attachment_id), $attachment_id);
     // Remove ALT if Link has visible Text that matches the ALT (avoids Redundancy)
     if (preg_match('/<a[^>]*>([^<]+)<img/i', $html, $link_text_match)) {
         $link_text = trim(strip_tags($link_text_match[1]));
@@ -458,8 +451,7 @@ add_filter('wp_get_attachment_image', function($html, $attachment_id) {
             $alt = '';
         }
     }
-    $alt = esc_attr(mb_substr(wp_strip_all_tags($alt), 0, ALT_TEXT_MAX_LENGTH));
-    return preg_replace('/alt=["\'](.*?)["\']/', 'alt="' . $alt . '"', $html, 1);
+    return preg_replace('/alt=["\'](.*?)["\']/', 'alt="' . esc_attr($alt) . '"', $html, 1);
 }, 10, 2);
 
 // Ensure all Image Links have accessible Names
@@ -505,14 +497,15 @@ add_filter('the_content', function ($content) {
     );
 }, 15);
 
-// Empty ALT for Content Images without any ALT (manual Slideshows in Custom HTML Blocks)
-// Every <img> in the Content passes wp_content_img_tag; an existing ALT is never touched.
-add_filter('wp_content_img_tag', function ($html) {
-    if (!preg_match('/\salt\s*=/i', $html)) {
-        $html = preg_replace('/^<img\b/i', '<img alt=""', $html, 1);
-    }
-    return $html;
-});
+// Images in the Text (Image Blocks, manual Slideshows in Custom HTML Blocks). An ALT Text that is there is never touched;
+// SVG Icons, and Images outside the Text (Templates), get none: an empty one stays, a missing one becomes empty.
+add_filter('wp_content_img_tag', function ($html, $context, $attachment_id) {
+    if (preg_match('/\salt\s*=\s*(["\'])(?!\s*\1)/i', $html)) return $html;
+    $src = 'the_content' === $context && preg_match('/\ssrc=(["\'])(.+?)\1/i', $html, $m) && !preg_match('/\.svg$/i', $m[2]) ? $m[2] : '';
+    $alt = $src ? er_image_alt($src, $attachment_id) : '';
+    $html = preg_replace('/\salt\s*=\s*(["\'])\s*\1/i', '', $html, 1);
+    return substr_replace($html, '<img alt="' . esc_attr($alt) . '"', 0, 4);
+}, 10, 3);
 
 // Site Logo is the only Content of the Home Link → needs the Site Name as ALT
 // (REGEX_LOGO_PATTERNS above empties it as decorative)

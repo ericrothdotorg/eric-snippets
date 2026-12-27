@@ -23,7 +23,6 @@
  *
  * PROVIDES (used by World Map and Site Atlas)
  *   er_trk_visitor_id()      id of the current visitor
- *   er_trk_is_datacenter()   true if the current visitor comes from a server centre
  *   er_trk_browser( $ua )    browser name from a user agent
  *   er_trk_page_reach( $url ) from how many countries a page was read, and the
  *                            most frequent one (World Map: This Entry)
@@ -566,13 +565,6 @@ function er_trk_get_geolocation($ip) {
         return $data;
     }
     return false;
-}
-
-// True if the current visitor comes from a server centre (ip-api's "hosting"), from the same cached
-// lookup as the tracking; false when the location is not known.
-function er_trk_is_datacenter() {
-    $geo = er_trk_get_geolocation(er_trk_anonymize_ip(er_trk_get_client_ip()));
-    return $geo && !empty($geo['hosting']);
 }
 
 // Browser name only; the full user agent never leaves the server.

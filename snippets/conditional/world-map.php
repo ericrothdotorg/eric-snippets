@@ -686,9 +686,7 @@ function er_reach_css() {
 /* Live-visitor green: map dots + legend. Set here for both, because the legend sits outside .er-reach. */
 .er-reach, .erm-stats{--er-c-live: #28a745}
 .er-reach{
-	--er-c-day: var(--color-9, #8da6b9);
 	--er-c-accent: var(--color-1, #1e73be);
-	--er-c-veil: var(--color-6, #070c12);
 	--er-c-ocean: #1a5272;
 	--er-c-light: #ffc56e;
 	--er-c-light-hi: #fff1d2;

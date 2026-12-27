@@ -79,7 +79,6 @@ function er_notes_settings() {
 			'er_site_atlas_constellations' => array( '[er_site_atlas_constellations]', 'Site Journey: the constellations, a foldable card each with its entries' ),
 			'er_site_atlas_countries'   => array( '[er_site_atlas_countries count="20" skip="0"]', "Site Journey: the explorers' countries, most first (after skip, count of them; 0: all)" ),
 			'er_site_atlas_stat'        => array( '[er_site_atlas_stat show="explorers" size="big"]', 'Site Journey: one number (show: which one; …-note: the line under a card)' ),
-			'reusable'                  => array( '[reusable id="123"]', 'a published synced pattern, by its id' ),
 			'total_post'                => array( '[total_post]', 'how many posts count (What counts)' ),
 			'total_page'                => array( '[total_page]', 'how many pages count' ),
 			'total_my_interests'        => array( '[total_my_interests]', 'how many My Interests entries count' ),
@@ -867,7 +866,7 @@ function er_notes_sources() {
 // template, part or pattern of the theme, by its file (e.g. templates/single.html). A shortcode
 // counts where its tag stands in the content ([tag …], not [[tag]]); a class where it is set: class="…" in the
 // saved HTML, "className" in a block's settings (blocks that save no HTML) or wrapper_class="…" of a Display Posts
-// shortcode; a pattern where it stands as a block or as [reusable id="…"]. The entries are read when the page opens, then kept until anything is saved (transient
+// shortcode; a pattern where it stands as a block. The entries are read when the page opens, then kept until anything is saved (transient
 // er_notes_used_in); the theme's files are read each time.
 // Returns [ 'shortcodes' => tag => [ places ], 'classes' => class => [ places ], 'patterns' => id => [ places ] ]
 foreach ( array( 'save_post', 'deleted_post' ) as $er_hook ) {
@@ -890,8 +889,8 @@ function er_notes_used() {
 				$into['classes'][ $class ][] = $place;
 			}
 		}
-		if ( preg_match_all( '/<!-- wp:block \{[^>]*?"ref":(\d+)|(?<!\[)\[reusable\s[^\]]*?id=["\']?(\d+)/', $content, $m ) ) {
-			foreach ( array_unique( array_filter( array_merge( $m[1], $m[2] ) ) ) as $id ) {
+		if ( preg_match_all( '/<!-- wp:block \{[^>]*?"ref":(\d+)/', $content, $m ) ) {
+			foreach ( array_unique( $m[1] ) as $id ) {
 				$into['patterns'][ (int) $id ][] = $place;
 			}
 		}

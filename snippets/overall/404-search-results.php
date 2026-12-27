@@ -122,8 +122,8 @@ function er_search_quotes( $text, $single = "'", $double = '"' ) {
 }
 
 function er_search_text( $content, $depth = 0 ) {
-    // Synced patterns: a block with "ref", or [reusable id="…"]
-    $content = preg_replace_callback( '~(?|<!-- wp:block \{[^>]*?"ref":(\d+)[^>]*-->|\[reusable id="?(\d+)[^\]]*\])~', function( $m ) use ( $depth ) {
+    // Synced patterns: a block with "ref"
+    $content = preg_replace_callback( '~<!-- wp:block \{[^>]*?"ref":(\d+)[^>]*-->~', function( $m ) use ( $depth ) {
         $pattern = $depth < 3 ? get_post( (int) $m[1] ) : null;
         return $pattern && 'wp_block' === $pattern->post_type && 'publish' === $pattern->post_status && '' === $pattern->post_password
             ? ' ' . er_search_text( $pattern->post_content, $depth + 1 ) . ' ' : ' ';
