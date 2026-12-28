@@ -28,7 +28,7 @@
 //   [Q7] Quote marker          on the image of my-quotes cards; in a ring at Site Journey quote groups
 //                              → Eric Companion CSS. No code here.
 //
-// "See all of Eric's Quotes" (er_q_add_see_all): on [Q2], [Q4] and [Q5], not in the slider [Q3].
+// "See all of Eric's Quotes" (er_q_add_see_all): on [Q2] and [Q5], not in the slider [Q3] and the sidebar [Q4].
 //
 // WHAT A SINGLE QUOTE PAGE IS MADE OF, top to bottom (the editor shows only the quote):
 //   Title, intro, breadcrumbs  the hero → Eric Companion PHP
@@ -171,11 +171,11 @@ function er_mq_shortcode_quote_text( $atts ) {
         $quote = er_q_get_quote_for( $lookup_id );
         if ( $quote ) break;
     }
-    return $quote ? er_q_quote_html( $quote ) : '';
+    return $quote ? er_q_add_see_all( er_q_quote_html( $quote ) ) : '';
 }
 add_shortcode( 'quote_text', 'er_mq_shortcode_quote_text' );
 
-// Adds "See all of Eric's Quotes" at the end of Eric's cite. For [Q2], [Q4] and [Q5]
+// Adds "See all of Eric's Quotes" at the end of Eric's cite. For [Q2] and [Q5]
 function er_q_add_see_all( $html ) {
     return preg_replace_callback( '/(<cite\b[^>]*>)(.*?)(<\/cite>)/is', function( $m ) {
         if ( strpos( wp_strip_all_tags( $m[2] ), 'Eric Roth' ) === false ) return $m[0];
@@ -183,10 +183,10 @@ function er_q_add_see_all( $html ) {
     }, $html );
 }
 
-// A quote as [Q2] shows it: its quote block with the "See all" link. Also [Q4].
+// A quote as [Q2] and [Q4] show it: its quote block
 function er_q_quote_html( $quote ) {
     er_q_mark_assets();
-    return '<div class="my-quote-text-content">' . er_q_add_see_all( er_q_render_content( $quote ) ) . '</div>';
+    return '<div class="my-quote-text-content">' . er_q_render_content( $quote ) . '</div>';
 }
 
 // =======================================
@@ -299,7 +299,8 @@ function er_q_slider_html( $quotes ) {
 // =======================================
 // [Q4] RANDOM QUOTE · SHORTCODE [quote_random]
 // =======================================
-// Output: .my-quote-random > Display Posts card (featured image and title, to the quote's page) + the quote as [Q2].
+// Output: .my-quote-random > Display Posts card (featured image and title, to the quote's page) + the quote as [Q2],
+// without the "See all" link.
 // Any of the published quotes, English or German; of a quote post holding a list of quotes, one of them
 // (er_q_one_quote). As random as the cached page: each cached page keeps its quote.
 function er_mq_shortcode_quote_random() {
@@ -403,7 +404,7 @@ function er_q_output_styles() {
 			.my-quote-slide-inner .my-quote-slide-content .wp-block-quote cite {position: static; display: block; text-align: right; margin-top: 0.8em; margin-right: 30px;}
 		}
 
-		/* ---- [Q2] [Q4] [Q5] "See all of Eric's Quotes" link in the cite ---- */
+		/* ---- [Q2] [Q5] "See all of Eric's Quotes" link in the cite ---- */
 		.my-quote-text-content .wp-block-quote cite .q-see-all-link,
 		.my-quote-single-content .wp-block-pullquote cite .q-see-all-link {display: inline-block; margin-left: 0.4rem; font-size: var(--er-fs-sm); font-style: italic; font-weight: var(--er-fw-normal); white-space: nowrap; vertical-align: middle;}
 
