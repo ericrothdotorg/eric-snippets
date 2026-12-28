@@ -477,6 +477,8 @@ add_action( 'wp_head', function () {
 		
 		/* Sidebar Widgets */
 		.sidebar-content > section > .display-posts-listing {display: flex; flex-direction: column; gap: var(--er-sidebar-item);} /* stacked lists (Latest): same distance as everything else in a sidebar section */
+		.sidebar-content .display-posts-listing.display-posts-trending .listing-item {margin-bottom: 0;} /* Trending Layout as a section's title (My Blog, My Interests): the section sets the space below */
+		.sidebar-content .display-posts-listing.display-posts-trending .title {font-size: var(--er-fs-md);} /* as .widget-title */
 		
 		/* Traits Conclusion */
 		.display-posts-listing.grid.traits-conclusion {grid-gap: 0.25rem;}

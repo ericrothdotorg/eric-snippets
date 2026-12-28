@@ -757,7 +757,7 @@ footer.wp-block-template-part .er-breadcrumbs [aria-current="page"] {color: var(
 	line-height: var(--er-lh-tight);
 }
 
-/* Stack: one below the other, 12px apart (e.g. dropdown, "Discover All") */
+/* Stack: one below the other, 12px apart (e.g. quote, "Discover All") */
 .er-stack {
 	display: flex;
 	flex-direction: column;
@@ -811,8 +811,8 @@ footer.wp-block-template-part .er-breadcrumbs [aria-current="page"] {color: var(
 body.dark-mode .post-stats .ps-num {color: var(--color-7);}
 .post-stats .ps-lbl {display: block; font-size: var(--er-fs-sm);} /* colour = body text, light + dark */
 
-/* My Quotes: My Quotes snippet [Q4]. My Blog, My Interests: stack + row above.
-   Latest: Display Posts – Bill Erickson snippet, "Sidebar Widgets". Site Anniversary: row above + timeline (B9). */
+/* My Quotes: My Quotes snippet [Q4]. My Blog, My Interests, Latest: Display Posts – Bill Erickson snippet,
+   "Trending Layout" + "Sidebar Widgets". Site Anniversary: row above + timeline (B9). */
 
 /* ============================================================
    G. TOGGLE SWITCHES
