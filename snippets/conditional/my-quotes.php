@@ -11,26 +11,36 @@
 //                              → style.css §8 (+ §5 lists). No code here.
 //   [Q2] Eric's quote, inline  [quote_text] or [quote_text id="…"] in a post / page / interest / trait
 //                              → this snippet (shortcode incl. "See all" link, styles) + style.css §8
-//   [Q3] Slider                [quotes_slider groups="…"] — About Me, Professional, Personal, Publications
-//                              (+ German twins); [quotes_slider_context] — synced pattern
-//                              'single-quote-appendix' (My Quotes page, single quote pages)
-//                              → this snippet (shortcodes, styles, font-fit script) + style.css §8
+//   [Q3] Slider                [quotes_slider] or [quotes_slider groups="…"] — About Me, Professional, Personal,
+//                              Publications (+ German twins); synced pattern "Eric's Mind Bites" (My Quotes page,
+//                              single quote pages)
+//                              → this snippet (shortcode, styles, font-fit script) + style.css §8
 //                              + Eric Slider profile 'slideshow-quotes' (eric-slider-init)
+//   [Q4] Random quote          [quote_random] in the theme's sidebar: a random quote's Display Posts card,
+//                              one of its quotes below as [Q2], sized for the sidebar
+//                              → this snippet (shortcode, styles) + style.css §8
 //   [Q5] Single quote page     /my-quotes/…/ — quote shown as pullquote in .my-quote-single-content,
-//                              linked-content heading on top, pattern 'single-quote-appendix' below
+//                              linked-content heading on top, pattern "Eric's Mind Bites" below
 //                              → this snippet (the_content filter, styles) + style.css §9
 //                              + Eric Companion CSS (entry footer gap) + Eric Companion PHP §10 (template)
 //   [Q6] Pullquote in content  core/pullquote block typed in content (My Quotes page, "About my Quotes")
 //                              → style.css §9 + animate.js (zoomIn). No code here.
 //   [Q7] Quote marker          on the image of my-quotes cards; in a ring at Site Journey quote groups
 //                              → Eric Companion CSS. No code here.
-//   [Q8] Random quote          [quote_random] in the theme's sidebar: a random quote's Display Posts card,
-//                              one of its quotes below as [Q2], sized for the sidebar
-//                              → this snippet (shortcode, styles) + style.css §8
+//
+// "See all of Eric's Quotes" (er_q_add_see_all): on [Q2], [Q4] and [Q5], not in the slider [Q3].
+//
+// WHAT A SINGLE QUOTE PAGE IS MADE OF, top to bottom (the editor shows only the quote):
+//   Title, intro, breadcrumbs  the hero → Eric Companion PHP
+//   Heading with link          the linked content (meta box "Linked Content") → [Q5]
+//   The quote                  the entry's own content, as a pullquote → [Q5]
+//   Eric's Mind Bites          synced pattern: heading + [quotes_slider] → [Q5] places it, [Q3] fills it
+//   This Entry … Next          synced pattern "Entry End - No Sidebar" → Eric Companion PHP
+//   Related                    → Eric Companion PHP
 //
 // The quote content itself is a my-quotes post holding one core/quote block (cite "Eric Roth").
 // [Q2]–[Q5] render that block; [Q1]–[Q3] therefore share the base look in style.css §8.
-// [Q2]–[Q3] run it through wptexturize() like the_content does: curly quotes.
+// [Q2]–[Q4] run it through wptexturize() like the_content does: curly quotes.
 
 // =======================================
 // SHARED [Q2]–[Q5] · META BOX: LINKED CONTENT
@@ -101,7 +111,7 @@ add_action( 'save_post', function( $post_id ) {
 // =======================================
 
 // Styles and scripts load only where quote markup was actually rendered:
-// the two shortcodes and the single-quote filter mark the page while rendering.
+// the shortcodes and the single-quote filter mark the page while rendering.
 // Block themes render the template before wp_head, so the mark is set in time —
 // wherever the shortcode sits (content, synced pattern, template part).
 // Guards er_q_output_styles() — call er_q_mark_assets() in any new output. er_q_output_scripts() has its own mark ([Q3]).
@@ -123,7 +133,7 @@ function er_q_render_content( $post_obj ) {
 // [Q2] ERIC'S QUOTE, INLINE · SHORTCODE [quote_text]
 // =======================================
 // Output: <div class="my-quote-text-content"> + the quote's core/quote block, with a
-// "See all of Eric's Quotes" link in the cite (not on single quote pages). Styles: STYLES → [Q2].
+// "See all of Eric's Quotes" link in the cite. Styles: STYLES → [Q2].
 
 // Finds the most recent published Quote linked to a given Content ID
 // If the ID itself is a Quote, returns it directly (Edge Case: Shortcode on the Quote Post itself)
@@ -165,70 +175,35 @@ function er_mq_shortcode_quote_text( $atts ) {
 }
 add_shortcode( 'quote_text', 'er_mq_shortcode_quote_text' );
 
-// A quote as [Q2] shows it: its quote block, with "See all of Eric's Quotes" at the end of Eric's cite (not on
-// single quote pages). Also [Q8].
+// Adds "See all of Eric's Quotes" at the end of Eric's cite. For [Q2], [Q4] and [Q5]
+function er_q_add_see_all( $html ) {
+    return preg_replace_callback( '/(<cite\b[^>]*>)(.*?)(<\/cite>)/is', function( $m ) {
+        if ( strpos( wp_strip_all_tags( $m[2] ), 'Eric Roth' ) === false ) return $m[0];
+        return $m[1] . $m[2] . '<a href="/about-me/my-quotes/" class="q-see-all-link">&gt; See all of Eric&#8217;s Quotes</a>' . $m[3];
+    }, $html );
+}
+
+// A quote as [Q2] shows it: its quote block with the "See all" link. Also [Q4].
 function er_q_quote_html( $quote ) {
     er_q_mark_assets();
-    $text = er_q_render_content( $quote );
-    if ( ! is_singular( 'my-quotes' ) ) {
-        $text = preg_replace_callback( '/(<cite\b[^>]*>)(.*?)(<\/cite>)/is', function( $m ) {
-            if ( strpos( wp_strip_all_tags( $m[2] ), 'Eric Roth' ) === false ) return $m[0];
-            return $m[1] . $m[2] . '<a href="/about-me/my-quotes/" class="q-see-all-link">&gt; See all of Eric&#8217;s Quotes</a>' . $m[3];
-        }, $text );
-    }
-    return '<div class="my-quote-text-content">' . $text . '</div>';
+    return '<div class="my-quote-text-content">' . er_q_add_see_all( er_q_render_content( $quote ) ) . '</div>';
 }
 
 // =======================================
-// [Q8] RANDOM QUOTE · SHORTCODE [quote_random]
+// [Q3] SLIDER · SHORTCODE [quotes_slider]
 // =======================================
-// Output: .my-quote-random > Display Posts card (featured image and title, to the quote's page) + the quote as [Q2].
-// Any of the published quotes, English or German; of a quote post holding a list of quotes, one of them
-// (er_q_one_quote). As random as the cached page: each cached page keeps its quote.
-function er_mq_shortcode_quote_random() {
-    $quote = get_posts( array( 'post_type' => 'my-quotes', 'post_status' => 'publish', 'posts_per_page' => 1, 'orderby' => 'rand', 'no_found_rows' => true ) );
-    return $quote ? '<div class="my-quote-random">' . er_q_dps_slider_card( $quote[0]->ID ) . er_q_quote_html( er_q_one_quote( $quote[0] ) ) . '</div>' : '';
-}
-
-// A quote post whose quote block holds a list of quotes (core/list): a copy holding one of them, at random, as a
-// paragraph, the way a single quote is written. Any other quote post as it is.
-function er_q_one_quote( $quote ) {
-    $blocks = parse_blocks( $quote->post_content );
-    foreach ( $blocks as &$block ) {
-        if ( 'core/quote' !== $block['blockName'] ) {
-            continue;
-        }
-        foreach ( $block['innerBlocks'] as &$inner ) {
-            if ( 'core/list' !== $inner['blockName'] || ! $inner['innerBlocks'] ) {
-                continue;
-            }
-            $item  = $inner['innerBlocks'][ array_rand( $inner['innerBlocks'] ) ];
-            $html  = '<p>' . preg_replace( '#^\s*<li[^>]*>|</li>\s*$#', '', $item['innerHTML'] ) . '</p>';
-            $inner = array( 'blockName' => 'core/paragraph', 'attrs' => array(), 'innerBlocks' => array(), 'innerHTML' => $html, 'innerContent' => array( $html ) );
-            $one   = clone $quote;
-            $one->post_content = serialize_blocks( $blocks );
-            return $one;
-        }
-    }
-    return $quote;
-}
-add_shortcode( 'quote_random', 'er_mq_shortcode_quote_random' );
-
-// =======================================
-// [Q3] SLIDER · SHORTCODES [quotes_slider] AND [quotes_slider_context]
-// =======================================
-// Both: the same output (er_q_slider_html): image card left, quote right, stacked on phones. At most 12 quotes,
-// picked at random, newest first (er_q_get_quotes_for_slider); as random as the cached page.
-// [quotes_slider groups="…"]: the groups named ("personal", "about-me, personal"); no groups → all quotes.
-// [quotes_slider_context]: the groups from the page it is on (er_q_slider_context) — for the synced pattern
-// 'single-quote-appendix', on the My Quotes page and on every single quote page.
+// Image card left, quote right, stacked on phones. At most 12 quotes, picked at random, newest first; as random
+// as the cached page.
+// [quotes_slider groups="…"]: the groups named ("personal", "about-me, personal").
+// [quotes_slider]: on a single quote page and on My Quotes filtered by a group the quotes of that group, anywhere
+// else all quotes (er_q_slider_context).
 // Output: .slideshow-quotes > .my-quote-slide > .my-quote-slide-inner
 //         > .my-quote-slide-dps (image card of the linked content) + .my-quote-slide-content (the quote)
 // Slider behaviour: Eric Slider profile 'slideshow-quotes'.
 // Styles: STYLES → [Q3]. Script: SCRIPTS → [Q3] (font-fit, only where a [Q3] slider rendered).
 
 // Returns published Quotes, newest first: all of them, or 12 picked at random if there are more. Optionally of some
-// groups (comma-separated slugs), without the ids in $exclude. Used by both slider shortcodes
+// groups (comma-separated slugs), without the ids in $exclude
 // German quotes are never in a slider (Eric Companion PHP 1d)
 function er_q_get_quotes_for_slider( $groups = '', $exclude = array() ) {
     $args = array(
@@ -268,7 +243,7 @@ function er_q_dps_slider_card( $post_id ) {
     ) );
 }
 
-// The groups [quotes_slider_context] shows, and the quote it leaves out, from the page it is on:
+// The groups [quotes_slider] shows when none are named, and the quote it leaves out, from the page it is on:
 // a quote list filtered by group (My Quotes ?groups=about-me, er_list_term() in Eric Companion PHP 1a) → that group;
 // a single quote → its own groups, without itself (shown above the slider); anywhere else → all quotes.
 // A filter by another taxonomy (e.g. topics on My Interests) is no quote group: all quotes.
@@ -286,19 +261,14 @@ function er_q_slider_context() {
 
 function er_mq_shortcode_quotes_slider( $atts ) {
     $atts = shortcode_atts( array(
-    'groups' => '',
-	), $atts, 'quotes_slider' );
-    return er_q_slider_html( er_q_get_quotes_for_slider( $atts['groups'] ) );
+        'groups' => '',
+    ), $atts, 'quotes_slider' );
+    list( $groups, $exclude ) = $atts['groups'] ? array( $atts['groups'], array() ) : er_q_slider_context();
+    return er_q_slider_html( er_q_get_quotes_for_slider( $groups, $exclude ) );
 }
 add_shortcode( 'quotes_slider', 'er_mq_shortcode_quotes_slider' );
 
-function er_mq_shortcode_quotes_slider_context() {
-	list( $groups, $exclude ) = er_q_slider_context();
-    return er_q_slider_html( er_q_get_quotes_for_slider( $groups, $exclude ) );
-}
-add_shortcode( 'quotes_slider_context', 'er_mq_shortcode_quotes_slider_context' );
-
-// The slider of both shortcodes: one slide per quote, its linked content's image card beside the quote
+// The slider: one slide per quote, its linked content's image card beside the quote
 function er_q_slider_html( $quotes ) {
     if ( empty( $quotes ) ) return '';
     er_q_mark_assets();
@@ -327,13 +297,50 @@ function er_q_slider_html( $quotes ) {
 }
 
 // =======================================
+// [Q4] RANDOM QUOTE · SHORTCODE [quote_random]
+// =======================================
+// Output: .my-quote-random > Display Posts card (featured image and title, to the quote's page) + the quote as [Q2].
+// Any of the published quotes, English or German; of a quote post holding a list of quotes, one of them
+// (er_q_one_quote). As random as the cached page: each cached page keeps its quote.
+function er_mq_shortcode_quote_random() {
+    $quote = get_posts( array( 'post_type' => 'my-quotes', 'post_status' => 'publish', 'posts_per_page' => 1, 'orderby' => 'rand', 'no_found_rows' => true ) );
+    return $quote ? '<div class="my-quote-random">' . er_q_dps_slider_card( $quote[0]->ID ) . er_q_quote_html( er_q_one_quote( $quote[0] ) ) . '</div>' : '';
+}
+
+// A quote post whose quote block holds a list of quotes (core/list): a copy holding one of them, at random, as a
+// paragraph, the way a single quote is written. Any other quote post as it is.
+function er_q_one_quote( $quote ) {
+    $blocks = parse_blocks( $quote->post_content );
+    foreach ( $blocks as &$block ) {
+        if ( 'core/quote' !== $block['blockName'] ) {
+            continue;
+        }
+        foreach ( $block['innerBlocks'] as &$inner ) {
+            if ( 'core/list' !== $inner['blockName'] || ! $inner['innerBlocks'] ) {
+                continue;
+            }
+            $item  = $inner['innerBlocks'][ array_rand( $inner['innerBlocks'] ) ];
+            $html  = '<p>' . preg_replace( '#^\s*<li[^>]*>|</li>\s*$#', '', $item['innerHTML'] ) . '</p>';
+            $inner = array( 'blockName' => 'core/paragraph', 'attrs' => array(), 'innerBlocks' => array(), 'innerHTML' => $html, 'innerContent' => array( $html ) );
+            $one   = clone $quote;
+            $one->post_content = serialize_blocks( $blocks );
+            return $one;
+        }
+    }
+    return $quote;
+}
+add_shortcode( 'quote_random', 'er_mq_shortcode_quote_random' );
+
+// =======================================
 // [Q5] SINGLE QUOTE PAGE · /my-quotes/…/
 // =======================================
 // Rewrites the quote's core/quote into a core/pullquote (look: style.css §9), puts the
-// linked content as <h3> on top and appends the synced pattern 'single-quote-appendix'
-// (which holds the [Q3] slider [quotes_slider_context]). Wrapper: .my-quote-single-content. Styles: STYLES → [Q5].
+// linked content as <h3> on top and appends the synced pattern "Eric's Mind Bites" (heading + the [Q3]
+// slider). Wrapper: .my-quote-single-content. Styles: STYLES → [Q5].
 
-// Appends the quotes slider markup to the content of a single my-quotes post
+const ER_Q_MIND_BITES = 156485; // the synced pattern "Eric's Mind Bites", by its id: its name can change
+
+// Builds the content of a single my-quotes post: heading, quote, pattern
 function er_q_append_slider_on_single_quote( $content ) {
     if ( ! is_singular( 'my-quotes' ) || ! in_the_loop() || ! is_main_query() ) {
         return $content;
@@ -348,11 +355,11 @@ function er_q_append_slider_on_single_quote( $content ) {
             $prefix = '<h3><a href="' . esc_url( $related_url ) . '">' . esc_html( $related_title ) . '</a></h3>';
         }
     }
-    $output = er_q_render_pattern( 'single-quote-appendix' );
+    $output = function_exists( 'er_synced_pattern' ) ? er_synced_pattern( ER_Q_MIND_BITES ) : ''; // Eric Companion PHP 7
     if ( ! preg_match( '/<blockquote\b[^>]*>(.*)<\/blockquote>/is', $content, $m ) ) {
         return $prefix . '<div class="my-quote-single-content">' . $content . '</div>' . $output;
     }
-    $inner = $m[1];
+    $inner = er_q_add_see_all( $m[1] );
     $pullquote =
         '<div class="wp-block-group has-global-padding is-layout-constrained wp-block-group-is-layout-constrained">'
       . '<figure class="wp-block-pullquote has-text-align-left">'
@@ -362,20 +369,6 @@ function er_q_append_slider_on_single_quote( $content ) {
     return $prefix . '<div class="my-quote-single-content">' . $pullquote . '</div>' . $output;
 }
 add_filter( 'the_content', 'er_q_append_slider_on_single_quote' );
-
-// Fetches Block Pattern by Slug and returns its processed HTML
-function er_q_render_pattern( $slug ) {
-    $pattern_post = get_posts( array(
-        'post_type'      => 'wp_block',
-        'name'           => $slug,
-        'post_status'    => 'publish',
-        'posts_per_page' => 1,
-    ) );
-    if ( empty( $pattern_post ) ) {
-        return '<!-- er_q_render_pattern: pattern "' . esc_html( $slug ) . '" not found -->';
-    }
-    return do_shortcode( do_blocks( $pattern_post[0]->post_content ) );
-}
 
 // =======================================
 // STYLES [Q2]–[Q5] — MY QUOTES STYLES
@@ -410,13 +403,14 @@ function er_q_output_styles() {
 			.my-quote-slide-inner .my-quote-slide-content .wp-block-quote cite {position: static; display: block; text-align: right; margin-top: 0.8em; margin-right: 30px;}
 		}
 
-		/* ---- [Q2] ERIC'S QUOTE, INLINE: "See all of Eric's Quotes" link in the cite (text size = style.css §8) ---- */
-		.my-quote-text-content .wp-block-quote cite .q-see-all-link {display: inline-block; margin-left: 0.4rem; font-size: var(--er-fs-sm); font-style: italic; font-weight: var(--er-fw-normal); white-space: nowrap; vertical-align: middle;}
+		/* ---- [Q2] [Q4] [Q5] "See all of Eric's Quotes" link in the cite ---- */
+		.my-quote-text-content .wp-block-quote cite .q-see-all-link,
+		.my-quote-single-content .wp-block-pullquote cite .q-see-all-link {display: inline-block; margin-left: 0.4rem; font-size: var(--er-fs-sm); font-style: italic; font-weight: var(--er-fw-normal); white-space: nowrap; vertical-align: middle;}
 
 		/* ---- [Q2] As the last block of a column / group: 25px below, as a plain quote there (style.css §8), not the base 70px ---- */
 		:root :where(.is-layout-flow) > .my-quote-text-content:last-child > .wp-block-quote {margin-block-end: 25px;}
 
-		/* ---- [Q8] RANDOM QUOTE in the sidebar: the quote box as wide as the card, flush left, the sidebar's small size (as Statistics there), the cite below it ---- */
+		/* ---- [Q4] RANDOM QUOTE in the sidebar: the quote box as wide as the card, flush left, the sidebar's small size (as Statistics there), the cite below it ---- */
 		.my-quote-random .wp-block-quote {width: auto; max-width: none; margin: 16px 0 0; padding: 0 14px;}
 		.my-quote-random .wp-block-quote :is(p, ul, li) {text-align: left; font-size: var(--er-fs-sm);}
 		.my-quote-random .wp-block-quote cite {position: static; display: block; margin-top: 0.6em; text-align: right;}
