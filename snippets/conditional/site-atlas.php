@@ -907,13 +907,14 @@ add_action( 'wp_head', function () {
 		.er-site-atlas-discs .counter-card::before {content: ""; position: absolute; inset: -1px; border-radius: 50%; pointer-events: none; background: conic-gradient(var(--color-1) calc(var(--site-atlas-read) * 100%), var(--site-atlas-line) 0); -webkit-mask: radial-gradient(closest-side, transparent calc(100% - 8px), #000 calc(100% - 7px)); mask: radial-gradient(closest-side, transparent calc(100% - 8px), #000 calc(100% - 7px)); transition: --site-atlas-read 0.8s ease;}
 
 		/* CONSTELLATIONS: the line with the offer, the type buttons (the site's pills: Eric Companion CSS B2), then the cards (card-highlight) */
-		:is(.er-site-atlas-offer, .er-site-atlas-types) {margin-bottom: var(--er-para-gap);}
+		.er-site-atlas-constellations {--gap: 1.75rem;} /* one below the other and side by side, as the rows of Display Posts' cards */
+		:is(.er-site-atlas-offer, .er-site-atlas-types) {margin-bottom: var(--gap);}
 		.er-site-atlas-types {display: flex; flex-wrap: wrap; gap: 10px;}
 		:is(.er-site-atlas-types, .er-site-atlas-count) b {font-weight: var(--er-fw-bold);}
 		.er-site-atlas-types button:not([aria-selected="true"]) b:first-child {color: var(--er-purple);}
-		.er-site-atlas-cols:not([hidden]) {display: flex; align-items: flex-start; gap: var(--er-para-gap);}
+		.er-site-atlas-cols:not([hidden]) {display: flex; align-items: flex-start; gap: var(--gap);}
 		.er-site-atlas-cols > div {flex: 1 1 0; min-width: 0;}
-		.er-site-atlas-topic {--er-list-indent: 0px; margin-bottom: var(--er-para-gap);} /* the site's list indent: none here, the marks stand under the name */
+		.er-site-atlas-topic {--er-list-indent: 0px; margin-bottom: var(--gap);} /* the site's list indent: none here, the marks stand under the name */
 		.er-site-atlas-topic > summary {display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 8px 12px; list-style: none; color: inherit;}
 		.er-site-atlas-topic > summary::-webkit-details-marker {display: none;}
 		.er-site-atlas-name {font-size: var(--er-fs-lg); line-height: 1.2; color: var(--color-4);}
