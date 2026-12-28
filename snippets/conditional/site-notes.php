@@ -51,7 +51,7 @@ function er_notes_settings() {
 			'todoCardDraft'  => 'not published',
 			'todoCardGone'   => 'deleted',
 			'todoNoTerm'     => 'In no constellation, no %1$s: %2$s',
-			// Standalone entries [er_notes_standalone] (2b): no Links Here, no Links Out
+			// Standalone entries [er_notes_standalone] (2b): not linked to or from any entry
 			'standaloneNone' => 'Nothing standalone.',
 		),
 		// Notes on the shortcodes (5): tag => [ how to write it, what it does ]. The table lists every
@@ -551,7 +551,7 @@ add_shortcode( 'er_notes_todo', function () {
 } );
 
 // ---- 2b. [er_notes_standalone type="my-interests"]: entries without any link, on the private page Site Notes ----
-// Entries of one type in the constellations (Site Atlas) with no Links Here and no Links Out: nothing links to them, they
+// Entries of one type in the constellations (Site Atlas) not linked to or from any other: nothing links to them, they
 // link nowhere. Standalone can be on purpose, so this is a list to look at, not a to-do. Shown like the planned
 // entries (1): "Name | Topic", sorted by topic, then name, the topic linked to its page.
 // Connections count only between published, counted entries (1d, 1g), as in Site Atlas. Worked out when the page

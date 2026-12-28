@@ -17,8 +17,8 @@
  *   [er_site_atlas_constellations], [er_site_atlas_countries], [er_site_atlas_stat]); the
  *   live values load after the page (admin-ajax er_site_atlas_data).
  *   A constellation = the entries of one type on the same topic. Each is a foldable card with
- *   its entries, what is read and how each entry links to others: Links Here (entries that
- *   link to it), Links Out (entries it links to). Plain HTML, built into the page.
+ *   its entries, what is read and which entries each one is linked to and from (worded as in
+ *   Related). Plain HTML, built into the page. All start folded; a line above them offers one.
  *   Every place a visitor opens adds its id to a list in the browser (localStorage
  *   "er_site_atlas"; logged-in users too). It stays there: something is only sent
  *   once the visitor asks for a personal link (Copy Your Link). That
@@ -35,7 +35,7 @@
  *
  * READS (behind function_exists, never writes)
  *   Eric Companion PHP: er_uncounted_ids() (1d), er_things_hub_id(), connections
- *   er_links_to() (1g)
+ *   er_links_to() (1g), the labels Linked to / from (er_companion_texts())
  *   Number Counter: window.erCountUp(), the count-up of the purple numbers (without it,
  *   the numbers just appear)
  *   Visitor Tracking: er_trk_is_bot(), er_trk_get_client_ip(), er_trk_anonymize_ip();
@@ -92,13 +92,18 @@ function er_site_atlas_texts() {
 		'topicRead'    => '%1$s of %2$s read',	// a card, beside its name (both numbers bold)
 		'read'         => 'read',	// screen readers, after a read entry (the others see the ✓)
 		'link1'        => '1 link',	// the button after an entry: shows what it links with
-		'linkN'        => '%d links',
-		'linksHere'    => 'Links Here:',	// entries that link to it
-		'linksOut'     => 'Links Out:',	// entries it links to
+		'linkN'        => '%d links',	// opens Linked to, Linked from, Linked to / from (Related's labels: Eric Companion PHP)
 		'topicPage'    => 'See all of %s',	// below the entries: the name (with →) links to the constellation's own page
-		'goOn1'        => 'Continue here: 1 entry left',	// above the open card's name
-		'goOnN'        => 'Continue here: %d entries left',
 		'nextRead'     => 'next',	// the mark on the entry of the card Read this next
+
+		// The line above the type buttons, by where the visitor stands. %1$s, %2$s: links (a constellation opens its card)
+		'offerFrom'    => '%1$s got you curious? %2$s has %3$s more where that came from.',	// comes from an entry; its constellation, the entries left
+		'offerFirst'   => 'First time out here? Meet the one to blame in %1$s - or be brave and hit %2$s.',	// nothing read yet; the first constellation, offerRandom
+		'offerRandom'  => 'Random Entry',	// as the button (in the editor)
+		'offerBack1'   => 'Good to see you again! %1$s still has 1 entry up its sleeve for you.',	// has read before; the constellation last read
+		'offerBackN'   => 'Good to see you again! %1$s still has %2$s entries up its sleeve for you.',
+		'offerDone'    => 'You’ve read all of %1$s - hats off! Fancy some %2$s next?',	// that constellation is finished; the next one
+		'offerAll'     => 'You’ve read it all - we’re officially out of universe! Luckily, it keeps expanding - so come back soon.',	// every constellation finished
 
 		// This Entry (Eric Companion PHP 7g): the tiles below an entry (%s: the constellation)
 		'tileRead'     => 'You’ve read',	// then doneOf
@@ -143,7 +148,7 @@ function er_site_atlas_texts() {
 		'favRead'      => 'You’ve read %1$d of its %2$d entries',
 		'favNone'      => 'Shows up once you start reading',	// nothing read yet
 
-		// Read this next: an entry of the constellation the visitor comes from, else of the one closest to done; the constellation follows as a link
+		// Read this next: an entry of the constellation to go on with (the line above the type buttons offers the same); it follows as a link
 		'nextLeft'     => 'Then %d left in',	// "Then 1 left in Professional"
 		'nextLast'     => 'Completes',	// its last unread entry: "Completes Professional"
 		'nextNone'     => 'You’ve read them all!',	// every constellation finished
@@ -197,7 +202,7 @@ function er_site_atlas_js_lib() {
 		// Level: by the entries read (levelsAt in SETTINGS), the last one with every entry
 		. 'level: function (done, all) { var at = ' . wp_json_encode( er_site_atlas_texts()['levelsAt'] ) . '.concat(all), now = 0; at.forEach(function (n, i) { if (done >= n) now = i; }); return { at: at, now: now }; },'
 		// The path of the levels (er_site_atlas_levels): the stops reached, how far the line to the next one is done, "You are here"
-		. 'path: function (box, done, all) { var lv = this.level(done, all), stops = box.children, here = box.querySelector(".er-site-atlas-goon");'
+		. 'path: function (box, done, all) { var lv = this.level(done, all), stops = box.children, here = box.querySelector(".er-site-atlas-here");'
 		. 'for (var i = 0; i <= lv.now; i++) { stops[i].classList.add("is-reached"); stops[i].style.setProperty("--site-atlas-read", i < lv.now ? 1 : (done - lv.at[i]) / (lv.at[i + 1] - lv.at[i]) || 0); }'
 		. 'stops[lv.now].setAttribute("aria-current", "step"); stops[lv.now].append(here); here.replaceChildren(this.bold(' . wp_json_encode( er_site_atlas_texts()['lvHere'] ) . '.replace("%d", done))); }'
 		. '};' . "\n";
@@ -266,7 +271,7 @@ function er_site_atlas_item( $p ) {
 
 // All places: id, title, relative url, type, groups (g: its constellations = the terms of its
 // type's taxonomy, as on the filter pills; n: no term of its own, g holds its type's name; o: the
-// places it links to, Eric Companion PHP 1g; the other direction, Links Here, follows from these).
+// places it links to, Eric Companion PHP 1g; the other direction follows from these).
 // A place in several constellations shows in each of them but is counted once, as its own type, so
 // the numbers match the site's real counts. The front page and My Pages are in no constellation.
 // Cached 12 h, cleared whenever content or terms change.
@@ -289,7 +294,7 @@ function er_site_atlas_items() {
 	foreach ( $posts as $p ) {
 		$items[] = er_site_atlas_item( $p );
 	}
-	// Links Out: only to places (the same counting rule), never to itself
+	// Its links: only to places (the same counting rule), never to itself
 	if ( function_exists( 'er_links_to' ) ) { // owner: Eric Companion PHP 1g
 		update_meta_cache( 'post', wp_list_pluck( $items, 'i' ) ); // er_links_to() reads post meta: one query, not one per entry
 		$places = array_flip( wp_list_pluck( $items, 'i' ) );
@@ -398,16 +403,14 @@ function er_site_atlas_code( $raw ) {
 	return preg_match( '/^[A-Za-z0-9_-]{22}$/', $raw ) ? $raw : '';
 }
 
-// Place ids from a comma-separated text: only existing places, each once, sorted
+// Place ids from a comma-separated text: only existing places, each once, in the order read
 function er_site_atlas_ids( $csv ) {
 	static $places = null;
 	if ( null === $places ) {
 		$places = array_flip( wp_list_pluck( er_site_atlas_items(), 'i' ) );
 	}
 	$ids = array_unique( array_map( 'absint', explode( ',', (string) $csv ) ) );
-	$ids = array_values( array_filter( $ids, function ( $id ) use ( $places ) { return isset( $places[ $id ] ); } ) );
-	sort( $ids );
-	return $ids;
+	return array_values( array_filter( $ids, function ( $id ) use ( $places ) { return isset( $places[ $id ] ); } ) );
 }
 
 // A personal link kept up to date: sent by the recording script (below) after load from every place a
@@ -611,8 +614,8 @@ add_action( 'wp_head', function () {
 		body.dark-mode :is(.er-site-atlas-discs, .er-site-atlas-levels, .er-site-atlas-bar) {--site-atlas-line: var(--color-3);}
 		@property --site-atlas-read {syntax: "<number>"; inherits: true; initial-value: 0;} /* registered: it can fill smoothly */
 		.er-site-atlas-bar {display: block; grid-column: 1 / -1; height: 7px; border-radius: 4px; background: linear-gradient(to right, var(--color-1) calc(var(--site-atlas-read) * 100%), var(--site-atlas-line) 0); transition: --site-atlas-read 0.8s ease;}
-		.er-site-atlas-goon {grid-column: 1 / -1; font-weight: var(--er-fw-normal); color: var(--er-orange);} /* Continue here; You are here */
-		:is(.er-site-atlas-goon, .er-site-atlas-levels) :is(b, strong) {font-weight: var(--er-fw-bold);}
+		.er-site-atlas-here {font-weight: var(--er-fw-normal); color: var(--er-orange);} /* You are here */
+		:is(.er-site-atlas-here, .er-site-atlas-levels) :is(b, strong) {font-weight: var(--er-fw-bold);}
 
 		/* LEVELS: a path with a stop per level (::before) and the line to the next one (::after). Below 960px from top to
 		   bottom; is-compact (This Entry): only the stops, "You are here" below them (er-te-here) */
@@ -753,10 +756,11 @@ add_action( 'wp_ajax_nopriv_er_site_atlas_data', 'er_site_atlas_data' );
 // [er_site_atlas_constellations]
 //     One type at a time (buttons with "11 of 32"; with a mouse, hovering opens it), a card per
 //     constellation (details): its name, how much of it is read, its entries (✓ read, ○ not yet).
-//     "6 links" after an entry shows its Links Here and Links Out; the last line leads to the
-//     constellation's own page. All cards are folded except the one with the entry of the card Read this
-//     next: "Continue here: 1 entry left" above its name, the entry marked "next". Built into the page;
-//     without JavaScript it shows every type.
+//     "6 links" after an entry shows which ones it is linked to and from; the last line leads to the
+//     constellation's own page. It always starts with the first type, all cards folded. The line above
+//     (offer… in SETTINGS) offers the constellation to go on with; its link opens that card (#er-site-atlas-…,
+//     works as an address too). The entry of the card Read this next is marked "next". Built into the
+//     page; without JavaScript it shows every type.
 // [er_site_atlas_countries count="…" skip="…"]
 //     The explorers' countries, most first, in the footer tag cloud's format.
 //     count = only the first n; skip = all after the first n (e.g. inside a Details
@@ -803,13 +807,13 @@ function er_site_atlas_levels( $compact = false ) {
 		$at     = $t['levelsAt'][ $i ] ?? 0; // 0: the last level, every entry
 		$from   = $at ? ( 1 === $at ? $t['lvAt1'] : sprintf( $t['lvAtN'], $at ) ) : $t['lvAtAll'];
 		$stops .= '<div role="listitem"><strong>' . esc_html( $name ) . '</strong><span>' . preg_replace( '/\d+/', '<b>$0</b>', esc_html( $from ) ) . '</span>'
-			. ( $i ? '' : '<span class="er-site-atlas-goon">&nbsp;</span>' ) . '</div>';
+			. ( $i ? '' : '<span class="er-site-atlas-here">&nbsp;</span>' ) . '</div>';
 	}
 	return '<div class="er-site-atlas-levels' . ( $compact ? ' is-compact' : '' ) . '" role="list">' . $stops . '</div>';
 }
 add_shortcode( 'er_site_atlas_levels', function ( $atts ) {
 	if ( 'yes' === shortcode_atts( array( 'compact' => '' ), $atts )['compact'] ) {
-		return er_site_atlas_this_page() ? '<div>' . er_site_atlas_levels( true ) . '<p class="er-site-atlas-goon er-te-here">&nbsp;</p></div>' : '';
+		return er_site_atlas_this_page() ? '<div>' . er_site_atlas_levels( true ) . '<p class="er-site-atlas-here er-te-here">&nbsp;</p></div>' : '';
 	}
 	er_site_atlas_mark();
 	return er_site_atlas_levels();
@@ -856,7 +860,7 @@ add_shortcode( 'er_site_atlas_constellations', function () {
 					. ( $n ? '<button type="button" aria-expanded="false">' . esc_html( 1 === $n ? $t['link1'] : sprintf( $t['linkN'], $n ) ) . '</button>' : '' ) . '</li>';
 			}
 			$page    = $pages[ $type . '|' . $topic ] ?? '';
-			$cards[] = '<details class="er-site-atlas-topic card-highlight" data-topic="' . esc_attr( $topic ) . '"><summary><span class="er-site-atlas-name">' . esc_html( $topic ) . '</span>'
+			$cards[] = '<details class="er-site-atlas-topic card-highlight" id="' . esc_attr( 'er-site-atlas-' . $type . '-' . sanitize_title( $topic ) ) . '" data-topic="' . esc_attr( $topic ) . '"><summary><span class="er-site-atlas-name">' . esc_html( $topic ) . '</span>'
 				. '<span class="er-site-atlas-count">' . sprintf( esc_html( $t['topicRead'] ), '<b>0</b>', '<b>' . count( $places ) . '</b>' ) . '</span><span class="er-site-atlas-bar"></span></summary><ul>' . $rows . '</ul>'
 				. ( $page ? '<p>' . sprintf( esc_html( $t['topicPage'] ), '<a href="' . esc_url( $page ) . '">' . esc_html( $topic ) . ' →</a>' ) . '</p>' : '' ) . '</details>';
 		}
@@ -866,7 +870,7 @@ add_shortcode( 'er_site_atlas_constellations', function () {
 		}
 		$panels .= '<div class="er-site-atlas-cols" id="er-site-atlas-' . esc_attr( $type ) . '" role="tabpanel" aria-label="' . esc_attr( $names[0] ) . '"' . ( $first ? '' : ' hidden' ) . '>' . $cols . '</div>';
 	}
-	return '<div class="er-site-atlas-constellations"><div class="er-site-atlas-types wp-block-tab-list" role="tablist">' . $tabs . '</div>' . $panels . '</div>';
+	return '<div class="er-site-atlas-constellations"><p class="er-site-atlas-offer" data-site-atlas-stat="offer">&nbsp;</p><div class="er-site-atlas-types wp-block-tab-list" role="tablist">' . $tabs . '</div>' . $panels . '</div>';
 } );
 
 add_shortcode( 'er_site_atlas_countries', function ( $atts ) {
@@ -902,8 +906,9 @@ add_action( 'wp_head', function () {
 		.er-site-atlas-discs .counter-label strong {font-weight: var(--er-fw-bold);}
 		.er-site-atlas-discs .counter-card::before {content: ""; position: absolute; inset: -1px; border-radius: 50%; pointer-events: none; background: conic-gradient(var(--color-1) calc(var(--site-atlas-read) * 100%), var(--site-atlas-line) 0); -webkit-mask: radial-gradient(closest-side, transparent calc(100% - 8px), #000 calc(100% - 7px)); mask: radial-gradient(closest-side, transparent calc(100% - 8px), #000 calc(100% - 7px)); transition: --site-atlas-read 0.8s ease;}
 
-		/* CONSTELLATIONS: the type buttons (the site's pills: Eric Companion CSS B2), then the cards (card-highlight) */
-		.er-site-atlas-types {display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: var(--er-para-gap);}
+		/* CONSTELLATIONS: the line with the offer, the type buttons (the site's pills: Eric Companion CSS B2), then the cards (card-highlight) */
+		:is(.er-site-atlas-offer, .er-site-atlas-types) {margin-bottom: var(--er-para-gap);}
+		.er-site-atlas-types {display: flex; flex-wrap: wrap; gap: 10px;}
 		:is(.er-site-atlas-types, .er-site-atlas-count) b {font-weight: var(--er-fw-bold);}
 		.er-site-atlas-types button:not([aria-selected="true"]) b:first-child {color: var(--er-purple);}
 		.er-site-atlas-cols:not([hidden]) {display: flex; align-items: flex-start; gap: var(--er-para-gap);}
@@ -937,8 +942,8 @@ add_action( 'wp_head', function () {
 		@media (prefers-reduced-motion: reduce) {.er-site-atlas-discs .counter-card::before {transition: none;}}
 	</style>
 	<noscript><style id="er-site-atlas-noscript-css">
-		/* Without JavaScript: the constellations of every type, one type below the other; no numbers, no links lists */
-		.er-site-atlas-types, .er-site-atlas-topic li button, .er-site-atlas-count, .er-site-atlas-bar {display: none;}
+		/* Without JavaScript: the constellations of every type, one type below the other; no offer, no numbers, no links lists */
+		.er-site-atlas-offer, .er-site-atlas-types, .er-site-atlas-topic li button, .er-site-atlas-count, .er-site-atlas-bar {display: none;}
 		.er-site-atlas-cols, .er-site-atlas-cols:not([hidden]) {display: block;}
 		.er-site-atlas-cols::before {content: attr(aria-label); display: block; margin-bottom: 10px; font-weight: var(--er-fw-bold);}
 	</style></noscript>
@@ -950,6 +955,9 @@ add_action( 'wp_footer', function () {
 		return;
 	}
 	$cfg = array( 'ajax' => admin_url( 'admin-ajax.php' ), 'self' => er_site_atlas_place(), 'list' => er_site_atlas_list_name(), 'link' => er_site_atlas_link_name(), 'types' => array_map( function ( $t ) { return strtolower( $t[0] ); }, er_site_atlas_types() ), 'texts' => er_site_atlas_texts() ); // self: this page, if it is a place
+	if ( function_exists( 'er_companion_texts' ) ) { // owner: Eric Companion PHP, the labels as in Related
+		$cfg['texts'] += array_intersect_key( er_companion_texts(), array_flip( array( 'linkedTo', 'linkedFrom', 'linkedBoth' ) ) );
+	}
 	?>
 	<script id="er-site-atlas-journey-js">
 	<?php echo er_site_atlas_js_lib(); ?>
@@ -959,9 +967,9 @@ add_action( 'wp_footer', function () {
 		var T = CFG.texts || {};
 		var LIST = CFG.list, LINK = CFG.link; // the browser list's name, the personal link code's name
 		var TYPES = CFG.types; // type => its live value (data-site-atlas-stat): page => pages, my-quotes => quotes …
-		var items = [], byId = {}, seen = {}, links = {}, here = {};
+		var items = [], byId = {}, seen = {}, links = {}, linkedFrom = {};
 		var explorers = 0, week = 0, countries = [];
-		var upNext = null; // the card Read this next: its entry (id) and constellation (type, name, entries left)
+		var upNext = null; // the card Read this next: its entry (id) and constellation (topic)
 
 		// The building blocks are optional: each part only runs where its block is on the page
 		var L = document.querySelector('.er-site-atlas-levels');
@@ -1060,7 +1068,7 @@ add_action( 'wp_footer', function () {
 			return [T.levels[lv.now], [(more === 1 ? T.lvIn1 : T.lvInN.replace('%d', more)) + ' ' + T.lvTo.replace('%s', ''), { strong: T.levels[next] }]];
 		}
 		function byTitle(a, b) { return a.t.toLowerCase() < b.t.toLowerCase() ? -1 : 1; }
-		// Constellations: one per type and term (Personal and Personal Quotes are two), their entries by title, as on the cards
+		// Constellations: one per type and term (Personal and Personal Quotes are two), in the order of the cards, their entries too
 		function constellations() {
 			var map = {};
 			items.forEach(function (it) {
@@ -1070,42 +1078,57 @@ add_action( 'wp_footer', function () {
 					(map[k] = map[k] || { type: it.y, name: g, url: links[k], list: [] }).list.push(it);
 				});
 			});
+			var order = Object.keys(TYPES);
 			return Object.keys(map).map(function (k) {
 				var t = map[k];
 				t.list.sort(byTitle);
 				t.read = t.list.filter(function (it) { return seen[it.i]; }).length;
 				t.left = t.list.length - t.read;
 				return t;
-			});
+			}).sort(function (a, b) { return order.indexOf(a.type) - order.indexOf(b.type) || (a.name.toLowerCase() < b.name.toLowerCase() ? -1 : 1); });
 		}
 		function constellationPart(t) { return { a: [t.url || '', t.name] }; } // linked to its own page
+		function entryPart(it) { return { a: [it.u, it.t], q: it.y === 'my-quotes' }; }
+		// The card of a constellation, null if it is not in this copy of the page
+		function cardOf(t) { return S && S.querySelector('#er-site-atlas-' + t.type + ' [data-topic="' + CSS.escape(t.name) + '"]'); }
+		function cardPart(t) { var card = cardOf(t); return card ? { a: ['#' + card.id, t.name] } : constellationPart(t); }
+		// A text with its %1$s, %2$s … as the parts of a live value (numbers())
+		function fill(text, parts) { return text.split(/%(\d)\$s/).map(function (s, i) { return i % 2 ? parts[s - 1] : s; }); }
+		// What the visitor can go on from: every entry in a constellation, but not Site Journey itself
+		function leadsOn(it) { return it && it.g.length && !it.n && it.i !== CFG.self; }
 		// The entry the visitor comes from: the page with the link to this one (the browser tells it), if it is an entry
 		function cameFrom() {
 			var url;
 			try { url = new URL(document.referrer); } catch (e) { return null; } // opened directly
-			return url.origin === location.origin && items.filter(function (it) { return it.u === url.pathname; })[0] || null;
+			return url.origin === location.origin && items.filter(function (it) { return it.u === url.pathname && leadsOn(it); })[0] || null;
+		}
+		// The line above the type buttons (offer… in SETTINGS)
+		function offer(from, own, goOn) {
+			if (!goOn) return T.offerAll;
+			if (!own) return fill(T.offerFirst, [cardPart(goOn), { a: ['#site-atlas-new', T.offerRandom] }]);
+			if (goOn !== own) return fill(T.offerDone, [cardPart(own), cardPart(goOn)]);
+			if (from) return fill(T.offerFrom, [entryPart(from), cardPart(goOn), String(goOn.left)]);
+			return fill(goOn.left === 1 ? T.offerBack1 : T.offerBackN, [cardPart(goOn), String(goOn.left)]);
 		}
 		function achievements(c) {
-			var lv = levelCard(c), all = constellations(), done = 0, fav = null, near = null;
+			var lv = levelCard(c), all = constellations(), done = 0, fav = null;
 			all.forEach(function (t) {
 				if (!t.left) done++;
 				if (t.read && (!fav || t.read > fav.read || (t.read === fav.read && t.left < fav.left))) fav = t;
-				if (t.left && (!near || (t.read > 0) > (near.read > 0) || ((t.read > 0) === (near.read > 0) && t.left < near.left))) near = t;
 			});
-			// To continue with: the constellation of the entry the visitor comes from, with the same next unread entry as on its
-			// card This Entry. My Pages has none: the next unread page of all, in its constellation. If nothing is left there,
-			// or without such an entry: the constellation closest to done
-			var from = cameFrom(), page = from && !from.g.length && items.filter(function (it) { return it.y === 'page' && it.g.length && !seen[it.i]; }).sort(byTitle)[0];
-			var at = page || from, own = at && all.filter(function (t) { return t.left && t.type === at.y && t.name === at.g[0]; })[0];
-			if (own) near = own;
-			var next = page || (near ? byId[erSiteAtlasLib.next(near.list.map(function (it) { return it.i; }), own ? from.i : CFG.self, function (id) { return seen[id]; })] : null);
-			upNext = next && { id: next.i, type: near.type, name: near.name, left: near.left };
+			// To go on with: the constellation (the first, as on its card This Entry) of the entry the visitor comes from, else
+			// of the last new one read; once finished the next unfinished one, in the order of the cards
+			var from = cameFrom(), last = from || load().map(function (id) { return byId[id]; }).filter(leadsOn).pop();
+			var own = last && all.filter(function (t) { return t.type === last.y && t.name === last.g[0]; })[0];
+			var goOn = own && own.left ? own : erSiteAtlasLib.next(all, own, function (t) { return !t.left; });
+			upNext = goOn && { id: erSiteAtlasLib.next(goOn.list.map(function (it) { return it.i; }), last && last.i, function (id) { return seen[id]; }), topic: goOn };
 			return {
 				level: lv[0], 'level-note': lv[1],
 				completed: T.doneOf.replace('%1$s', done).replace('%2$s', all.length), 'completed-note': done ? (done === 1 ? T.done1 : T.doneN) : T.done0,
 				favourite: fav ? [constellationPart(fav)] : '—', 'favourite-note': fav ? T.favRead.replace('%1$d', fav.read).replace('%2$d', fav.list.length) : T.favNone,
-				next: near ? [{ a: [next.u, next.t], q: next.y === 'my-quotes' }] : '✓',
-				'next-note': near ? [(near.left === 1 ? T.nextLast : T.nextLeft.replace('%d', near.left - 1)) + ' ', constellationPart(near)] : T.nextNone
+				next: goOn ? [entryPart(byId[upNext.id])] : '✓',
+				'next-note': goOn ? [(goOn.left === 1 ? T.nextLast : T.nextLeft.replace('%d', goOn.left - 1)) + ' ', constellationPart(goOn)] : T.nextNone,
+				offer: offer(from, own, goOn)
 			};
 		}
 		// Country names in English, from the codes (as World Map does)
@@ -1199,7 +1222,7 @@ add_action( 'wp_footer', function () {
 		}
 
 		// ---- [er_site_atlas_constellations] ----
-		// The read marks, each card's count and bar, then the card to continue with: open, labelled, its next entry marked
+		// The read marks, each card's count and bar, the mark on the entry to read next
 		function cards() {
 			S.querySelectorAll('.er-site-atlas-topic').forEach(function (card) {
 				var rows = card.querySelectorAll('li'), read = 0;
@@ -1216,18 +1239,21 @@ add_action( 'wp_footer', function () {
 				card.style.setProperty('--site-atlas-read', read / rows.length);
 				card.classList.toggle('is-done', read === rows.length);
 			});
-			var next = upNext && S.querySelector('#er-site-atlas-' + upNext.type + ' [data-topic="' + CSS.escape(upNext.name) + '"] li[data-id="' + upNext.id + '"]');
-			if (!next) return; // everything read (or not in this copy of the page)
-			var card = next.closest('.er-site-atlas-topic'), goOn = document.createElement('span'), mark = document.createElement('em');
-			goOn.className = 'er-site-atlas-goon';
-			goOn.append(erSiteAtlasLib.bold(upNext.left === 1 ? T.goOn1 : T.goOnN.replace('%d', upNext.left)));
-			card.querySelector('summary').prepend(goOn);
-			mark.textContent = T.nextRead;
-			next.firstElementChild.after(mark);
+			var card = upNext && cardOf(upNext.topic), next = card && card.querySelector('li[data-id="' + upNext.id + '"]');
+			if (next) { // not with everything read (or not in this copy of the page)
+				var mark = document.createElement('em');
+				mark.textContent = T.nextRead;
+				next.firstElementChild.after(mark);
+			}
+			// An address with #…: a card opens, and what was written above moved the rest. Not :target, the browser may set it later
+			var target = document.getElementById(decodeURIComponent(location.hash.slice(1)));
+			if (!target) return;
+			if (target.matches('.er-site-atlas-topic')) openCard(target);
+			target.scrollIntoView();
+		}
+		function openCard(card) {
 			card.open = true;
 			show(card.closest('.er-site-atlas-cols').id);
-			var target = document.querySelector(':target');
-			if (target) target.scrollIntoView(); // an address with #…: the open card moved what is below it
 		}
 		function show(id) { // one type's cards
 			S.querySelectorAll('[role="tab"]').forEach(function (b) { b.setAttribute('aria-selected', String(b.getAttribute('aria-controls') === id)); });
@@ -1237,12 +1263,14 @@ add_action( 'wp_footer', function () {
 		function linked(btn) {
 			var li = btn.parentElement, box = li.querySelector('.er-site-atlas-linked'), on = btn.getAttribute('aria-expanded') !== 'true';
 			if (!box) {
+				var to = byId[li.dataset.id].o || [], from = linkedFrom[li.dataset.id] || [];
+				var both = to.filter(function (id) { return from.indexOf(id) >= 0; }), oneWay = function (id) { return both.indexOf(id) < 0; };
 				box = document.createElement('div');
 				box.className = 'er-site-atlas-linked';
-				[[T.linksHere, here[li.dataset.id]], [T.linksOut, byId[li.dataset.id].o]].forEach(function (part) {
-					if (!part[1]) return;
+				[[T.linkedTo, to.filter(oneWay)], [T.linkedFrom, from.filter(oneWay)], [T.linkedBoth, both]].forEach(function (part) {
+					if (!part[1].length) return;
 					var line = document.createElement('div'), name = document.createElement('b');
-					name.textContent = part[0];
+					name.textContent = part[0] + ':';
 					line.append(name);
 					part[1].map(function (id) { return byId[id]; }).sort(function (a, b) { return a.t.localeCompare(b.t); }).forEach(function (it, i) {
 						var a = document.createElement('a');
@@ -1310,7 +1338,7 @@ add_action( 'wp_footer', function () {
 			week = data.week || 0;
 			countries = data.countries || [];
 			items.forEach(function (it) { byId[it.i] = it; });
-			items.forEach(function (it) { (it.o || []).forEach(function (id) { (here[id] = here[id] || []).push(it.i); }); }); // Links Here: the other direction of Links Out
+			items.forEach(function (it) { (it.o || []).forEach(function (id) { (linkedFrom[id] = linkedFrom[id] || []).push(it.i); }); });
 			return restore().then(draw); // a personal link in the address bar joins the list first
 		}
 		function draw() {
@@ -1322,7 +1350,8 @@ add_action( 'wp_footer', function () {
 			if (!S) return;
 			cards();
 			S.addEventListener('click', function (e) {
-				var b = e.target.closest('button');
+				var b = e.target.closest('button'), a = e.target.closest('.er-site-atlas-offer a[href^="#er-site-atlas-"]');
+				if (a) openCard(document.getElementById(a.hash.slice(1))); // then the browser goes there
 				if (b) { if (b.getAttribute('role') === 'tab') show(b.getAttribute('aria-controls')); else linked(b); }
 			});
 		}
