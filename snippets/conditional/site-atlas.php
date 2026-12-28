@@ -102,7 +102,7 @@ function er_site_atlas_texts() {
 		'offerRandom'  => 'Random Entry',	// as the button (in the editor)
 		'offerBack1'   => 'Good to see you again! %1$s still has 1 entry up its sleeve for you.',	// has read before; the constellation last read
 		'offerBackN'   => 'Good to see you again! %1$s still has %2$s entries up its sleeve for you.',
-		'offerDone'    => 'You’ve read all of %1$s - hats off! Fancy some %2$s next?',	// that constellation is finished; the next one
+		'offerDone'    => 'You’ve read all of %1$s - hats off! Fancy %2$s next? %3$s to go.',	// that constellation is finished; the one to go on with, the entries left
 		'offerAll'     => 'You’ve read it all - we’re officially out of universe! Luckily, it keeps expanding - so come back soon.',	// every constellation finished
 
 		// This Entry (Eric Companion PHP 7g): the tiles below an entry (%s: the constellation)
@@ -1106,7 +1106,7 @@ add_action( 'wp_footer', function () {
 		function offer(from, own, goOn) {
 			if (!goOn) return T.offerAll;
 			if (!own) return fill(T.offerFirst, [cardPart(goOn), { a: ['#site-atlas-new', T.offerRandom] }]);
-			if (goOn !== own) return fill(T.offerDone, [cardPart(own), cardPart(goOn)]);
+			if (goOn !== own) return fill(T.offerDone, [cardPart(own), cardPart(goOn), String(goOn.left)]);
 			if (from) return fill(T.offerFrom, [entryPart(from), cardPart(goOn), String(goOn.left)]);
 			return fill(goOn.left === 1 ? T.offerBack1 : T.offerBackN, [cardPart(goOn), String(goOn.left)]);
 		}
@@ -1117,10 +1117,11 @@ add_action( 'wp_footer', function () {
 				if (t.read && (!fav || t.read > fav.read || (t.read === fav.read && t.left < fav.left))) fav = t;
 			});
 			// To go on with: the constellation (the first, as on its card This Entry) of the entry the visitor comes from, else
-			// of the last new one read; once finished the next unfinished one, in the order of the cards
+			// of the last new one read; once finished the one closest to done of those begun, else the next one, in the order of the cards
 			var from = cameFrom(), last = from || load().map(function (id) { return byId[id]; }).filter(leadsOn).pop();
 			var own = last && all.filter(function (t) { return t.type === last.y && t.name === last.g[0]; })[0];
-			var goOn = own && own.left ? own : erSiteAtlasLib.next(all, own, function (t) { return !t.left; });
+			var begun = all.filter(function (t) { return t.left && t.list.some(function (it) { return seen[it.i] && leadsOn(it); }); }).sort(function (a, b) { return a.left - b.left; });
+			var goOn = own && own.left ? own : begun[0] || erSiteAtlasLib.next(all, own, function (t) { return !t.left; });
 			upNext = goOn && { id: erSiteAtlasLib.next(goOn.list.map(function (it) { return it.i; }), last && last.i, function (id) { return seen[id]; }), topic: goOn };
 			return {
 				level: lv[0], 'level-note': lv[1],
