@@ -36,8 +36,7 @@
      C. CONTENT COMPONENTS          grid / cards / related slider / entry footer
      D. FOOTER                      navy wrapper, columns, dropdown, animated word
      E. TEMPLATE-PART COMPONENTS    site logo, archive filter tabs, breadcrumbs
-     F. SIDEBAR DESIGN              octagon-text mark, widget titles, cards, stats hero, row (dropdown + count),
-									two-column / sidebar-hide
+     F. SIDEBAR                     frame, building blocks (title, stack, row), octagon-text mark, statistics
      G. TOGGLE SWITCHES             dark mode + read aloud (footer): one look for both
      H. MOTION & A11Y               reduced-motion umbrella
    ============================================================ */
@@ -710,42 +709,26 @@ footer.wp-block-template-part {
 footer.wp-block-template-part .er-breadcrumbs [aria-current="page"] {color: var(--color-8);}
 
 /* ============================================================
-   F. SIDEBAR DESIGN  (sections, cards, stats)
-   Palette-only (no new colors); light + dark via existing tokens.
-   Spacing: the containers own every distance (gap); their direct
-   children carry no margin. So anything added to or moved within
-   the sidebar gets the same spacing without a new rule.
+   F. SIDEBAR  (posts and interests, from 1440px; what's in it: parts/sidebar.html)
+   First the frame, then the building blocks, then the sections in the order they stand in the sidebar.
+   Spacing: the containers own every distance (gap); their direct children carry no margin. So anything
+   added to or moved within the sidebar gets the same spacing without a new rule.
+   Scrolling with the text: style.css §12.
    ============================================================ */
 
-/* ---- Two-column row: equal-height columns so the content column always
-   matches the fixed sidebar height. Without this, a short post leaves the
-   content column shorter than the sidebar, and the Related divider (sibling
-   below the row) ends up measuring from the sidebar instead of sitting a
-   consistent gap below the article. align-items:stretch is the flex default,
-   set explicitly here as the load-bearing rule it is. ---- */
-main > .wp-block-columns { align-items: stretch; }
+/* ---- FRAME ---- */
 
-/* ---- Hide below 1440px, content takes full width.
+/* Hidden below 1440px, content takes full width.
    Columns directly in <main> are the template's own row: content first, sidebar second.
    By position, not by what's inside (:has): the page is painted before the sidebar
    arrives, so the content would start narrow and jump to full width.
-   !important overrides the inline flex-basis on the column. ---- */
+   !important overrides the inline flex-basis on the column. */
 @media (max-width: 1439px) {
 	main > .wp-block-columns > .wp-block-column:first-child {flex-basis: 100% !important;}
 	main > .wp-block-columns > .wp-block-column:nth-child(2) {display: none;}
 }
 
-/* ---- Contain content within its column width.
-   Belt-and-suspenders against children (selects, wide list items, images)
-   overflowing the narrow sidebar column. min-width:0 lets flex children
-   actually shrink instead of forcing overflow. ---- */
-.sidebar-content,
-.sidebar-content * {
-	max-width: 100%;
-	min-width: 0;
-}
-
-/* ---- Sidebar spacing: the two distances, set here only. ---- */
+/* The two distances, set here only */
 .sidebar-content {
 	--er-sidebar-section: 2.5rem;  /* between sections */
 	--er-sidebar-item: 1.25rem;    /* inside a section: title → content, item → item */
@@ -758,46 +741,30 @@ main > .wp-block-columns { align-items: stretch; }
 	flex-direction: column;
 	gap: var(--er-sidebar-item);
 }
-/* Display Posts lists in the sidebar (Latest, Explore) are styled in the
-   Display Posts – Bill Erickson snippet, "Sidebar Widgets"; they use --er-sidebar-item. */
 
-/* ---- Direct children of the containers carry no margin (gap does the spacing).
-   :where() keeps this at specificity 0, so any class can still set a margin. ---- */
-:where(.sidebar-content, .sidebar-content > section, .er-stack, .er-row) > * {margin-block: 0;}
-
-/* ---- Octagon-text mark: the sidebar figure. A different element from the
-   site logo. Rotates once on load, pausing on hover. Below it the in-section
-   distance (--er-sidebar-item), not the section distance, to the first section. ---- */
-.octagon-text-outside {
-	animation-name: rotate-image-frontpage;
-	animation-duration: 15s;
-	animation-iteration-count: 1;
+/* Nothing wider than the narrow column: dropdowns and images may shrink (min-width: 0) */
+.sidebar-content,
+.sidebar-content * {
+	max-width: 100%;
+	min-width: 0;
 }
-.octagon-text-outside:hover {animation-play-state: paused;}
-@keyframes rotate-image-frontpage {
-	0% {transform: rotate(0deg);}
-	100% {transform: rotate(360deg);}
-}
-.sidebar-content > .octagon-text-outside {margin-top: -2.75%; margin-bottom: calc(var(--er-sidebar-item) - var(--er-sidebar-section));} /* -2.75% = compensates the PNG's transparent top */
 
-/* ---- Section titles: type only, no spacing. ---- */
+/* ---- BUILDING BLOCKS ---- */
+
+/* Section title: type only, no spacing; weight + colour (light/dark) come from the heading styles */
 .widget-title {
 	font-size: var(--er-fs-md);
 	line-height: var(--er-lh-tight);
-} /* weight + colour (light/dark) come from the heading styles */
+}
 
-/* ---- Search bar in the sidebar: extra space above and below it. ---- */
-.sidebar-content .wp-block-search {margin-block: 10px;}
-
-/* ---- Stack: a section's rows one below the other, 12px apart (e.g. dropdown + link). No box: the
-   sidebar's cards (Display Posts) stand on their own, its text under its heading. ---- */
+/* Stack: one below the other, 12px apart (e.g. dropdown, "Discover All") */
 .er-stack {
 	display: flex;
 	flex-direction: column;
 	gap: 12px;
 }
 
-/* ---- Row: things side by side, centred, 8px apart (e.g. dropdown + count, timeline + text). ---- */
+/* Row: side by side, centred, 8px apart (e.g. dropdown + count, timeline + text) */
 .er-row {
 	display: flex;
 	align-items: center;
@@ -805,8 +772,27 @@ main > .wp-block-columns { align-items: stretch; }
 }
 .er-count {white-space: nowrap;}
 
-/* ---- Statistics: a wide tile (Read Time + Words) over a 3-col grid of the remaining 9 metrics. Each tile has the
-   sidebar's card look: the card tokens (light + dark) and round corners. ---- */
+/* No margin on what stands directly in a container; :where() = specificity 0, so any class can still set one */
+:where(.sidebar-content, .sidebar-content > section, .er-stack, .er-row) > * {margin-block: 0;}
+
+/* ---- SECTIONS, in sidebar order ---- */
+
+/* Octagon-text mark. A different element from the site logo. Rotates once on load, pausing on hover. Below it
+   the in-section distance (--er-sidebar-item), not the section distance, to the first section. */
+.octagon-text-outside {
+	animation-name: er-octagon-turn;
+	animation-duration: 15s;
+	animation-iteration-count: 1;
+}
+.octagon-text-outside:hover {animation-play-state: paused;}
+@keyframes er-octagon-turn {
+	0% {transform: rotate(0deg);}
+	100% {transform: rotate(360deg);}
+}
+.sidebar-content > .octagon-text-outside {margin-top: -2.75%; margin-bottom: calc(var(--er-sidebar-item) - var(--er-sidebar-section));} /* -2.75% = compensates the PNG's transparent top */
+
+/* Statistics: a wide tile (Read Time + Words) over a 3-col grid of the remaining 9 metrics. Each tile has the
+   sidebar's card look: the card tokens (light + dark) and round corners. */
 .post-stats {font-size: var(--er-fs-sm); line-height: var(--er-lh-base);}
 .post-stats .ps-readtime {width: 100%; margin-bottom: 5px;}
 .post-stats .ps-grid {
@@ -824,6 +810,9 @@ main > .wp-block-columns { align-items: stretch; }
 .post-stats .ps-num {display: block; font-weight: var(--er-fw-bold); color: var(--color-4); line-height: 1.2;}
 body.dark-mode .post-stats .ps-num {color: var(--color-7);}
 .post-stats .ps-lbl {display: block; font-size: var(--er-fs-sm);} /* colour = body text, light + dark */
+
+/* My Quotes: My Quotes snippet [Q4]. My Blog, My Interests: stack + row above.
+   Latest: Display Posts – Bill Erickson snippet, "Sidebar Widgets". Site Anniversary: row above + timeline (B9). */
 
 /* ============================================================
    G. TOGGLE SWITCHES
