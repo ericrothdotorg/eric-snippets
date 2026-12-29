@@ -870,7 +870,7 @@ add_shortcode( 'er_site_atlas_constellations', function () {
 		}
 		$panels .= '<div class="er-site-atlas-cols" id="er-site-atlas-' . esc_attr( $type ) . '" role="tabpanel" aria-label="' . esc_attr( $names[0] ) . '"' . ( $first ? '' : ' hidden' ) . '>' . $cols . '</div>';
 	}
-	return '<div class="er-site-atlas-constellations"><p class="er-site-atlas-offer" data-site-atlas-stat="offer">&nbsp;</p><div class="er-site-atlas-types wp-block-tab-list" role="tablist">' . $tabs . '</div>' . $panels . '</div>';
+	return '<div class="er-site-atlas-constellations"><p class="er-site-atlas-offer card-highlight" data-site-atlas-stat="offer">&nbsp;</p><div class="er-site-atlas-types wp-block-tab-list" role="tablist">' . $tabs . '</div>' . $panels . '</div>';
 } );
 
 add_shortcode( 'er_site_atlas_countries', function ( $atts ) {
@@ -906,7 +906,7 @@ add_action( 'wp_head', function () {
 		.er-site-atlas-discs .counter-label strong {font-weight: var(--er-fw-bold);}
 		.er-site-atlas-discs .counter-card::before {content: ""; position: absolute; inset: -1px; border-radius: 50%; pointer-events: none; background: conic-gradient(var(--color-1) calc(var(--site-atlas-read) * 100%), var(--site-atlas-line) 0); -webkit-mask: radial-gradient(closest-side, transparent calc(100% - 8px), #000 calc(100% - 7px)); mask: radial-gradient(closest-side, transparent calc(100% - 8px), #000 calc(100% - 7px)); transition: --site-atlas-read 0.8s ease;}
 
-		/* CONSTELLATIONS: the line with the offer, the type buttons (the site's pills: Eric Companion CSS B2), then the cards (card-highlight) */
+		/* CONSTELLATIONS: the line with the offer (card-highlight), the type buttons (the site's pills: Eric Companion CSS B2), then the cards (card-highlight) */
 		.er-site-atlas-constellations {--gap: 1.75rem;} /* one below the other and side by side, as the rows of Display Posts' cards */
 		:is(.er-site-atlas-offer, .er-site-atlas-types) {margin-bottom: var(--gap);}
 		.er-site-atlas-types {display: flex; flex-wrap: wrap; gap: 10px;}
