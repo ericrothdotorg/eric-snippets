@@ -99,8 +99,8 @@ function er_map_texts() {
 		// This Entry (module 4): the tile below an entry
 		'tileTop'     => 'Most read in',	// then the country
 		'tileMore'    => 'and %1$s %2$s',	// %1$s: how many other countries, %2$s: the next two texts, linked to Explorers' Origin
-		'tileOther'   => 'other country',	// "and 1 other country"
-		'tileOthers'  => 'other countries',
+		'tileOther'   => 'other Country',	// "and 1 other Country"
+		'tileOthers'  => 'other Countries',
 		'tileMore0'   => 'See %s',	// no other one: the link to Site Reach
 		'tileNew'     => 'Read around the world',	// no country yet: the link stands in its place
 		'tilePage'    => 'Site Reach',

@@ -100,19 +100,21 @@ function er_site_atlas_texts() {
 		'offerFrom'    => '%1$s got you curious? The constellation %2$s has %3$s where that came from.',	// comes from an entry; its constellation, the entries left (lvIn1 / lvInN)
 		'offerFirst'   => 'First time out here? Meet the one to blame in the constellation %1$s - or be brave and hit %2$s.',	// nothing read yet; the first constellation, offerRandom
 		'offerRandom'  => 'Random Entry',	// as the button (in the editor)
-		'offerBack'    => 'Good to see you again! The constellation %1$s still has %2$s up its sleeve for you.',	// has read before; the constellation last read, the entries left (lvAt1 / lvAtN)
-		'offerDone'    => 'You’ve read the whole constellation %1$s - hats off! Fancy the constellation %2$s next? %3$s to go.',	// that constellation is finished; the one to go on with, the entries left (lvAt1 / lvAtN)
+		'offerBack'    => 'Good to see you again! The constellation %1$s still has %2$s up its sleeve for you.',	// has read before; the constellation last read, offerLeft
+		'offerDone'    => 'You’ve read the whole constellation %1$s - hats off! Fancy the constellation %2$s next? %3$s to go.',	// that constellation is finished; the one to go on with, offerLeft
+		'offerLeft1'   => '1 entry',	// the entries left, in the two texts above
+		'offerLeftN'   => '%d entries',
 		'offerAll'     => 'You’ve read it all - we’re officially out of universe! Luckily, it keeps expanding - so come back soon.',	// every constellation finished
 
 		// This Entry (Eric Companion PHP 7g): the tiles below an entry (%s: the constellation)
-		'tileRead'     => 'You’ve read',	// then doneOf and teEntries: "4 of 13 entries"
+		'tileRead'     => 'You’ve read',	// then doneOf and teEntries: "4 of 13 Entries"
 		'tileIn'       => 'in %s',
 		'tileNext'     => 'Read this next',	// the line under it: nextLeft or nextLast
 		'teAllRead'    => 'All read ✓',	// instead of the next entry
 		'tileMore'     => 'Find more on %s',	// everything in the constellation read; %s: the link to Site Journey
-		'tileLinks'    => 'Linked with',	// then "3 entries"
-		'teEntry'      => 'entry',
-		'teEntries'    => 'entries',
+		'tileLinks'    => 'Linked with',	// then "3 Entries"
+		'teEntry'      => 'Entry',
+		'teEntries'    => 'Entries',
 		'tileSome'     => '%1$s in %2$s',	// how many of them are inside the constellation: "5 in This Site"
 		'tileAll'      => 'all in %s',	// every one of them
 		'tileNone'     => 'none in %s',
@@ -128,11 +130,11 @@ function er_site_atlas_texts() {
 		'lvInN'        => '%d more entries',	// "4 more entries to Legend"
 		'lvTo'         => 'to %s',	// %s: the next level, in bold
 		'lvLegend'     => 'You’ve read every entry',	// the top level, Legend
-		'lvAt1'        => '1 entry',	// [er_site_atlas_levels]: below a level's name
-		'lvAtN'        => '%d entries',
-		'lvAtAll'      => 'all entries',
+		'lvAt1'        => '1 Entry',	// [er_site_atlas_levels]: below a level's name
+		'lvAtN'        => '%d Entries',
+		'lvAtAll'      => 'all Entries',
 		'lvHere'       => 'You are here: %d',	// below the visitor's level: the entries read
-		'lvHereAt'     => 'You are here: %1$s, %2$s',	// below the compact path on phones: the level, "64 entries"
+		'lvHereAt'     => 'You are here: %1$s, %2$s',	// below the compact path on phones: the level, "64 Entries"
 
 		// Constellations completed: "3 of 36"
 		// A constellation = one term of a type's taxonomy (Pages: things, Posts: category, …): its entries
@@ -1104,7 +1106,7 @@ add_action( 'wp_footer', function () {
 		function offer(from, own, goOn) {
 			if (!goOn) return T.offerAll;
 			if (!own) return fill(T.offerFirst, [cardPart(goOn), { a: ['#site-atlas-new', T.offerRandom] }]);
-			var left = goOn.left === 1 ? T.lvAt1 : T.lvAtN.replace('%d', goOn.left);
+			var left = goOn.left === 1 ? T.offerLeft1 : T.offerLeftN.replace('%d', goOn.left);
 			if (goOn !== own) return fill(T.offerDone, [cardPart(own), cardPart(goOn), left]);
 			if (from) return fill(T.offerFrom, [entryPart(from), cardPart(goOn), goOn.left === 1 ? T.lvIn1 : T.lvInN.replace('%d', goOn.left)]);
 			return fill(T.offerBack, [cardPart(goOn), left]);
