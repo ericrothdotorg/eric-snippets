@@ -97,27 +97,25 @@ function er_site_atlas_texts() {
 		'nextRead'     => 'next',	// the mark on the entry of the card Read this next
 
 		// The line above the type buttons, by where the visitor stands. %1$s, %2$s: links (a constellation opens its card)
-		'offerFrom'    => '%1$s got you curious? %2$s has %3$s more where that came from.',	// comes from an entry; its constellation, the entries left
-		'offerFirst'   => 'First time out here? Meet the one to blame in %1$s - or be brave and hit %2$s.',	// nothing read yet; the first constellation, offerRandom
+		'offerFrom'    => '%1$s got you curious? The constellation %2$s has %3$s where that came from.',	// comes from an entry; its constellation, the entries left (lvIn1 / lvInN)
+		'offerFirst'   => 'First time out here? Meet the one to blame in the constellation %1$s - or be brave and hit %2$s.',	// nothing read yet; the first constellation, offerRandom
 		'offerRandom'  => 'Random Entry',	// as the button (in the editor)
-		'offerBack1'   => 'Good to see you again! %1$s still has 1 entry up its sleeve for you.',	// has read before; the constellation last read
-		'offerBackN'   => 'Good to see you again! %1$s still has %2$s entries up its sleeve for you.',
-		'offerDone'    => 'You’ve read all of %1$s - hats off! Fancy %2$s next? %3$s to go.',	// that constellation is finished; the one to go on with, the entries left
+		'offerBack'    => 'Good to see you again! The constellation %1$s still has %2$s up its sleeve for you.',	// has read before; the constellation last read, the entries left (lvAt1 / lvAtN)
+		'offerDone'    => 'You’ve read the whole constellation %1$s - hats off! Fancy the constellation %2$s next? %3$s to go.',	// that constellation is finished; the one to go on with, the entries left (lvAt1 / lvAtN)
 		'offerAll'     => 'You’ve read it all - we’re officially out of universe! Luckily, it keeps expanding - so come back soon.',	// every constellation finished
 
 		// This Entry (Eric Companion PHP 7g): the tiles below an entry (%s: the constellation)
-		'tileRead'     => 'You’ve read',	// then doneOf
+		'tileRead'     => 'You’ve read',	// then doneOf and teEntries: "4 of 13 entries"
 		'tileIn'       => 'in %s',
-		'tileNext'     => 'Read this next',
-		'tileLeft'     => 'then %d left',	// the line under it; for the last unread entry: nextLast
+		'tileNext'     => 'Read this next',	// the line under it: nextLeft or nextLast
 		'teAllRead'    => 'All read ✓',	// instead of the next entry
 		'tileMore'     => 'Find more on %s',	// everything in the constellation read; %s: the link to Site Journey
 		'tileLinks'    => 'Linked with',	// then "3 entries"
 		'teEntry'      => 'entry',
 		'teEntries'    => 'entries',
-		'tileBoth'     => '%1$s here, %2$s elsewhere',	// links inside the constellation and outside
-		'tileAll'      => 'All in %s',	// only inside
-		'tileNone'     => 'None in %s',	// only outside
+		'tileSome'     => '%1$s in %2$s',	// how many of them are inside the constellation: "5 in This Site"
+		'tileAll'      => 'all in %s',	// every one of them
+		'tileNone'     => 'none in %s',
 		'teNoLinks'    => 'No links yet',
 		'tileAlone'    => 'Standing on its own for now',	// the line under it, until the first link
 		'journey'      => 'Site Journey',
@@ -149,8 +147,8 @@ function er_site_atlas_texts() {
 		'favNone'      => 'Shows up once you start reading',	// nothing read yet
 
 		// Read this next: an entry of the constellation to go on with (the line above the type buttons offers the same); it follows as a link
-		'nextLeft'     => 'Then %d left in',	// "Then 1 left in Professional"
-		'nextLast'     => 'Completes',	// its last unread entry: "Completes Professional"
+		'nextLeft'     => '%d left in',	// "9 left in Professional", this one included; in the tile of This Entry too
+		'nextLast'     => 'last one in',	// its last unread entry: "last one in Professional"
 		'nextNone'     => 'You’ve read them all!',	// every constellation finished
 
 		// [er_site_atlas_stat show="my-country-note"] (card: explorers from the visitor's country; the value is their number)
@@ -594,10 +592,10 @@ add_filter( 'er_this_entry_tiles', function ( $tiles ) {
 	$in    = count( $c['inside'] );
 	$out   = $c['outside'];
 	$all   = $in + $out;
-	$tiles[] = array( $t['tileRead'], sprintf( esc_html( $t['doneOf'] ), '<b class="er-te-count">—</b>', '<b>' . count( $c['members'] ) . '</b>' ), sprintf( esc_html( $t['tileIn'] ), $topic ) );
+	$tiles[] = array( $t['tileRead'], sprintf( esc_html( $t['doneOf'] ), '<b class="er-te-count">—</b>', '<b>' . count( $c['members'] ) . '</b>' ) . ' ' . esc_html( $t['teEntries'] ), sprintf( esc_html( $t['tileIn'] ), $topic ) );
 	$tiles[] = array( $t['tileNext'], '<span class="er-te-tile-next">—</span>', '<span class="er-te-tile-left"></span> ' . $topic );
 	$tiles[] = $all
-		? array( $t['tileLinks'], '<b>' . $all . '</b> ' . esc_html( 1 === $all ? $t['teEntry'] : $t['teEntries'] ), $in && $out ? sprintf( esc_html( $t['tileBoth'] ), '<b>' . $in . '</b>', '<b>' . $out . '</b>' ) : sprintf( esc_html( $in ? $t['tileAll'] : $t['tileNone'] ), $topic ) )
+		? array( $t['tileLinks'], '<b>' . $all . '</b> ' . esc_html( 1 === $all ? $t['teEntry'] : $t['teEntries'] ), $in && $out ? sprintf( esc_html( $t['tileSome'] ), '<b>' . $in . '</b>', $topic ) : sprintf( esc_html( $in ? $t['tileAll'] : $t['tileNone'] ), $topic ) )
 		: array( $t['tileLinks'], esc_html( $t['teNoLinks'] ), esc_html( $t['tileAlone'] ) );
 	return $tiles;
 } );
@@ -658,7 +656,7 @@ add_action( 'wp_footer', function () {
 		'quote'   => 'my-quotes' === er_site_atlas_this_entry( $id )['type'],
 		'places'  => wp_list_pluck( er_site_atlas_items(), 'i' ), // for the level: every entry
 		'journey' => home_url( ER_SITE_ATLAS_PAGE ),
-		'texts'   => array_intersect_key( er_site_atlas_texts(), array_flip( array( 'teAllRead', 'tileLeft', 'nextLast', 'tileMore', 'journey', 'levels', 'lvAt1', 'lvAtN', 'lvHereAt', 'lvLegend' ) ) ),
+		'texts'   => array_intersect_key( er_site_atlas_texts(), array_flip( array( 'teAllRead', 'nextLeft', 'nextLast', 'tileMore', 'journey', 'levels', 'lvAt1', 'lvAtN', 'lvHereAt', 'lvLegend' ) ) ),
 	);
 	?>
 	<script id="er-site-atlas-this-entry-js">
@@ -679,8 +677,7 @@ add_action( 'wp_footer', function () {
 		all('.er-te-tile-next', function (e) { e.replaceChildren(next ? nextLink() : T.teAllRead); });
 		all('.er-te-tile-left', function (e) {
 			var left = ids.length - n, more = T.tileMore.split('%s');
-			if (next && left === 1) e.textContent = T.nextLast;
-			else if (next) e.parentElement.replaceChildren(LIB.bold(T.tileLeft.replace('%d', left - 1)));
+			if (next) e.replaceChildren(LIB.bold(left === 1 ? T.nextLast : T.nextLeft.replace('%d', left)));
 			else if (done === total) e.parentElement.textContent = T.lvLegend;
 			else e.parentElement.replaceChildren(more[0], link(CFG.journey, T.journey), more[1]);
 		});
@@ -1107,9 +1104,10 @@ add_action( 'wp_footer', function () {
 		function offer(from, own, goOn) {
 			if (!goOn) return T.offerAll;
 			if (!own) return fill(T.offerFirst, [cardPart(goOn), { a: ['#site-atlas-new', T.offerRandom] }]);
-			if (goOn !== own) return fill(T.offerDone, [cardPart(own), cardPart(goOn), String(goOn.left)]);
-			if (from) return fill(T.offerFrom, [entryPart(from), cardPart(goOn), String(goOn.left)]);
-			return fill(goOn.left === 1 ? T.offerBack1 : T.offerBackN, [cardPart(goOn), String(goOn.left)]);
+			var left = goOn.left === 1 ? T.lvAt1 : T.lvAtN.replace('%d', goOn.left);
+			if (goOn !== own) return fill(T.offerDone, [cardPart(own), cardPart(goOn), left]);
+			if (from) return fill(T.offerFrom, [entryPart(from), cardPart(goOn), goOn.left === 1 ? T.lvIn1 : T.lvInN.replace('%d', goOn.left)]);
+			return fill(T.offerBack, [cardPart(goOn), left]);
 		}
 		function achievements(c) {
 			var lv = levelCard(c), all = constellations(), done = 0, fav = null;
@@ -1129,7 +1127,7 @@ add_action( 'wp_footer', function () {
 				completed: T.doneOf.replace('%1$s', done).replace('%2$s', all.length), 'completed-note': done ? (done === 1 ? T.done1 : T.doneN) : T.done0,
 				favourite: fav ? [constellationPart(fav)] : '—', 'favourite-note': fav ? T.favRead.replace('%1$d', fav.read).replace('%2$d', fav.list.length) : T.favNone,
 				next: goOn ? [entryPart(byId[upNext.id])] : '✓',
-				'next-note': goOn ? [(goOn.left === 1 ? T.nextLast : T.nextLeft.replace('%d', goOn.left - 1)) + ' ', constellationPart(goOn)] : T.nextNone,
+				'next-note': goOn ? [(goOn.left === 1 ? T.nextLast : T.nextLeft.replace('%d', goOn.left)) + ' ', constellationPart(goOn)] : T.nextNone,
 				offer: offer(from, own, goOn)
 			};
 		}
