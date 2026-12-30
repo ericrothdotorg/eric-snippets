@@ -534,7 +534,7 @@ body.dark-mode article > .er-related-posts {border-top: 1px solid var(--color-3)
 .er-postnav::before {content: ""; position: absolute; top: 50%; left: 50%; width: 1px; height: 2.5rem; transform: translate(-50%, -50%); background: var(--color-5);} /* centre divider */
 .er-postnav-side {flex: 1 1 0; min-width: 0;}
 .er-postnav-next {text-align: right;}
-.er-postnav-card {display: inline-flex; align-items: center; gap: 1rem; max-width: 100%;}
+.er-postnav-card {display: inline-flex; vertical-align: top; align-items: center; gap: 1rem; max-width: 100%;} /* top: no text-line gap below, so it ends level with the sidebar */
 .er-postnav-thumb {flex: none; line-height: 0;}
 .er-postnav-thumb img {width: 64px; height: 64px; border-radius: 50%; object-fit: cover; display: block;}
 .er-postnav-text {display: flex; flex-direction: column; min-width: 0;}
