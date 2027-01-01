@@ -913,7 +913,8 @@ add_action( 'wp_head', function () {
 		.er-site-atlas-types button:not([aria-selected="true"]) b:first-child {color: var(--er-purple);}
 		.er-site-atlas-cols:not([hidden]) {display: flex; align-items: flex-start; gap: var(--gap);}
 		.er-site-atlas-cols > div {flex: 1 1 0; min-width: 0;}
-		.er-site-atlas-topic {--er-list-indent: 0px; margin-bottom: var(--gap);} /* the site's list indent: none here, the marks stand under the name */
+		.er-site-atlas-topic {--er-list-indent: 0px;} /* the site's list indent: none here, the marks stand under the name */
+		.er-site-atlas-topic + .er-site-atlas-topic {margin-top: var(--gap);} /* only between cards: none below the last one, the next title brings its own space */
 		.er-site-atlas-topic > summary {display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 8px 12px; list-style: none; color: inherit;}
 		.er-site-atlas-topic > summary::-webkit-details-marker {display: none;}
 		.er-site-atlas-name {font-size: var(--er-fs-lg); line-height: 1.2; color: var(--color-4);}
@@ -936,7 +937,10 @@ add_action( 'wp_head', function () {
 		.er-site-atlas-topic li button[aria-expanded="true"]::after {content: " ▴";}
 		.er-site-atlas-linked {flex: 1 0 100%; padding: 2px 0 6px; font-size: var(--er-fs-sm);}
 		.er-site-atlas-topic .er-quote-mark {display: inline-block;} /* on one line: the ring stands after the name */
-		@media (max-width: 959px) {.er-site-atlas-cols:not([hidden]) {display: block;}}
+		@media (max-width: 959px) {
+			.er-site-atlas-cols:not([hidden]) {display: block;}
+			.er-site-atlas-cols > div + div:not(:empty) {margin-top: var(--gap);}
+		}
 
 		.er-site-atlas-link {display: block; width: 100%; font-size: var(--er-fs-sm);} /* the link to copy by hand */
 		@media (prefers-reduced-motion: reduce) {.er-site-atlas-discs .counter-card::before {transition: none;}}
@@ -945,6 +949,7 @@ add_action( 'wp_head', function () {
 		/* Without JavaScript: the constellations of every type, one type below the other; no offer, no numbers, no links lists */
 		.er-site-atlas-offer, .er-site-atlas-types, .er-site-atlas-topic li button, .er-site-atlas-count, .er-site-atlas-bar {display: none;}
 		.er-site-atlas-cols, .er-site-atlas-cols:not([hidden]) {display: block;}
+		.er-site-atlas-cols + .er-site-atlas-cols, .er-site-atlas-cols > div + div:not(:empty) {margin-top: var(--gap);}
 		.er-site-atlas-cols::before {content: attr(aria-label); display: block; margin-bottom: 10px; font-weight: var(--er-fw-bold);}
 	</style></noscript>
 	<?php
