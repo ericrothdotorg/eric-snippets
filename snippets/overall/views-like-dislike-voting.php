@@ -89,7 +89,7 @@ function er_vote_like_dislike_shortcode() {
         return '<button type="button" class="er-stat-line" id="' . $type . '-btn-' . $post_id . '" onclick="erVote(' . $post_id . ', \'' . $type . '\')" aria-label="' . $label . ' this post">'
              . '<span class="er-stat-label">' . er_stat_icon($type) . $label . '</span>'
              . '<strong class="er-stat-value" id="' . $type . '-count-' . $post_id . '" aria-live="polite">' . number_format_i18n($counts[$type]) . '</strong>'
-             . '<span class="er-stat-unit">' . strtolower($label) . 's</span>'
+             . '<span class="er-stat-unit">' . $label . 's</span>'
              . '<span class="er-stat-foot">Click to ' . strtolower($label) . '</span>'
              . '</button>';
     };

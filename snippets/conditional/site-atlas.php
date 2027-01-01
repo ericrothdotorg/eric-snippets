@@ -91,8 +91,8 @@ function er_site_atlas_texts() {
 		// [er_site_atlas_constellations] (the types' names: er_site_atlas_types())
 		'topicRead'    => '%1$s of %2$s read',	// a card, beside its name (both numbers bold)
 		'read'         => 'read',	// screen readers, after a read entry (the others see the ✓)
-		'link1'        => '1 link',	// the button after an entry: shows what it links with
-		'linkN'        => '%d links',	// opens Linked to, Linked from, Linked to / from (Related's labels: Eric Companion PHP)
+		'link1'        => '1 Link',	// the button after an entry: shows what it links with
+		'linkN'        => '%d Links',	// opens Linked to, Linked from, Linked to / from (Related's labels: Eric Companion PHP)
 		'topicPage'    => 'See all of %s',	// below the entries: the name (with →) links to the constellation's own page
 		'nextRead'     => 'next',	// the mark on the entry of the card Read this next
 
@@ -102,8 +102,8 @@ function er_site_atlas_texts() {
 		'offerRandom'  => 'Random Entry',	// as the button (in the editor)
 		'offerBack'    => 'Good to see you again! The constellation %1$s still has %2$s up its sleeve for you.',	// has read before; the constellation last read, offerLeft
 		'offerDone'    => 'You’ve read the whole constellation %1$s - hats off! Fancy the constellation %2$s next? %3$s to go.',	// that constellation is finished; the one to go on with, offerLeft
-		'offerLeft1'   => '1 entry',	// the entries left, in the two texts above
-		'offerLeftN'   => '%d entries',
+		'offerLeft1'   => '1 Entry',	// the entries left, in the two texts above
+		'offerLeftN'   => '%d Entries',
 		'offerAll'     => 'You’ve read it all - we’re officially out of universe! Luckily, it keeps expanding - so come back soon.',	// every constellation finished
 
 		// This Entry (Eric Companion PHP 7g): the tiles below an entry (%s: the constellation)
@@ -118,7 +118,7 @@ function er_site_atlas_texts() {
 		'tileSome'     => '%1$s in %2$s',	// how many of them are inside the constellation: "5 in This Site"
 		'tileAll'      => 'all in %s',	// every one of them
 		'tileNone'     => 'none in %s',
-		'teNoLinks'    => 'No links yet',
+		'teNoLinks'    => 'No Links yet',
 		'tileAlone'    => 'Standing on its own for now',	// the line under it, until the first link
 		'journey'      => 'Site Journey',
 
@@ -126,10 +126,10 @@ function er_site_atlas_texts() {
 		// Level: by the number of entries read; [er_site_atlas_levels] shows them all
 		'levels'       => array( 'Newcomer', 'Explorer', 'Pathfinder', 'Navigator', 'Voyager', 'Legend' ),
 		'levelsAt'     => array( 1, 10, 50, 100, 200 ),	// read at least this many; the last level: every entry
-		'lvIn1'        => '1 more entry',	// then lvTo: "1 more entry to Pathfinder"
-		'lvInN'        => '%d more entries',	// "4 more entries to Legend"
+		'lvIn1'        => '1 more Entry',	// then lvTo: "1 more Entry to Pathfinder"
+		'lvInN'        => '%d more Entries',	// "4 more Entries to Legend"
 		'lvTo'         => 'to %s',	// %s: the next level, in bold
-		'lvLegend'     => 'You’ve read every entry',	// the top level, Legend
+		'lvLegend'     => 'You’ve read every Entry',	// the top level, Legend
 		'lvAt1'        => '1 Entry',	// [er_site_atlas_levels]: below a level's name
 		'lvAtN'        => '%d Entries',
 		'lvAtAll'      => 'all Entries',
@@ -141,11 +141,11 @@ function er_site_atlas_texts() {
 		'quotesName'   => '%s Quotes',	// the quote constellations (groups): pages have an About Me, Personal and Professional too
 		'doneOf'       => '%1$s of %2$s',	// the type buttons too (both numbers bold)
 		'done0'        => 'Your first one is waiting',	// 0
-		'done1'        => 'You’ve read every entry in it',	// 1
-		'doneN'        => 'You’ve read every entry in them',	// 2 or more
+		'done1'        => 'You’ve read every Entry in it',	// 1
+		'doneN'        => 'You’ve read every Entry in them',	// 2 or more
 
 		// Favourite constellation: its name
-		'favRead'      => 'You’ve read %1$d of its %2$d entries',
+		'favRead'      => 'You’ve read %1$d of its %2$d Entries',
 		'favNone'      => 'Shows up once you start reading',	// nothing read yet
 
 		// Read this next: an entry of the constellation to go on with (the line above the type buttons offers the same); it follows as a link
@@ -160,7 +160,7 @@ function er_site_atlas_texts() {
 		// Buttons #site-atlas-new, #site-atlas-link (feedback on the button, 3 s)
 		'everywhere'   => 'You’ve read them all!',	// #site-atlas-new with nothing left unread
 		'copied'       => 'Link copied ✓',
-		'selectCopy'   => 'Copy the link below',	// the browser refused copying
+		'selectCopy'   => 'Copy the Link below',	// the browser refused copying
 		'linkLabel'    => 'Your personal link',	// screen readers: the link field
 
 		// Notes above the first building block on the Site Journey page
