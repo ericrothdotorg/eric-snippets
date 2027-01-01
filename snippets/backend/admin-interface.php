@@ -110,6 +110,18 @@ function er_remove_comments_menu() {
 }
 add_action('admin_menu', 'er_remove_comments_menu');
 
+// LiteSpeed Cache dashboard: only Cache Status and Crawler Status, no QUIC.cloud advert and statistics. While the
+// advert shows, the two stand above that part; after the plugin's "Do not show this again" (90 days, one browser) in it.
+add_action('admin_head-toplevel_page_litespeed', function () {
+    echo '<style id="er-admin-interface-litespeed-css">
+        .litespeed-dashboard-unlock,
+        .litespeed-dashboard-unlock + .litespeed-dashboard-qc-enable,
+        .litespeed-dashboard-qc-enable > :not(.litespeed-dashboard-group),
+        .litespeed-dashboard-qc-enable hr,
+        .litespeed-dashboard-qc-enable .postbox:not(.litespeed-postbox-cache, .litespeed-postbox-crawler) {display: none;}
+    </style>';
+});
+
 // =======================================
 // FIX TERM DESCRIPTION CACHE ISSUE
 // =======================================
