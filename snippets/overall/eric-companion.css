@@ -243,7 +243,6 @@ body.dark-mode .image-bedps {border-color: var(--er-card-bg);} /* image cards: n
 
 /* ---- B5. Embeds & video ---- */
 .is-provider-youtube.wp-embed-aspect-4-3 .wp-block-embed__wrapper::before,
-.is-provider-videopress.wp-embed-aspect-4-3 .wp-block-embed__wrapper::before,
 .is-provider-vimeo.wp-embed-aspect-4-3 .wp-block-embed__wrapper::before {padding-top: 56.25%;}
 .wp-block-video-osho video {width: 75%;}
 
@@ -622,9 +621,6 @@ footer.wp-block-template-part {
 /* Below 480px "| 10 Years" no longer fits after the year: the pair takes a line of its own, without the |. */
 @media (max-width: 479px) {.copyright-text > .dropdown-separator {display: none;} .copyright-text > .er-footer-icon-link {display: flex; width: fit-content;}}
 
-/* Site logo is in section E, the octagon-text mark in section F — neither is
-   footer-only, so they moved out of here. */
-
 /* Hoverable dropdown menu */
 .dropdown {display: inline-block; position: relative;}
 .dropdown-content {
@@ -771,6 +767,10 @@ footer.wp-block-template-part .er-breadcrumbs [aria-current="page"] {color: var(
 	gap: 8px;
 }
 .er-count {white-space: nowrap;}
+
+/* "Discover All": looks like an H6, but it is a link, no heading (screen readers list the headings) */
+.er-discover {font-weight: var(--er-fw-bold); line-height: 1.5; text-align: start; color: var(--color-4);}
+body.dark-mode .er-discover {color: var(--color-7);}
 
 /* No margin on what stands directly in a container; :where() = specificity 0, so any class can still set one */
 :where(.sidebar-content, .sidebar-content > section, .er-stack, .er-row) > * {margin-block: 0;}

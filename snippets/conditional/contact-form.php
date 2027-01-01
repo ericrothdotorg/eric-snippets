@@ -25,14 +25,6 @@ if ( is_admin() ) {
             submitted_at DATETIME      DEFAULT CURRENT_TIMESTAMP,
             PRIMARY KEY (id)
         ) {$wpdb->get_charset_collate()}" );
-        // Tables created before the status column existed
-        if ( ! $wpdb->get_results( "SHOW COLUMNS FROM {$table} LIKE 'status'" ) ) {
-            $wpdb->query( "ALTER TABLE {$table} ADD COLUMN status VARCHAR(20) NOT NULL DEFAULT 'ok' AFTER message" );
-        }
-        // Old nonce failure log: no longer written by anything
-        $wpdb->query( "DROP TABLE IF EXISTS {$wpdb->prefix}er_contact_nonce_log" );
-        delete_option( 'er_contact_nonce_log_table_created' );
-        delete_option( 'er_contact_messages_table_created' );
         update_option( 'er_contact_schema', '1' );
     } );
 }

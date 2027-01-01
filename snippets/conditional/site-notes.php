@@ -163,7 +163,7 @@ function er_notes_settings() {
 			),
 			'Sliders' => array(
 				'slideshow-single-item'                 => array( 'Group, Display Posts wrapper_class', '1 at a time, slide, with controls, with dots' ),
-				'slideshow-single-item-fade'            => array( 'Group, Display Posts wrapper_class', '1 at a time, fade, no controls, with dots' ),
+				'slideshow-single-item-fade'            => array( 'Group, Display Posts wrapper_class, My Quotes', '1 at a time, fade, no controls, with dots' ),
 				'slideshow-single-item-fade-chromeless' => array( 'Group, Display Posts wrapper_class', '1 at a time, fade, no controls, no dots' ),
 				'slideshow-single-item-chromeless'      => array( 'Group, Display Posts wrapper_class', '1 at a time, slide, no controls, no dots' ),
 				'slideshow-multiple-items-2'            => array( 'Group, Display Posts wrapper_class', '2 at a time, slide, with controls, with dots' ),
@@ -171,14 +171,13 @@ function er_notes_settings() {
 				'slideshow-multiple-items-4'            => array( 'Group, Display Posts wrapper_class', '4 at a time, slide, with controls, with dots' ),
 				'slideshow-multiple-items-vertical'     => array( 'Group, Display Posts wrapper_class', '3 at a time, vertical, with controls, no dots' ),
 				'slideshow-multiple-items-center-mode'  => array( 'Group, Display Posts wrapper_class', '1 centred, its neighbours showing, with controls, with dots' ),
-				'slideshow-quotes'                      => array( 'set by My Quotes', 'quotes, 1 at a time, fade, no controls, with dots' ),
 			),
 			'Read by scripts' => array(
 				'counter-grid'             => array( 'Custom HTML holding the counter cards', "the counters' grid, with counter-discs or counter-tiles" ),
 				'counter-discs'            => array( 'with counter-grid', 'round counters, six in a row' ),
 				'counter-tiles'            => array( 'with counter-grid', 'rectangular counters, icon left, three in a row' ),
 				'er-site-atlas-discs'      => array( 'with counter-grid counter-discs', "Site Journey: the reader's discs, their rims filled by the share read" ),
-				'tts-skip'                 => array( 'any block', 'not read aloud' ),
+				'tts-skip'                 => array( 'any block in the text', 'not read aloud' ),
 			),
 		),
 	);

@@ -291,7 +291,7 @@ function er_breadcrumbs() {
 			// Filtered listing Page (e.g. /my-pages/?things=slug or /personal/my-interests/?topics=slug, er_list_term()):
 			// mirror the term-archive trail — demote the page title to a LINK and make the filtered term the current
 			// item, so the breadcrumb agrees with the hero, pills and grid (all of which read this param). No valid
-			// param → this block is inert and the shared current-item span below runs as before.
+			// param → this block is inert and the shared current-item span below runs.
 			$filter_term = er_list_term();
 			if ( $filter_term ) {
 				$crumbs[]            = '<a href="' . esc_url( get_permalink( get_the_ID() ) ) . '">' . esc_html( get_the_title() ) . '</a>';
@@ -1102,7 +1102,7 @@ add_shortcode( 'er_cpt_archive', function( $atts ) {
 		$all_active = $active_slug === '' ? ' er-active' : '';
 
 		// Pill URLs differ by mode:
-		// - Listing page: ?taxonomy=slug query args on the current page (original behaviour).
+		// - Listing page: ?taxonomy=slug query args on the current page.
 		// - Term archive: Clean term-archive permalinks; the ALL pill points back to the
 		//   listing page (the assigned Posts page for 'post', the post type archive for CPTs).
 		if ( $is_term_archive ) {
@@ -1241,7 +1241,7 @@ function er_load_more_handler() {
 // first the entries linked to or from this one (1g), any type but pages, in random order and each
 // labelled "Linked to" / "Linked from" / "Linked to / from" (texts in SETTINGS). More linked ones
 // than fit: a random choice of them. Fewer: the rest are random entries of the same type and topic
-// (taxonomy for CPTs, category for posts), as before. German items are never related (1d).
+// (taxonomy for CPTs, category for posts). German items are never related (1d).
 
 add_shortcode( 'er_related_posts', function() {
 	global $post;
@@ -2104,7 +2104,7 @@ add_filter( 'render_block_core/post-content', function ( $html ) {
 		return $html;
 	}
 	$title = er_companion_texts()[ er_is_german( get_queried_object_id() ) ? 'contentsDe' : 'contents' ];
-	return '<details class="er-contents alignwide tts-skip"><summary><span>' . esc_html( $title ) . '</span></summary>' . er_contents_list( array_merge( $headings, $GLOBALS['er_end_headings'] ?? array() ) ) . '</details>' . $html;
+	return '<details class="er-contents alignwide"><summary><span>' . esc_html( $title ) . '</span></summary>' . er_contents_list( array_merge( $headings, $GLOBALS['er_end_headings'] ?? array() ) ) . '</details>' . $html;
 } );
 
 function er_contents_list( $headings ) {

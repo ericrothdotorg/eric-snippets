@@ -5,6 +5,19 @@
 // STRUCTURED DATA SCHEMAS
 // ======================================
 
+// What both the organization and the person know about
+const ER_SD_KNOWS_ABOUT = array(
+    'Business Excellence',
+    'Lean Management',
+    'Continuous Improvement',
+    'KAIZEN Methodology',
+    'Quality Management',
+    'ISO Standards',
+    'Six Sigma',
+    'Supply Chain Optimization',
+    'Global Procurement Strategy',
+);
+
 // Organization Schema - Ninja Services
 add_action('wp_head', function() {
     ?>
@@ -27,17 +40,7 @@ add_action('wp_head', function() {
       "sameAs": [
         "https://www.linkedin.com/in/eric-roth"
       ],
-      "knowsAbout": [
-        "Business Excellence",
-        "Lean Management",
-        "Continuous Improvement",
-        "KAIZEN Methodology",
-        "Quality Management",
-        "ISO Standards",
-        "Six Sigma",
-        "Supply Chain Optimization",
-        "Global Procurement Strategy"
-      ]
+      "knowsAbout": <?php echo wp_json_encode( ER_SD_KNOWS_ABOUT ); ?>
     }
     </script>
     <?php
@@ -60,17 +63,7 @@ add_action('wp_head', function() {
       "sameAs": [
         "https://www.linkedin.com/in/eric-roth"
       ],
-      "knowsAbout": [
-        "Business Excellence",
-        "Lean Management",
-        "Continuous Improvement",
-        "KAIZEN Methodology",
-        "Quality Management",
-        "ISO Standards",
-        "Six Sigma",
-        "Supply Chain Optimization",
-        "Global Procurement Strategy"
-      ],
+      "knowsAbout": <?php echo wp_json_encode( ER_SD_KNOWS_ABOUT ); ?>,
       "hasOccupation": {
         "@type": "Occupation",
         "name": "Senior Manager for Business Excellence & SCM",

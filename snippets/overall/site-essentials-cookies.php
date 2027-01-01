@@ -692,7 +692,7 @@ add_action('wp_footer', function () {
 
 	<!-- Back to Top Button -->
 	<!-- Sits in the fixed bottom-right pill row: a11y widget (right: 125px), language switcher (right: 75px), back-to-top (right: 25px). -->
-	<!-- Rocket SVG icon (reproduced once during migration); colors/shape/hover match the sibling pills. Self-contained, no theme dependency. -->
+	<!-- Rocket SVG icon; colors/shape/hover match the sibling pills. Self-contained, no theme dependency. -->
 	<!-- href="#top" is the native no-JS fallback: with no element of that id, browsers scroll to the document top. -->
 
 	<a href="#top" class="er-back-to-top" title="<?php echo esc_attr($T['toTop']); ?>" aria-label="<?php echo esc_attr($T['toTop']); ?>">

@@ -174,16 +174,6 @@ add_action('wp_footer', function () {
 		document.dispatchEvent(new CustomEvent('er:langchange', { detail: { lang: engine.lang } }));
 	}
 
-	// Leftovers of the former Google widget (cookie on host / dot-domain, TTS hand-over key)
-	(function cleanupGoogle() {
-		if (document.cookie.indexOf('googtrans=') < 0) return;
-		var host = location.hostname;
-		['', '; domain=' + host, '; domain=.' + host].forEach(function (d) {
-			document.cookie = 'googtrans=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT' + d;
-		});
-		try { localStorage.removeItem('preferredLang'); } catch (e) {}
-	})();
-
 	// --- Translation engine (desktop Chrome / Edge) ----------------
 	// Translates text nodes and a few attributes in place, visible part first,
 	// and keeps every original so "English (original)" (or "Deutsch (original)") restores the page without a reload.

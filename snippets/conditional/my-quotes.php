@@ -15,7 +15,7 @@
 //                              Publications (+ German twins); synced pattern "Eric's Mind Bites" (My Quotes page,
 //                              single quote pages)
 //                              → this snippet (shortcode, styles, font-fit script) + style.css §8
-//                              + Eric Slider profile 'slideshow-quotes' (eric-slider-init)
+//                              + Eric Slider profile 'slideshow-single-item-fade' (eric-slider-init)
 //   [Q4] Random quote          [quote_random] in the theme's sidebar: a random quote's Display Posts card,
 //                              one of its quotes below as [Q2], sized for the sidebar
 //                              → this snippet (shortcode, styles) + style.css §8
@@ -197,9 +197,9 @@ function er_q_quote_html( $quote ) {
 // [quotes_slider groups="…"]: the groups named ("personal", "about-me, personal").
 // [quotes_slider]: on a single quote page and on My Quotes filtered by a group the quotes of that group, anywhere
 // else all quotes (er_q_slider_context).
-// Output: .slideshow-quotes > .my-quote-slide > .my-quote-slide-inner
+// Output: .slideshow-single-item-fade > .my-quote-slide > .my-quote-slide-inner
 //         > .my-quote-slide-dps (image card of the linked content) + .my-quote-slide-content (the quote)
-// Slider behaviour: Eric Slider profile 'slideshow-quotes'.
+// Slider behaviour: Eric Slider profile 'slideshow-single-item-fade'.
 // Styles: STYLES → [Q3]. Script: SCRIPTS → [Q3] (font-fit, only where a [Q3] slider rendered).
 
 // Returns published Quotes, newest first: all of them, or 12 picked at random if there are more. Optionally of some
@@ -274,7 +274,7 @@ function er_q_slider_html( $quotes ) {
     er_q_mark_assets();
     $GLOBALS['q_fit_needed'] = true; // [Q3] font-fit script
     ob_start(); ?>
-    <div class="slideshow-quotes">
+    <div class="slideshow-single-item-fade">
         <?php foreach ( $quotes as $quote_post ) :
             $text       = er_q_render_content( $quote_post );
             $related_id = (int) get_post_meta( $quote_post->ID, 'related_content', true );
@@ -437,12 +437,12 @@ function er_q_output_scripts() {
 
 		// ---- [Q3] SLIDER: shrink long quotes to fit the card ----
 		var DESKTOP_MIN = 782; // Below this, the cards stack and CSS handles sizing
-		var FLOOR_PX    = 14;   // Smallest quote font before shrinking stops (~0.75rem)
+		var FLOOR_PX    = 14;   // Smallest quote font before shrinking stops (0.875rem)
 		var STEP_PX     = 0.5;
 		// Slider cards have a fixed height (driven by the image column). Shrink a long quote's font until it fits, leaving room for the cite.
 		function sliderQuotes() {
 			return document.querySelectorAll(
-				'.slideshow-quotes .my-quote-slide-content .wp-block-quote'
+				'.my-quote-slide-content .wp-block-quote'
 			);
 		}
 		function fitQuote( quote ) {
@@ -482,7 +482,7 @@ function er_q_output_scripts() {
 			// Fires once on observe and whenever a card changes size (window resize included)
 			var ro = new ResizeObserver( fitAll );
 			document.querySelectorAll(
-				'.slideshow-quotes .my-quote-slide-content'
+				'.my-quote-slide-content'
 			).forEach( function( card ) { ro.observe( card ); } );
 			document.fonts.ready.then( fitAll ); // card size stays, text size changes
 		}

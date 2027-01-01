@@ -16,10 +16,10 @@ add_action('wp_head', function () {
 	<style id="er-tts-css">
 	/* The switch's look (shared with the dark-mode switch) and its labels: Eric Companion CSS, section G */
 
-	/* Cues: for screen readers only, with WordPress's screen-reader-text class (set where they are made, below) */
+	/* Cues: for the read-aloud voice only, unseen through WordPress's screen-reader-text class (set where they are made, below) */
 	/* A cue in front of a container's first block must not cost that block its
-	   "first child, no top margin" status (up to three cues: slideshow, related, video) */
-	.tts-cue:first-child + *, .tts-cue:first-child + .tts-cue + *, .tts-cue:first-child + .tts-cue + .tts-cue + * {margin-block-start: 0;}
+	   "first child, no top margin" status (up to two cues: slideshow, video) */
+	.tts-cue:first-child + *, .tts-cue:first-child + .tts-cue + * {margin-block-start: 0;}
 
 	/* TTS Controls (Play, Pause, Stop) */
 	#tts-controls {
@@ -31,10 +31,10 @@ add_action('wp_head', function () {
 		align-items: center;
 		gap: 10px;
 		opacity: 0;
-		pointer-events: none;
-		transition: opacity 0.3s;
+		visibility: hidden; /* off: out of reach for keyboard and screen readers too */
+		transition: opacity 0.3s, visibility 0.3s;
 	}
-	#tts-controls.show {opacity: 1; pointer-events: auto;}
+	#tts-controls.show {opacity: 1; visibility: visible;}
 	#tts-controls button {
 		padding: 5px 10px;
 		border: none;
@@ -193,18 +193,25 @@ add_action('wp_footer', function () {
 			return LANG_MAP[raw] || LANG_MAP[raw.split('-')[0]] || raw;
 		}
 
+		// --- What is read ---------------------------------------------
+
+		// Only what is named here, nothing else on the page: title, description, then the text of the
+		// entry (on lists, My Blog among them: the cards). So whatever is added around the text (sidebar,
+		// Entry End, Related, header, footer) is silent by itself. Check after changes: checks/reading.py.
+		function readRoots() {
+			var text = document.querySelector('main .entry-content') || document.querySelector('main .er-cpt-grid') || document.querySelector('main');
+			var roots = Array.prototype.slice.call(document.querySelectorAll('.er-hero-section .page-title, .er-hero-section .page-description'));
+			return text ? roots.concat(text) : roots;
+		}
+
 		// --- Spoken cues for non-text content -------------------------
 
-		// Rule 1: if the target sits inside a column, announce once in front of
+		// If the target sits inside a column of the text, announce once in front of
 		// the whole columns block instead of once per column.
-		function cueAnchor(el) {
-			if (!el.closest) return el;
+		function cueAnchor(el, root) {
 			var col = el.closest('.wp-block-column');
-			if (col) {
-				var row = col.closest('.wp-block-columns');
-				if (row && row.parentNode) return row;
-			}
-			return el;
+			var row = col && col.closest('.wp-block-columns');
+			return row && root.contains(row) ? row : el; // not the template's own columns around the text
 		}
 
 		function hasCueBefore(node, key) {
@@ -217,9 +224,10 @@ add_action('wp_footer', function () {
 		}
 
 		function addCue(selector, key, text) {
-			document.querySelectorAll(selector).forEach(function (el) {
-				var anchor = cueAnchor(el);
-				if (!anchor.parentNode) return;
+			var root = readRoots().pop();
+			if (!root) return;
+			root.querySelectorAll(selector).forEach(function (el) {
+				var anchor = cueAnchor(el, root);
 				if (hasCueBefore(anchor, key)) return;
 				var cue = document.createElement('div');
 				cue.className = 'tts-cue screen-reader-text'; // hidden but read: WordPress's class
@@ -231,19 +239,15 @@ add_action('wp_footer', function () {
 		}
 
 		// Every slideshow (all profile classes start with "slideshow-", see eric-slider-init):
-		// announced, never read. Related posts get their own wording, because they are a
-		// slideshow above four entries and a plain grid below - excluded here so they never
-		// collect both announcements at once.
+		// announced, never read.
 		var SLIDESHOW = '[class*="slideshow-"]';
-		var SLIDESHOW_SEL = SLIDESHOW + ':not(.er-related-posts)';
 
 		// In the page from load on, so a translation picks the cues up together with the
 		// page (the browser's own translation may skip nodes added after it has translated).
 		// Idempotent, so re-running on enable catches content added since load.
 		// Delete a line here to drop that announcement entirely.
 		function insertCues() {
-			addCue(SLIDESHOW_SEL, 'slideshow', 'A slideshow follows here.');
-			addCue('.er-related-posts', 'related', 'Related posts follow here.');
+			addCue(SLIDESHOW, 'slideshow', 'A slideshow follows here.');
 			addCue('.wp-block-embed-youtube', 'video', 'A video follows here.');
 		}
 
@@ -257,15 +261,12 @@ add_action('wp_footer', function () {
 			'.wp-block-tab-list [role="tab"]';
 
 		function pruneClone(clone) {
-			// Structural noise, navigation, and meta data — nothing to listen to.
+			// What stands inside the text but is nothing to listen to.
 			// 'tts-skip' is the manual opt-out: put that class on any block,
 			// slideshow or not, and it is skipped entirely.
 			clone.querySelectorAll(
-				'nav,aside,footer,header,style,script,noscript,select,code,pre,img,svg,iframe,' +
-				'.social-icons,.share-buttons,.tag-cloud,.tag-cloud-footer,' +
-				'.like-dislike-container,.er-social-icon-row,' +
-				'.entry-meta,.er-reading-time,.er-breadcrumbs,.er-postnav,' +
-				'.er-related-posts,.tts-skip,' +
+				'nav,style,script,noscript,select,code,pre,img,svg,iframe,' +
+				'.tag-cloud,.er-social-icon-row,.entry-meta,.er-reading-time,.tts-skip,' +
 				// Slideshows: the cue announces them, their slides say nothing. The controls are
 				// listed too, because center-mode sliders keep them outside the slideshow element.
 				SLIDESHOW + ',.eric-slider-controls'
@@ -280,8 +281,18 @@ add_action('wp_footer', function () {
 					if (child.tagName !== 'SUMMARY') child.remove();
 				});
 			});
+
+			// Line breaks, and words only the layout keeps apart ("2027" + "The 10th Lap"), need a space
+			clone.querySelectorAll('br').forEach(function (br) { br.replaceWith(' '); });
+			clone.querySelectorAll('*').forEach(function (el) {
+				var next = el.nextSibling;
+				if (next && next.nodeType === 1 && /^[\p{L}\p{N}]/u.test(next.textContent)) el.after(' ');
+			});
 			return clone;
 		}
+
+		// A full stop where there is none, so the voice pauses; one before a closing quote mark counts
+		function endSentence(t) { return /[.!?\u2026:;]["'\u2019\u201C\u201D\u00BB)]*$/.test(t) ? t : t + '.'; }
 
 		function collectText(clone) {
 			// Read block by block so sentences do not run into each other
@@ -294,7 +305,7 @@ add_action('wp_footer', function () {
 				var t = (el.textContent || '').replace(/\s+/g, ' ').trim();
 				if (!t) return;
 
-				parts.push(/[.!?\u2026:;]$/.test(t) ? t : t + '.');
+				parts.push(endSentence(t));
 				blocks.push(el.getAttribute('data-tts-b'));
 			});
 
@@ -306,14 +317,17 @@ add_action('wp_footer', function () {
 		}
 
 		function getReadableText() {
-			var main = document.querySelector('main') || document.body;
-			if (!main) return { text: '', blocks: [] };
-
 			// Tag every block, so a translated page can be read from the live page
-			var live = main.querySelectorAll(BLOCK_SEL);
-			Array.prototype.forEach.call(live, function (el, i) { el.setAttribute('data-tts-b', String(i)); });
+			var live = [];
+			var box = document.createElement('div');
+			readRoots().forEach(function (root) {
+				if (root.matches(BLOCK_SEL)) live.push(root);
+				live.push.apply(live, root.querySelectorAll(BLOCK_SEL));
+			});
+			live.forEach(function (el, i) { el.setAttribute('data-tts-b', String(i)); });
+			readRoots().forEach(function (root) { box.appendChild(root.cloneNode(true)); });
 
-			var page = collectText(pruneClone(main.cloneNode(true)));
+			var page = collectText(pruneClone(box));
 			page.blocks = page.blocks.map(function (i) { return live[i]; });
 			return page;
 		}
@@ -415,8 +429,7 @@ add_action('wp_footer', function () {
 				state.waiting = false;
 				var t = (pruneClone(el.cloneNode(true)).textContent || '').replace(/\s+/g, ' ').trim();
 				if (t) {
-					if (!/[.!?\u2026:;]$/.test(t)) t += '.';
-					state.queue = state.queue.concat(chunkText(t, MAX_CHUNK));
+					state.queue = state.queue.concat(chunkText(endSentence(t), MAX_CHUNK));
 				}
 				startWatchdog(); // it stops itself whenever nothing is speaking, e.g. while waiting
 				speakNext(session, voice, lang);

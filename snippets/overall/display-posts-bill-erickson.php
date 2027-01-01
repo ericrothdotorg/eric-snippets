@@ -13,13 +13,17 @@ function er_be_dps_select_open( $output, $atts ) {
     $unique_id = uniqid( 'dps_', true );
     $desc_id   = "{$unique_id}_desc";
     $live_id   = "{$unique_id}_live";
+    // Named after what it lists, so several on a page can be told apart: "Select from My Interests"
+    $type = get_post_type_object( $atts['post_type'] ?? 'post' );
+    $name = ! $type || 'post' === $type->name ? 'My Blog' : ( 'page' === $type->name ? 'My Pages' : $type->labels->name );
     return sprintf(
         '<p id="%1$s" class="screen-reader-text">Selecting an option will take you to that post.</p>
         <p id="%2$s" aria-live="polite" class="screen-reader-text"></p>
-        <select class="display-posts-listing" data-live-id="%2$s" aria-label="Select a post" aria-describedby="%1$s">
+        <select class="display-posts-listing" data-live-id="%2$s" aria-label="%3$s" aria-describedby="%1$s">
         <option value="" selected disabled>Make Your Choice</option>',
         esc_attr( $desc_id ),
-        esc_attr( $live_id )
+        esc_attr( $live_id ),
+        esc_attr( 'Select from ' . $name )
     );
 }
 add_filter( 'display_posts_shortcode_wrapper_open', 'er_be_dps_select_open', 10, 2 );

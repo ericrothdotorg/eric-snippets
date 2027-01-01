@@ -292,23 +292,8 @@ function er_stats_next_local($time) {
     return (new DateTime('tomorrow ' . $time, wp_timezone()))->getTimestamp();
 }
 
-// Schedule the jobs and clear out the old weekly ones.
-// Unscheduling the legacy weekly events on every load is cheap and idempotent,
-// so an older database restore gets cleaned up too.
+// Schedule the jobs.
 add_action('init', function() {
-    foreach (['increment_views_event', 'increment_likes_event', 'increment_dislikes_event'] as $old) {
-        $ts = wp_next_scheduled($old);
-        if ($ts) wp_unschedule_event($ts, $old);
-    }
-    // One-time reset: both jobs used to be scheduled in UTC, and the voting
-    // snippet scheduled the cleanup at a random time of day. If today's
-    // amount has not been applied yet, it is applied now instead of skipped.
-    if (get_option('er_stats_cron') !== '2') {
-        wp_clear_scheduled_hook('er_stats_daily_increment');
-        wp_clear_scheduled_hook('er_stats_daily_cleanup');
-        update_option('er_stats_cron', '2');
-        er_stats_apply_daily();
-    }
     if (!wp_next_scheduled('er_stats_daily_increment')) {
         wp_schedule_event(er_stats_next_local('00:05'), 'daily', 'er_stats_daily_increment');
     }
